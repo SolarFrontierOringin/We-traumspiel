@@ -14,3 +14,11 @@ Wir sollten den Ausbau auf der erde deutlich beschleunigen
 (aufgabe: Baue 15 Stahlwerke, 15 Baustoffwerke)
 
 
+
+
+
+
+## Füge Folgendende Reiter neu ein
+- Der Verrückte Forscher
+- Projekt Atom
+- Forsch8ungskonzept
