@@ -38,4 +38,10 @@ Wir sollten den Ausbau auf der erde deutlich beschleunigen
 und die Umwelt schonen.**) 
 (Aufgabe: Prodoziere 6.000 mw mit Atomkraft, Belohnung: 30.000 GD 
 
+
+# der Verrückte Forscher 
+1- Die Nachricht (**Wir haben so eben von der Erde erfahren das unser Forscher. Mr. Humpels nicht mehr auf der Erde ist. Es gibt aktuell noch keine Informationen wo er sein 
+kann. Aber wir halten sie auf den Laufenden** 
+(Aufgabe: Zahle 4.000 Forschungspunkte) 
+
   
