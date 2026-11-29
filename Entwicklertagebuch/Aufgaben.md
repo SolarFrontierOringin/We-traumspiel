@@ -27,7 +27,7 @@ Wir sollten den Ausbau auf der erde deutlich beschleunigen
 
 # Projekt Atom 
 - 1 Neue Entscheidungsweg
-  ** Wir sollten einen neuen Weg der Energieherstellung einschlagen**
+  **Wir sollten einen neuen Weg der Energieherstellung einschlagen**
   (Aufgabe. Baue einen Atomreaktor I, dieser soll durchgehend für 2 ingame Tage Strom Prodozieren)
 
 - 2 der Neue Ausweg
