@@ -27,10 +27,15 @@ Wir sollten den Ausbau auf der erde deutlich beschleunigen
 
 # Projekt Atom 
 - 1 Neue Entscheidungsweg
-  **Wir sollten einen neuen Weg der Energieherstellung einschlagen**
+  (**Wir sollten einen neuen Weg der Energieherstellung einschlagen**)
   (Aufgabe. Baue einen Atomreaktor I, dieser soll durchgehend für 2 ingame Tage Strom Prodozieren)
 
 - 2 der Neue Ausweg
-[Wir sollten schnellstens Anfangen neue Projekte zu Starten um den Wachsenen Stomverbrauch decken zu Können.]
+(**Wir sollten schnellstens Anfangen neue Projekte zu Starten um den Wachsenen Stomverbrauch decken zu Können.**)
 ( Aufgabe: habe unter 3 Kohlekraftwerke. Belohnung 50.000 GD, 20 Kolonisten für die Erde)
+
+3- Wir sind bereit für neue Wege. (**es ist an der Zeit das wir neue Wege der Atomtechnik Einschlagen. Dies wird unserer Leistung deutlich erhöhen und 
+und die Umwelt schonen.**) 
+(Aufgabe: Prodoziere 6.000 mw mit Atomkraft, Belohnung: 30.000 GD 
+
   
