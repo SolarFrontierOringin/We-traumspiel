@@ -18,7 +18,19 @@ Wir sollten den Ausbau auf der erde deutlich beschleunigen
 
 
 
-## Füge Folgendende Reiter neu ein
+## Füge Folgendende Reiter unter Aufgaben  neu ein
 - Der Verrückte Forscher
 - Projekt Atom
 - Forsch8ungskonzept
+
+## Füge den Aufgaben folgende Aufgaben hinzu 
+
+# Projekt Atom 
+- 1 Neue Entscheidungsweg
+  [ Wir sollten einen neuen Weg der Energieherstellung einschlagen]
+  (Aufgabe. Baue einen Atomreaktor I, dieser soll durchgehend für 2 ingame Tage Strom Prodozieren)
+
+- 2 der Neue Ausweg
+- [Wir sollten schnellstens Anfangen neue Projekte zu Starten um den Wachsenen Stomverbrauch decken zu Können.]
+- ( Aufgabe: habe unter 3 Kohlekraftwerke. Belohnung 50.000 GD, 20 Kolonisten für die Erde)
+  
