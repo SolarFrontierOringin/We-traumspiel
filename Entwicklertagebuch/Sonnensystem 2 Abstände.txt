@@ -1,13 +1,12 @@
 2 Sonnensystem 
 
-Mittelpunkt des Sonnensystems 
-Elyndra                                          Dm. 25,000 Km 
+ Elyndra  Mittelpunkt                                        Dm. 25,000 Km 
 
-Planeten:
-Noxaris
-Pyrophor
-Themepatin
-Rethroxid
+
+Noxaris        / 1000Px
+Pyrophor       / 1000px
+Themepatin    / 950px
+Rethroxid      /950px
 
 
 
