@@ -14,6 +14,7 @@ Zusammensetzten:
 - 90 % Helium-3
 - 5% co2
 - 5% Gas
+aussehen: Rot/ Orange 
 
 2- Terogoda
 Gesteinsplanet
@@ -24,7 +25,15 @@ Besonderheit: Hat einen Orbit und Oberfläche
 Folgende Rohstoffe:
 Gas: 4 Millionen T
 Gestein 8 Millionen T 
-Uran 6 Millionen 
+Uran 6 Millionen
+aussehen Grün mit Blaue Flecken 
 
 
-3-
+3- Terragosil 
+Sonnen Planet 
+Größe 5.000km 
+hat keine oberfläche und Orbit
+Umlaufbahn: 620px  98C° von Terogoda entfernt.
+Temperatur: 10.000 Grad
+Aussehen: Ein Sonnen Planet sprich hell und leuchtend
+
