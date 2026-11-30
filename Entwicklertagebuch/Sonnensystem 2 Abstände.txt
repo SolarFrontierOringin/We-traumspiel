@@ -11,6 +11,9 @@ Rethroxid      /950px
 Asteroidengürtel     von 700 Px bis 850px
 (Asteroidengürtel soll Innen Schwarz sein, die Grenze innen aussen Rot umrandet. Im schwarz sollen kleine Sterne sein.)
 
+Verdantia.   /640px
+Terogpda.    / 620px
+Terragosil.  /620px
 
 Asteroidengürtel    von 350 px bis   450 Px
 (Asteroidengürtel soll Innen Schwarz sein, die Grenze innen aussen Rot umrandet. Im schwarz sollen kleine Sterne sein.)
