@@ -8,6 +8,9 @@ Pyrophor       / 1000px
 Themepatin    / 950px
 Rethroxid      /950px
 
+Asteroidengürtel     von 700 Px bis 850px
+(Asteroidengürtel soll Innen Schwarz sein, die Grenze innen aussen Rot umrandet. Im schwarz sollen kleine Sterne sein.)
 
 
-
+Asteroidengürtel    von 350 px bis   450 Px
+(Asteroidengürtel soll Innen Schwarz sein, die Grenze innen aussen Rot umrandet. Im schwarz sollen kleine Sterne sein.)
