@@ -1,7 +1,7 @@
 // Planetendaten für Solar Frontier: Origins.
 // Wird vor den Spielmodulen geladen; bestehende Werte bleiben unverändert.
 const bodies = {
-  sun: { name: 'Sonne', type: 'Stern', className: 'sun', temperature: 'ca. 5.500 °C Oberfläche', resources: {}, storage: {}, buildings: { solarSatellite: 0 }, orbit: 0 },
+  sun: { name: 'Sonne', type: 'Stern', className: 'sun', temperature: 'ca. 5.500 °C Oberfläche', resources: {}, storage: {}, orbit: 0 },
   mercury: { name: 'Merkur', type: 'Planet', className: 'mercury', diameterKm: 2600, temperature: '430 °C', resources: { stone: 20000, iron: 10000000, silicon: 8000000, lithium: 2000000, copperOre: 30000, uranium: 30000000, titanOre: 5000000, water: 2000000000 }, storage: {}, orbit: 130 },
   venus: { name: 'Venus', type: 'Planet', className: 'venus', diameterKm: 7200, temperature: '490 °C', resources: { stone: 10000000, iron: 50000000, silicon: 30000000, lithium: 5000000, copperOre: 3000000, uranium: 20000000, helium3: 20000000 }, storage: {}, orbit: 210 },
   earth: { name: 'Erde', type: 'Startplanet', className: 'earth', diameterKm: 6370, temperature: 'ca. 15 °C Durchschnitt', resources: { goldOre: 5000000, stone: 20000000, coal: 15000000, gas: 20000000, co2: 1000000, iron: 200000000, nickelOre: 500000, graphite: 4000000, lithium: 2000000, crudeOil: 15000000, copperOre: 10000000, uranium: 1000000, bauxite: 10000000, water: 1000000000, trees: 10000 }, atmosphere: {}, storage: null, orbit: 380 },
@@ -18,17 +18,24 @@ const bodies = {
   europa: { name: 'Europa', type: 'Mond des Jupiter', className: 'europa', diameterKm: 3122, temperature: '-100 °C', resources: { ice: 70000000, iron: 3000000, stone: 3000000, goldOre: 10000000, copperOre: 1000000 }, storage: {}, orbit: 820, moonOf: 'jupiter', sharedOrbitWith: 'jupiter' }
 };
 
-// Zweites Sonnensystem: Elyndra im Zentrum; Themepatin/Rethroxid teilen 1120 px, Noxaris/Pyrophor teilen 1420 px.
+// Zweites Sonnensystem: Elyndra im Zentrum; Planetenpositionen werden als echte Radien vom Mittelpunkt gemessen.
 const futureSolarSystem = {
   id: 'system2', name: 'Sonnensystem 2',
   bodies: [
     { id: 'elyndra', name: 'Elyndra', type: 'Mystischer Gesteinsplanet', className: 'elyndra', diameterKm: 25000, orbit: 0, rotationHours: 96, temperature: 'Unbekannt', description: 'Ein gewaltiger mystischer Gesteinsplanet im Zentrum des Systems. Seine violett-rosa Oberfläche wird von hellblauen Energieadern durchzogen.', resources: { nickelOre: 10000000 }, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, storage: {}, orbitStorage: {} },
-    { id: 'themepatin', name: 'Themepatin', type: 'Gesteinsplanet', className: 'themepatin', diameterKm: 5190, orbit: 1120, temperature: 'Unbekannt', resources: { stone: 1000000, copperOre: 2000000, uranium: 10000000 }, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} },
-    { id: 'rethroxid', name: 'Rethroxid', type: 'Roter Gesteinsplanet', className: 'rethroxid', diameterKm: 1988, orbit: 1120, temperature: 'Unbekannt', resources: { copperOre: 10000000, germanium: 2000000 }, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} },
-    { id: 'noxaris', name: 'Noxaris', type: 'Mystischer Planet', className: 'noxaris', diameterKm: 6400, orbit: 1420, temperature: 'Unbekannt', resources: { iron: 2000000, stone: 1000000, ionium: 500000, germanium: 1000000 }, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} },
-    { id: 'pyrophor', name: 'Pyrophor', type: 'Vulkanischer Gesteinsplanet', className: 'pyrophor', diameterKm: 3942, orbit: 1420, temperature: '1.200 °C', resources: { uranium: 8000000, stone: 12000000, ionium: 2000000 }, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} }
+    { id: 'themepatin', name: 'Themepatin', type: 'Gesteinsplanet', className: 'themepatin', diameterKm: 5190, orbit: 950, temperature: 'Unbekannt', resources: { stone: 1000000, copperOre: 2000000, uranium: 10000000 }, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} },
+    { id: 'rethroxid', name: 'Rethroxid', type: 'Roter Gesteinsplanet', className: 'rethroxid', diameterKm: 1988, orbit: 950, temperature: 'Unbekannt', resources: { copperOre: 10000000, germanium: 2000000 }, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} },
+    { id: 'noxaris', name: 'Noxaris', type: 'Mystischer Planet', className: 'noxaris', diameterKm: 6400, orbit: 1000, temperature: 'Unbekannt', resources: { iron: 2000000, stone: 1000000, ionium: 500000, germanium: 1000000 }, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} },
+    { id: 'pyrophor', name: 'Pyrophor', type: 'Vulkanischer Gesteinsplanet', className: 'pyrophor', diameterKm: 3942, orbit: 1000, temperature: '1.200 °C', resources: { uranium: 8000000, stone: 12000000, ionium: 2000000 }, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} },
+    { id: 'verdantia', name: 'Verdantia', type: 'Gasplanet', className: 'verdantia', diameterKm: 35000, orbit: 640, temperature: '-210 °C', description: 'Gasplanet mit nur einem Orbit und einer Atmosphäre von 70 bar. Zusammensetzung: 90 % Helium-3, 5 % CO₂ und 5 % Gas.', hasSurface: false, hasOrbitView: true, resources: {}, storage: {}, atmosphere: { gases: { helium3: (4 * Math.PI * (35000 / 2) ** 2 * 4 * 70) * 0.90, oxygen: 0, hydrogen: 0, co2: (4 * Math.PI * (35000 / 2) ** 2 * 4 * 70) * 0.05, nitrogen: 0, gas: (4 * Math.PI * (35000 / 2) ** 2 * 4 * 70) * 0.05 }, totalGas: 4 * Math.PI * (35000 / 2) ** 2 * 4 * 70, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} },
+    { id: 'terogoda', name: 'Terogoda', type: 'Gesteinsplanet', className: 'terogoda', diameterKm: 15122, orbit: 620, temperature: '110 °C', description: 'Grüner Gesteinsplanet mit blauen Flecken. Besitzt Oberfläche und Orbit.', hasSurface: true, hasOrbitView: true, resources: { gas: 4000000, stone: 8000000, uranium: 6000000 }, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0, gas: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} },
+    { id: 'terragosil', name: 'Terragosil', type: 'Sonnenplanet', className: 'terragosil', diameterKm: 5000, orbit: 620, temperature: '10.000 °C', description: 'Ein heller, stark leuchtender Sonnenplanet ohne feste Oberfläche. Er befindet sich auf derselben Umlaufbahn wie Terogoda, 98° davon entfernt.', hasSurface: false, hasOrbitView: false, orbitalAngleOffset: 98, resources: {}, storage: {}, atmosphere: { gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0, gas: 0 }, totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1' }, orbitStorage: {} }
   ]
 };
-// Elyndra wird wie die übrigen Planeten in die gemeinsame Planetenverwaltung eingebunden.
-bodies.elyndra = futureSolarSystem.bodies.find(body => body.id === 'elyndra');
+// Alle Körper aus Sonnensystem 2 werden in die gemeinsame Speicherverwaltung eingebunden.
+// Dadurch bleiben auch orbitbezogene Daten (z. B. stationierte Satelliten) im Spielstand erhalten.
+futureSolarSystem.bodies.forEach(body => {
+  bodies[body.id] = body;
+  if (!Array.isArray(body.orbitSatellites)) body.orbitSatellites = [];
+});
 

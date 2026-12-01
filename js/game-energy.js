@@ -62,16 +62,13 @@
     minimumReservePercent: 30
   });
 
-  // Solar-Satelliten speisen separat in das globale Sonnenorbit-Netz ein.
-  window.SF_SOLAR_SATELLITE_OUTPUT_MW = 10000;
-
-  // Lokale Stromerzeugung je Planet. Sonnenorbit-Satelliten bleiben separat.
+  // Lokale Stromerzeugung je Planet.
   window.SF_ENERGY_GENERATORS = Object.freeze([
     { key: 'gasPowerPlant', name: 'Gaskraftwerk', icon: '🔥', perBuilding: 200 },
     { key: 'coalPowerPlant', name: 'Kohlekraftwerk', icon: '🏭', perBuilding: 20 },
     { key: 'solarPlant', name: 'Solaranlage', icon: '☀️', perBuilding: 20 },
     { key: 'fusionReactor', name: 'Fusionsreaktor', icon: '☢️', perBuilding: 50 },
-    { key: 'nuclearReactor', name: 'Kernkraftwerk', icon: '⚛️', perBuilding: 1000 },
+    { key: 'nuclearReactor', name: 'Kernreaktor I', icon: '⚛️', perBuilding: 1000 },
     { key: 'nuclearReactorII', name: 'Kernreaktor II', icon: '⚛️', perBuilding: 900 }
   ]);
 })();

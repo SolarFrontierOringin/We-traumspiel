@@ -556,7 +556,6 @@ const state = {
     gasPlant: 0,
     co2ProcessingPlant: 0,
     orbitalCo2Extractor: 0,
-    researchSatellite: 0,
     ironMine: 0,
     goldMine: 0,
     goldRefinery: 0,
@@ -599,13 +598,12 @@ const state = {
     chipFactory: 0,
     solarSail: 0,
     warmingSail: 0,
-    solarSatellite: 0,
-    solarProbe: 0,
     bauxiteMine: 0,
     aluminiumOxideRefinery: 0,
     aluminiumSmelter: 0,
     hydroelectricPlant: 0,
     greenhouse: 0,
+    grainFarm: 0,
     foodFactory: 0,
     iceProcessingPlant: 0,
     iceMine: 0,
@@ -686,6 +684,7 @@ function hasPlanetSurface(id) {
     ? futureSolarSystem.bodies.find(item => item.id === id)
     : null);
   const bodyType = String(body?.type || '').toLowerCase().replace(/[\s_-]/g, '');
+  if (body?.hasSurface === false) return false;
   // Gasplaneten haben keine nutzbare feste Oberfläche. Die Typprüfung
   // schließt auch künftig neu angelegte Gasplaneten automatisch aus.
   if (bodyType.includes('gasplanet')) return false;
@@ -799,7 +798,6 @@ const rocketFactoryBuildQueue = {};
 const rocketFactoryBuildStarted = {};
 const outpostBuildQueue = {};
 const outpostBuildStarted = {};
-const solarProbeFlights = [];
 let rocketQuantity = 1;
 let rocketCargoResource = 'stone';
 let rocketCargoAmount = 0;
@@ -912,7 +910,7 @@ function getBuildingsOnPlanet(id) {
     return state.buildings;
   }
   if (!bodies[id].buildings) {
-    bodies[id].buildings = { companyHeadquarters: 0, gasCarbonStorageOrbit: 0, iceMine: 0, residentialHouse: 0, mediumResidentialHouse: 0, residentialComplex: 0, habitat: 0, observatory: 0, foodFactory: 0, algaeFarm: 0, algaeFoodProcessor: 0, steelworks: 0, stoneQuarry: 0, buildingMaterialsFactory: 0, coalMine: 0, gasPlant: 0, co2Extraction: 0, co2ProcessingPlant: 0, orbitalCo2Extractor: 0, researchSatellite: 0, ironMine: 0, goldMine: 0, goldRefinery: 0, megaChipFactory: 0, megaNanoChipFactory: 0, nickelMine: 0, graphiteMine: 0, syntheticGraphitePlant: 0, siliconMine: 0, lithiumMine: 0, copperMine: 0, copperSmelter: 0, lithiumRefinery: 0, machineFactory: 0, glassFactory: 0, heliumExtractor: 0, fusionReactor: 0, outpost: 0, coalPowerPlant: 0, gasPowerPlant: 0, solarPlant: 0, researchLab: 0, moonBase: 0, crudeOilPump: 0, refinery: 0, polymerFactory: 0, rubberFactory: 0, plasticFactory: 0, vehicleFactory: 0, electronicsFactory: 0, uraniumMine: 0, ioniumMine: 0, uraniumProcessingPlant: 0, nuclearFuelPlant: 0, nuclearReactor: 0, nuclearReactorII: 0, radioactiveStorageSurface: 0, radioactiveStorageOrbit: 0, chipFactory: 0, solarSail: 0, warmingSail: 0, solarSatellite: 0, solarProbe: 0, bauxiteMine: 0, titanMine: 0, titanProcessing: 0, titanRefinery: 0, aluminiumOxideRefinery: 0, aluminiumSmelter: 0, hydroelectricPlant: 0, greenhouse: 0, cocoaPlantation: 0, woodcutter: 0, forester: 0, atmosphereRegulator: 0, gasRemoval: 0, waterElectrolysis: 0, treeNursery: 0 }
+    bodies[id].buildings = { companyHeadquarters: 0, gasCarbonStorageOrbit: 0, iceMine: 0, residentialHouse: 0, mediumResidentialHouse: 0, residentialComplex: 0, habitat: 0, observatory: 0, foodFactory: 0, algaeFarm: 0, algaeFoodProcessor: 0, steelworks: 0, stoneQuarry: 0, buildingMaterialsFactory: 0, coalMine: 0, gasPlant: 0, co2Extraction: 0, co2ProcessingPlant: 0, orbitalCo2Extractor: 0, ironMine: 0, goldMine: 0, goldRefinery: 0, megaChipFactory: 0, megaNanoChipFactory: 0, nickelMine: 0, graphiteMine: 0, syntheticGraphitePlant: 0, siliconMine: 0, lithiumMine: 0, copperMine: 0, copperSmelter: 0, lithiumRefinery: 0, machineFactory: 0, glassFactory: 0, heliumExtractor: 0, fusionReactor: 0, outpost: 0, coalPowerPlant: 0, gasPowerPlant: 0, solarPlant: 0, researchLab: 0, moonBase: 0, crudeOilPump: 0, refinery: 0, polymerFactory: 0, rubberFactory: 0, plasticFactory: 0, vehicleFactory: 0, electronicsFactory: 0, uraniumMine: 0, ioniumMine: 0, uraniumProcessingPlant: 0, nuclearFuelPlant: 0, nuclearReactor: 0, nuclearReactorII: 0, radioactiveStorageSurface: 0, radioactiveStorageOrbit: 0, chipFactory: 0, solarSail: 0, warmingSail: 0, bauxiteMine: 0, titanMine: 0, titanProcessing: 0, titanRefinery: 0, aluminiumOxideRefinery: 0, aluminiumSmelter: 0, hydroelectricPlant: 0, greenhouse: 0, cocoaPlantation: 0, woodcutter: 0, forester: 0, atmosphereRegulator: 0, gasRemoval: 0, waterElectrolysis: 0, treeNursery: 0 }
   }
   if (bodies[id].buildings.goldMine === undefined) bodies[id].buildings.goldMine = 0;
   if (bodies[id].buildings.goldRefinery === undefined) bodies[id].buildings.goldRefinery = 0;
@@ -944,7 +942,6 @@ function getBuildingsOnPlanet(id) {
   if (bodies[id].buildings.vehicleFactory === undefined) bodies[id].buildings.vehicleFactory = 0;
   if (bodies[id].buildings.iceMine === undefined) bodies[id].buildings.iceMine = 0;
   if (bodies[id].buildings.iceProcessingPlant === undefined) bodies[id].buildings.iceProcessingPlant = 0;
-  if (bodies[id].buildings.researchSatellite === undefined) bodies[id].buildings.researchSatellite = 0;
   if (bodies[id].buildings.cocoaPlantation === undefined) bodies[id].buildings.cocoaPlantation = 0;
   if (bodies[id].buildings.chocolateFactory === undefined) bodies[id].buildings.chocolateFactory = 0;
   if (bodies[id].buildings.luxuryFurnitureFactory === undefined) bodies[id].buildings.luxuryFurnitureFactory = 0;
@@ -1441,7 +1438,6 @@ function newBuildingPowerFactor(id = state.selected) {
   if (demand <= 0) return 1;
   return Math.max(0, Math.min(1, electricityProduction(id) / demand));
 }
-function solarSatelliteElectricityProduction() { return Number(bodies.sun?.buildings?.solarSatellite || 0) * Number(window.SF_SOLAR_SATELLITE_OUTPUT_MW || 10000); }
 function baseElectricityProduction(id = state.selected) {
   // Lokales Stromnetz: Kraftwerke dieses Planeten versorgen nur diesen Planeten.
   const b = getOperationalBuildingsOnPlanet(id);
@@ -1632,7 +1628,7 @@ function renderElectricityPanel(id = state.selected) {
       </div>
       <h4>⚡ Stromerzeugung nach Quelle</h4>${sourceRows}
       <h4>🔌 Stromverbrauch & Prioritäten</h4>${electricityPrioritySettingsHtml(id)}${consumerRows}\n      ${batteryStorageControlsHtml(id)}
-      <p class="hint electricity-note">Eigenes Stromnetz für ${bodies[id]?.name || id}. Strom anderer Planeten und Solar-Satelliten im Sonnenorbit werden nicht eingerechnet.</p>
+      <p class="hint electricity-note">Eigenes Stromnetz für ${bodies[id]?.name || id}. Strom anderer Planeten wird nicht eingerechnet.</p>
     </div>
   </details>`;
 }
@@ -1695,756 +1691,19 @@ function totalBuildingsOnPlanet(id) { return Object.values(getBuildingsOnPlanet(
 
 
 
-const taskTypes = {
-  company_start_buildings: {
-    group: 'companyStart',
-    name: 'Der Weg zu deiner eigenen Firma',
-    description: 'Baue insgesamt 10 Eisenminen und 5 Stahlwerke.',
-    target: 15,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => Math.min(10, totalIronMinesBuilt()) + Math.min(5, totalSteelworksBuilt()),
-    isComplete: () => totalIronMinesBuilt() >= 10 && totalSteelworksBuilt() >= 5
-  },
-  company_start_name: {
-    group: 'companyStart',
-    name: 'Gründe deine eigene Firma',
-    description: 'Gib deinem Unternehmen einen Namen. Dadurch wird das Unternehmensmenü freigeschaltet und du kannst die Unternehmenszentrale bauen.',
-    target: 1,
-    unit: 'Firmenname',
-    reward: 0,
-    getProgress: () => taskIsComplete('company_start_buildings') && state.tasks?.companyNameChosen && String(state.companyName || '').trim() ? 1 : 0,
-    isComplete: () => taskIsComplete('company_start_buildings') && !!state.tasks?.companyNameChosen && !!String(state.companyName || '').trim()
-  },
-  company_start_mining: {
-    group: 'companyStart',
-    name: 'Aller Anfang ist schwer',
-    description: 'Baue insgesamt 10.000 t Eisen und 10.000 t Stein ab. Danach werden Unternehmensaufträge der Stufe 1 freigeschaltet.',
-    target: 20000,
-    unit: 't',
-    reward: 0,
-    getProgress: () => taskIsComplete('company_start_name') ? Math.min(10000, Number(state.tasks?.ironMined || 0)) + Math.min(10000, Number(state.tasks?.stoneMined || 0)) : 0,
-    isComplete: () => taskIsComplete('company_start_name') && Number(state.tasks?.ironMined || 0) >= 10000 && Number(state.tasks?.stoneMined || 0) >= 10000
-  },
-  company_start_orders: {
-    group: 'companyStart',
-    name: 'Bring das Unternehmen vorwärts',
-    description: 'Schließe 5 Unternehmensaufträge der Stufe 1 erfolgreich ab.',
-    target: 5,
-    unit: 'Aufträge',
-    reward: 0,
-    getProgress: () => taskIsComplete('company_start_mining') ? Number(state.tasks?.companyOrdersCompleted || 0) : 0,
-    isComplete: () => taskIsComplete('company_start_mining') && Number(state.tasks?.companyOrdersCompleted || 0) >= 5
-  },
-  intro_iron_mine: {
-    name: 'Baue eine Eisenmine',
-    description: 'Baue deine erste Eisenmine.',
-    target: 1,
-    unit: 'Gebäude',
-    reward: 5,
-    getProgress: () => totalIronMinesBuilt()
-  },
-  intro_iron_1000: {
-    name: 'Baue 1.000 t Eisenerz ab',
-    description: 'Baue insgesamt 1.000 t Eisen aus Planetenvorkommen ab.',
-    target: 1000,
-    unit: 't',
-    reward: 0,
-    getProgress: () => Number(state.tasks?.ironMined || 0)
-  },
-  intro_steelworks: {
-    name: 'Baue ein Stahlwerk',
-    description: 'Baue dein erstes Stahlwerk.',
-    target: 1,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => totalSteelworksBuilt()
-  },
-  intro_steel_1000: {
-    name: 'Produziere 1.000 t Stahl',
-    description: 'Produziere insgesamt 1.000 t Stahl.',
-    target: 1000,
-    unit: 't',
-    reward: 0,
-    getProgress: () => Number(state.tasks?.steelProduced || 0)
-  },
-  intro_iron_mines_3: {
-    name: 'Besitze 3 Eisenminen',
-    description: 'Baue insgesamt drei Eisenminen.',
-    target: 3,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => totalIronMinesBuilt()
-  },
-  intro_building_materials_factory: {
-    name: 'Baue 1 Baustofffabrik',
-    description: 'Baue deine erste Baustofffabrik.',
-    target: 1,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).buildingMaterialsFactory || 0), 0)
-  },
-  intro_rocket_factory: {
-    name: 'Baue eine Raketenfabrik',
-    description: 'Baue deine erste Raketenfabrik.',
-    target: 1,
-    unit: 'Gebäude',
-    reward: 5,
-    getProgress: () => Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).rocketFactory || 0), 0)
-  },
-  intro_landing_pad: {
-    name: 'Baue eine Start- und Landerampe',
-    description: 'Baue deine erste Start- und Landerampe.',
-    target: 1,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).landingPad || 0), 0)
-  },
-  moon_flight_luna: {
-    group: 'moon',
-    name: 'Fliege zu Luna',
-    description: 'Schicke eine Rakete zum Mond oder in den Mondorbit.',
-    target: 1,
-    unit: 'Flug',
-    reward: 0,
-    getProgress: () => Number(state.tasks?.lunaFlights || 0)
-  },
-  moon_outpost: {
-    group: 'moon',
-    name: 'Ganz schön heimisch',
-    description: 'Baue 1 Außenposten auf Luna.',
-    target: 1,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => Number(getBuildingsOnPlanet('luna').outpost || 0)
-  },
-  luna_habitat: {
-    group: 'lunaExpansion',
-    name: 'Baue ein Habitat auf dem Mond',
-    description: 'Errichte mindestens ein Habitat auf Luna.',
-    target: 1,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => Number(getBuildingsOnPlanet('luna').habitat || 0)
-  },
-  luna_colonists_1000: {
-    group: 'lunaExpansion',
-    name: '1.000 Kolonisten auf dem Mond',
-    description: 'Sorge dafür, dass mindestens 1.000 Kolonisten auf Luna leben.',
-    target: 1000,
-    unit: 'Kolonisten',
-    reward: 0,
-    getProgress: () => Number(bodies.luna?.colonists || 0)
-  },
-  luna_colonists_10000: {
-    group: 'lunaExpansion',
-    name: '10.000 Kolonisten auf dem Mond',
-    description: 'Baue die Mondkolonie auf mindestens 10.000 Kolonisten aus.',
-    target: 10000,
-    unit: 'Kolonisten',
-    reward: 0,
-    getProgress: () => Number(bodies.luna?.colonists || 0)
-  },
-  moon_water_processing: {
-    group: 'moon',
-    name: 'Ein Platz auf Dauer',
-    description: 'Baue 2 Wasserverarbeitungsanlagen auf Luna.',
-    target: 2,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => Number(getBuildingsOnPlanet('luna').iceProcessingPlant || 0)
-  },
-  moon_algae_farms: {
-    group: 'moon',
-    name: 'Algenproduktion',
-    description: 'Baue 2 Algenfarmen.',
-    target: 2,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).algaeFarm || 0), 0)
-  },
-  moon_food_50: {
-    group: 'moon',
-    name: 'Was sollen wir essen',
-    description: 'Produziere insgesamt 50 t Lebensmittel.',
-    target: 50,
-    unit: 't Lebensmittel',
-    reward: 0,
-    getProgress: () => Number(state.tasks?.foodProduced || 0)
-  },
-  colonists_water_300: {
-    group: 'colonists',
-    name: 'Ein bisschen Durst',
-    description: 'Baue ein Wasserkraftwerk auf der Erde und produziere insgesamt 300 L Wasser.',
-    target: 300,
-    unit: 'L Wasser',
-    reward: 0,
-    getProgress: () => Number(getBuildingsOnPlanet('earth').hydroelectricPlant || 0) > 0 ? Number(state.tasks?.waterProduced || 0) : 0
-  },
-  colonists_research_greenhouse: {
-    group: 'colonists',
-    name: 'Der Teller ist voll',
-    description: 'Schließe die Forschung „Gewächshaus“ ab.',
-    target: 1,
-    unit: 'Forschung',
-    reward: 0,
-    getProgress: () => state.research?.completed?.greenhouse ? 1 : 0
-  },
-  colonists_build_greenhouse: {
-    group: 'colonists',
-    name: 'Ein voller Teller und ein warmer Platz',
-    description: 'Baue ein Gewächshaus.',
-    target: 1,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).greenhouse || 0), 0)
-  },
-  colonists_research_food_factory: {
-    group: 'colonists',
-    name: 'Fülle die leeren Bäuche',
-    description: 'Schließe die Forschung „Lebensmittelfabrik“ ab.',
-    target: 1,
-    unit: 'Forschung',
-    reward: 0,
-    getProgress: () => state.research?.completed?.foodFactory ? 1 : 0
-  },
-  colonists_food_50: {
-    group: 'colonists',
-    name: 'Etwas essen',
-    description: 'Produziere insgesamt 50 t Lebensmittel.',
-    target: 50,
-    unit: 't Lebensmittel',
-    reward: 0,
-    getProgress: () => Number(state.tasks?.foodProduced || 0)
-  },
-  colonists_residential_house: {
-    group: 'colonists',
-    name: 'Ein Platz unter der Sonne',
-    description: 'Baue ein Wohnhaus auf der Erde.',
-    target: 1,
-    unit: 'Gebäude',
-    reward: 0,
-    getProgress: () => Number(getBuildingsOnPlanet('earth').residentialHouse || 0)
-  },
-  colonists_arrival: {
-    group: 'colonists',
-    name: 'Wir sind da, 50 Kolonisten schließen sich dir an',
-    description: 'Erledige alle sechs Aufgaben im Reiter „Die Kolonisten“, damit 50 Kolonisten zu deiner Kolonie stoßen.',
-    target: 6,
-    unit: 'Aufgaben',
-    reward: 0,
-    getProgress: () => ['colonists_water_300','colonists_research_greenhouse','colonists_build_greenhouse','colonists_research_food_factory','colonists_food_50','colonists_residential_house'].filter(key => taskIsComplete(key)).length
-  }
-};
 
-function totalIronMinesBuilt() {
-  return Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).ironMine || 0), 0);
-}
-function totalSteelworksBuilt() {
-  return Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).steelworks || 0), 0);
-}
-function totalStoneQuarriesBuilt() {
-  return Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).stoneQuarry || 0), 0);
-}
-function updatePrologThreeProgress() {
-  const iron = Math.min(6, totalIronMinesBuilt());
-  const stone = Math.min(6, totalStoneQuarriesBuilt());
-  const percent = Math.floor(((iron + stone) / 12) * 100);
-  const bar = document.querySelector('[data-prolog-three-progress]');
-  const label = document.querySelector('[data-prolog-three-percent]');
-  const details = document.querySelector('[data-prolog-three-counts]');
-  if (bar) bar.style.width = `${percent}%`;
-  if (label) label.textContent = `${percent}%`;
-  if (details) details.textContent = `Eisenminen: ${iron} / 6 · Steinbrüche: ${stone} / 6`;
-  const status = document.querySelector('[data-prolog-three-status]');
-  if (status) status.textContent = iron >= 6 && stone >= 6
-    ? 'Aufgabe abgeschlossen! Alle 12 Gebäude wurden errichtet.'
-    : 'Baue die benötigten Gebäude, um diese Aufgabe abzuschließen.';
-  return { iron, stone, percent, complete: iron >= 6 && stone >= 6 };
-}
-function totalBuildingMaterialsFactoriesBuilt() {
-  return Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).buildingMaterialsFactory || 0), 0);
-}
-function updatePrologFourProgress() {
-  const steelworks = Math.min(3, totalSteelworksBuilt());
-  const materials = Math.min(3, totalBuildingMaterialsFactoriesBuilt());
-  const percent = Math.floor(((steelworks + materials) / 6) * 100);
-  const bar = document.querySelector('[data-prolog-four-progress]');
-  const label = document.querySelector('[data-prolog-four-percent]');
-  const details = document.querySelector('[data-prolog-four-counts]');
-  if (bar) bar.style.width = `${percent}%`;
-  if (label) label.textContent = `${percent}%`;
-  if (details) details.textContent = `Stahlwerke: ${steelworks} / 3 · Baustoffwerke: ${materials} / 3`;
-  const status = document.querySelector('[data-prolog-four-status]');
-  if (status) status.textContent = steelworks >= 3 && materials >= 3
-    ? 'Aufgabe abgeschlossen! Alle 6 Gebäude wurden errichtet.'
-    : 'Baue die benötigten Gebäude, um diese Aufgabe abzuschließen.';
-  return { steelworks, materials, percent, complete: steelworks >= 3 && materials >= 3 };
-}
 
-function taskProgress(key) {
-  const task = taskTypes[key];
-  if (!task) return 0;
-  return Math.min(task.target, Math.max(0, Number(task.getProgress()) || 0));
-}
-function taskIsComplete(key) {
-  const task = taskTypes[key];
-  if (!task) return false;
-  if (state.tasks?.completed?.[key]) return true;
-  if (typeof task.isComplete === 'function') return !!task.isComplete();
-  return taskProgress(key) >= task.target;
-}
-const INTRO_TASK_KEYS = Object.keys(taskTypes).filter(key => !taskTypes[key].group);
-function showIntroductionCompletePopup() {
-  const popup = document.querySelector('#introduction-complete-popup');
-  if (!popup) return;
-  popup.hidden = false;
-  popup.setAttribute('aria-hidden', 'false');
-}
+
 function closeIntroductionCompletePopup() {
   const popup = document.querySelector('#introduction-complete-popup');
-  if (popup) {
-    popup.hidden = true;
-    popup.setAttribute('aria-hidden', 'true');
-  }
-}
-function showColonistsCompletePopup() {
-  const popup = document.querySelector('#colonists-complete-popup');
-  if (!popup) return;
-  popup.hidden = false;
-  popup.setAttribute('aria-hidden', 'false');
+  if (popup) { popup.hidden = true; popup.setAttribute('aria-hidden', 'true'); }
 }
 function closeColonistsCompletePopup() {
   const popup = document.querySelector('#colonists-complete-popup');
-  if (popup) {
-    popup.hidden = true;
-    popup.setAttribute('aria-hidden', 'true');
-  }
-}
-function updateTasks() {
-  if (!state.tasks) state.tasks = { completed: {}, ironMined: 0, stoneMined: 0, steelProduced: 0, foodProduced: 0, waterProduced: 0, companyOrdersCompleted: 0 };
-  if (state.tasks.foodProduced === undefined) state.tasks.foodProduced = 0;
-  if (state.tasks.stoneMined === undefined) state.tasks.stoneMined = 0;
-  if (state.tasks.companyOrdersCompleted === undefined) state.tasks.companyOrdersCompleted = 0;
-  if (state.tasks.companyNameChosen === undefined) state.tasks.companyNameChosen = false;
-  if (state.tasks.waterProduced === undefined) state.tasks.waterProduced = 0;
-  state.tasks.completed = state.tasks.completed || {};
-  let changed = false;
-  Object.keys(taskTypes).forEach(key => {
-    if (!state.tasks.completed[key] && taskIsComplete(key)) {
-      state.tasks.completed[key] = true;
-      if (taskTypes[key].reward) state.research.points = Number(state.research.points || 0) + taskTypes[key].reward;
-      if (key === 'colonists_arrival' && !state.tasks.colonistsArrivalRewarded) {
-        let remaining = 50;
-        const housingOrder = ['earth', ...Object.keys(bodies).filter(id => id !== 'sun' && id !== 'earth')];
-        for (const id of housingOrder) {
-          if (remaining <= 0) break;
-          remaining -= addColonistsToPlanet(id, remaining);
-        }
-        state.tasks.colonistsArrivalRewarded = true;
-        state.tasks.colonistsArrivalAdded = 50 - remaining;
-        saveGame(false);
-      }
-      changed = true;
-    }
-  });
-  const introductionNowComplete = INTRO_TASK_KEYS.every(key => !!state.tasks.completed[key]);
-  if (introductionNowComplete && !state.tasks.introductionPopupShown) {
-    state.tasks.introductionPopupShown = true;
-    showIntroductionCompletePopup();
-    saveGame(false);
-  }
-  const colonistsTaskKeys = Object.keys(taskTypes).filter(key => taskTypes[key].group === 'colonists');
-  const colonistsNowComplete = colonistsTaskKeys.length > 0 && colonistsTaskKeys.every(key => !!state.tasks.completed[key]);
-  if (colonistsNowComplete && !state.tasks.colonistsPopupShown) {
-    state.tasks.colonistsPopupShown = true;
-    showColonistsCompletePopup();
-    saveGame(false);
-  }
-  return changed;
-}
-async function resolvePrologAudio(root = document, storyId = '01') {
-  const audio = root.querySelector(`[data-prolog-audio="${storyId}"]`);
-  const status = root.querySelector(`[data-prolog-audio-status="${storyId}"]`);
-  if (!audio || audio.dataset.resolved === 'true') return;
-  audio.dataset.resolved = 'true';
-  const storyName = `Geschichte-${storyId}`;
-
-  // Aufgabe 1: Die MP3 liegt fest unter audio/Geschichte-01.mp3.
-  // Quelle und play() werden direkt beim Klick auf die Aufgabe gesetzt,
-  // damit Android-Chrome die Wiedergabe als Nutzeraktion akzeptiert.
-  if (storyId === '01') {
-    const source = 'audio/Geschichte-01.mp3';
-    audio.src = source;
-    audio.load();
-    if (status) status.textContent = `Audiodatei geladen: ${source}`;
-    const playAttempt = audio.play();
-    if (playAttempt && typeof playAttempt.catch === 'function') {
-      playAttempt.catch(() => {
-        if (status) status.textContent = 'Bitte tippe im Audioplayer auf Wiedergabe.';
-      });
-    }
-    return;
-  }
-
-  const candidates = ['mp3', 'ogg', 'wav', 'm4a'].map(ext => `audio/${storyName}.${ext}`);
-  for (const source of candidates) {
-    try {
-      const response = await fetch(source, { method: 'HEAD', cache: 'no-store' });
-      if (response.ok) {
-        audio.src = source;
-        audio.load();
-        if (status) status.textContent = `Audiodatei geladen: ${source}`;
-        return;
-      }
-    } catch (error) {
-      // Nächste unterstützte Dateiendung prüfen.
-    }
-  }
-  if (status) status.textContent = 'Noch keine Audiodatei gefunden. Lege sie als audio/${storyName}.mp3 (oder .ogg, .wav, .m4a) ab.';
-}
-
-function renderTasks() {
-  const panel = document.querySelector('#tasks-content');
-  if (!panel) return;
-  updateTasks();
-
-  const view = panel.dataset.activeTaskView || 'home';
-
-  const taskGroupLabels = {
-    moon: '🌙 Griff nach dem Mond',
-    lunaExpansion: '🚀 Ausbau von Luna',
-    colonists: '👥 Die Kolonisten'
-  };
-  const visibleGroups = [...new Set(Object.values(taskTypes)
-    .filter(task => task.group && task.group !== 'companyStart')
-    .map(task => task.group))];
-  const taskGroups = visibleGroups.map(groupId => ({
-    id: groupId,
-    label: taskGroupLabels[groupId] || groupId,
-    keys: Object.keys(taskTypes).filter(key => taskTypes[key].group === groupId)
-  })).filter(group => group.keys.length);
-
-  const renderTaskCard = key => {
-    const t = taskTypes[key], progress = taskProgress(key), done = taskIsComplete(key);
-    const displayProgress = t.unit === 't' ? progress.toFixed(2) : progress.toFixed(0);
-    const target = t.unit === 't' ? t.target.toFixed(0) : t.target;
-    return `<div class="task-card ${done ? 'task-done' : 'task-pending'}">
-      <div class="task-title"><strong>${done ? '✅' : '⬜'} ${t.name}</strong>${t.reward ? `<span class="task-reward">+${t.reward} Forschungspunkte</span>` : ''}</div>
-      <div class="hint">${t.description}</div>
-      <div class="task-progress-text"><span>Fortschritt</span><strong>${displayProgress} / ${target} ${t.unit}</strong></div>
-      <div class="task-progress"><i style="width:${Math.min(100, progress / t.target * 100)}%"></i></div>
-    </div>`;
-  };
-
-  if (view === 'home') {
-    panel.innerHTML = `
-      <div class="task-home-tiles">
-        <button type="button" class="task-home-tile task-home-tile-quests" data-task-view="tasks">
-          <span class="task-home-icon">📋</span>
-          <strong>Aufgaben</strong>
-          <span>Alle Aufträge und Ziele</span>
-        </button>
-        <button type="button" class="task-home-tile task-home-tile-prolog" data-task-view="prolog">
-          <span class="task-home-icon">📖</span>
-          <strong>Prolog</strong>
-          <span>Geschichte und Nachrichten</span>
-        </button>
-      </div>`;
-    panel.querySelectorAll('[data-task-view]').forEach(button => button.addEventListener('click', () => {
-      panel.dataset.activeTaskView = button.dataset.taskView;
-      renderTasks();
-    }));
-    return;
-  }
-
-  if (view === 'prolog') {
-    panel.innerHTML = `
-      <div class="task-subview prolog-page">
-        <button type="button" class="small-button" data-task-home>← Zur Auswahl</button>
-        <h3>📖 Prolog · Deine Geschichte</h3>
-        <details class="prolog-task-accordion">
-          <summary><span>📜 Willkommen</span><span class="prolog-task-status">Prolog-Aufgabe 1</span></summary>
-          <div class="prolog-task-body">
-            <p>Dein Einstieg in Solar Frontier Origins.</p>
-            <button type="button" class="prolog-open-message" data-open-prolog-message>Nachricht öffnen</button>
-          </div>
-        </details>
-        <details class="prolog-task-accordion prolog-task-two">
-          <summary><span>📰 Die Rohstoffkrise</span><span class="prolog-task-status">Prolog-Aufgabe 2</span></summary>
-          <div class="prolog-task-body">
-            <p>Die weltweite Rohstoffkrise verändert die Zukunft der Menschheit. Lies die Nachricht und gründe dein eigenes Raumfahrtunternehmen.</p>
-            <button type="button" class="prolog-open-message prolog-open-news" data-open-prolog-news>Nachrichten öffnen</button>
-          </div>
-        </details>
-        <details class="prolog-task-accordion prolog-task-three">
-          <summary><span>🏢 Die ersten Grundlagen</span><span class="prolog-task-status">Prolog-Aufgabe 3</span></summary>
-          <div class="prolog-task-body">
-            <p>Beginne mit dem Aufbau deiner Firma: Errichte 6 Eisenminen und 6 Steinbrüche.</p>
-            <button type="button" class="prolog-open-message prolog-open-green" data-open-prolog-three>Aufgabe öffnen</button>
-          </div>
-        </details>
-        <details class="prolog-task-accordion prolog-task-four">
-          <summary><span>🏗️ Die Grundlagen</span><span class="prolog-task-status">Prolog-Aufgabe 4</span></summary>
-          <div class="prolog-task-body">
-            <p>Baue die Infrastruktur deiner Firma weiter aus: Errichte 3 Stahlwerke und 3 Baustoffwerke.</p>
-            <button type="button" class="prolog-open-message prolog-open-green" data-open-prolog-four>Aufgabe öffnen</button>
-          </div>
-        </details>
-        <section class="prolog-message-window" data-prolog-message hidden role="dialog" aria-modal="true" aria-labelledby="prolog-welcome-title">
-          <div class="prolog-message-head">
-            <div><span>PROLOG · NACHRICHT 01</span><h3 id="prolog-welcome-title">Willkommen</h3></div>
-            <button type="button" class="icon-button" data-close-prolog-message aria-label="Nachricht schließen">✕</button>
-          </div>
-          <div class="prolog-message-content">
-            <p>Willkommen zu Solar Frontier Origins.</p>
-            <p>Jetzt wird deine Geschichte geschrieben.</p>
-          </div>
-          <div class="prolog-audio-panel">
-            <div class="prolog-audio-heading">🎙️ Geschichte-01</div>
-            <audio controls preload="auto" data-prolog-audio="01">
-              Dein Browser unterstützt den Audioplayer nicht.
-            </audio>
-            <div class="hint" data-prolog-audio-status="01">audio/Geschichte-01.mp3 wird geladen …</div>
-          </div>
-        </section>
-        <section class="prolog-message-window prolog-news-window" data-prolog-news hidden role="dialog" aria-modal="true" aria-labelledby="prolog-news-title">
-          <div class="prolog-message-head prolog-news-head">
-            <div><span>01.01.2027 · NACHRICHTEN</span><h3 id="prolog-news-title">Willkommen zu den Nachrichten</h3></div>
-            <button type="button" class="icon-button" data-close-prolog-news aria-label="Nachrichten schließen">✕</button>
-          </div>
-          <div class="prolog-message-content prolog-news-content">
-            <p>Willkommen zu den Nachrichten</p>
-            <p>Die Rohstoffe auf der Erde gehen rechnerisch zu Ende. Firmen kämpfen auf dem Markt um den Erhalt wichtiger Rohstoffe.</p>
-            <p>Unter den Weltfirmen bricht Chaos aus, viele Ideen zeigten bis jetzt keine Wirkung.</p>
-            <p>Es ist die Rede von neuen Raketen und Treibstoffarten, die einen Transfer von Rohstoffen eines anderen Planeten ermöglichen.</p>
-            <p>Die Hitech Forma Ilon Minski AG erklärt heute, dass sie bereit ist, den Asteroidenabbau zu ermöglichen.</p>
-            <p>An diesem Tag packst du, nimmst dein Handy und gründest dein eigenes Raumfahrtunternehmen.</p>
-          </div>
-          <div class="prolog-company-create">
-            <h4>Deine Aufgabe: Gib deiner Firma einen eigenen Namen</h4>
-            <label for="prolog-company-name">Firmenname</label>
-            <input id="prolog-company-name" type="text" maxlength="40" autocomplete="organization" placeholder="Name deines Raumfahrtunternehmens" value="${String(state.companyName || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}">
-            <button type="button" class="prolog-company-submit" data-create-prolog-company ${state.tasks?.prologCompanyRewardApplied ? 'disabled' : ''}>${state.tasks?.prologCompanyRewardApplied ? 'Firma gegründet · Belohnung erhalten' : (state.tasks?.prologCompanyRewardClaimed ? 'Belohnung nachbuchen' : 'Firma gründen')}</button>
-            <p class="prolog-company-reward">Belohnung: einmalig 700 t Stahl und 700 t Baustoffe auf der Erde.</p>
-            <p class="prolog-company-status" data-prolog-company-status>${state.tasks?.prologCompanyRewardClaimed ? 'Deine Firma wurde gegründet. Die Belohnung wurde bereits gutgeschrieben.' : ''}</p>
-          </div>
-          <div class="prolog-audio-panel">
-            <div class="prolog-audio-heading">🎙️ Geschichte-02</div>
-            <audio controls preload="metadata" data-prolog-audio="02">
-              Dein Browser unterstützt den Audioplayer nicht.
-            </audio>
-            <div class="hint" data-prolog-audio-status="02">Suche nach audio/Geschichte-02 …</div>
-          </div>
-        </section>
-        <section class="prolog-message-window prolog-green-window" data-prolog-three hidden role="dialog" aria-modal="true" aria-labelledby="prolog-three-title">
-          <div class="prolog-message-head prolog-green-head">
-            <div><span>PROLOG · AUFGABE 03</span><h3 id="prolog-three-title">Willkommen, Chef!</h3></div>
-            <button type="button" class="icon-button" data-close-prolog-three aria-label="Aufgabe schließen">✕</button>
-          </div>
-          <div class="prolog-message-content prolog-green-content">
-            <p>Willkommen chef, zu deiner eigenen Firma.</p>
-            <p>Es ist an der Zeit zu beginnen.</p>
-            <p>Wir sollten als erstes die Grund Legenden Sachen klären. Baue 6 Eisenminune und 6 Steinminen.</p>
-          </div>
-          <div class="prolog-three-task">
-            <h4>Deine Aufgabe: Baue 6 Eisenminen und 6 Steinbruch</h4>
-            <div class="prolog-three-progress-line"><strong>Fortschritt</strong><strong data-prolog-three-percent>0%</strong></div>
-            <div class="prolog-three-progress-track"><i data-prolog-three-progress style="width:0%"></i></div>
-            <p class="prolog-three-counts" data-prolog-three-counts>Eisenminen: 0 / 6 · Steinbrüche: 0 / 6</p>
-            <p class="prolog-three-status" data-prolog-three-status>Baue die benötigten Gebäude, um diese Aufgabe abzuschließen.</p>
-          </div>
-          <div class="prolog-audio-panel">
-            <div class="prolog-audio-heading">🎙️ Geschichte-03</div>
-            <audio controls preload="metadata" data-prolog-audio="03">
-              Dein Browser unterstützt den Audioplayer nicht.
-            </audio>
-            <div class="hint" data-prolog-audio-status="03">Suche nach audio/Geschichte-03 …</div>
-          </div>
-        </section>
-        <section class="prolog-message-window" data-prolog-four hidden role="dialog" aria-modal="true" aria-labelledby="prolog-four-title">
-          <div class="prolog-message-head">
-            <div><span>PROLOG · AUFGABE 04</span><h3 id="prolog-four-title">Die Grundlagen</h3></div>
-            <button type="button" class="icon-button" data-close-prolog-four aria-label="Aufgabe schließen">✕</button>
-          </div>
-          <div class="prolog-message-content prolog-green-content">
-            <p>So chef, es ist an der Zeit das wir doe Infrastruktur aufbauen.</p>
-            <p>Wir benötigen für den Anfang einige Rohstoffe und Gebäude um unsere Firma langsam auf zu Bauen.</p>
-          </div>
-          <div class="prolog-three-task">
-            <h4>Deine Aufgabe: Baue 3 Stahlwerke und 3 Baustoffwerke</h4>
-            <div class="prolog-three-progress-line"><strong>Fortschritt</strong><strong data-prolog-four-percent>0%</strong></div>
-            <div class="prolog-three-progress-track"><i data-prolog-four-progress style="width:0%"></i></div>
-            <p class="prolog-three-counts" data-prolog-four-counts>Stahlwerke: 0 / 3 · Baustoffwerke: 0 / 3</p>
-            <p class="prolog-three-status" data-prolog-four-status>Baue die benötigten Gebäude, um diese Aufgabe abzuschließen.</p>
-          </div>
-          <div class="prolog-audio-panel">
-            <div class="prolog-audio-heading">🎙️ Geschichte-04</div>
-            <audio controls preload="metadata" data-prolog-audio="04">Dein Browser unterstützt den Audioplayer nicht.</audio>
-            <div class="hint" data-prolog-audio-status="04">Suche nach audio/Geschichte-04 …</div>
-          </div>
-        </section>
-      </div>`;
-    panel.querySelector('[data-task-home]')?.addEventListener('click', () => {
-      panel.dataset.activeTaskView = 'home';
-      renderTasks();
-    });
-
-    const welcomeMessage = panel.querySelector('[data-prolog-message]');
-    const newsMessage = panel.querySelector('[data-prolog-news]');
-    const prologThreeMessage = panel.querySelector('[data-prolog-three]');
-    const prologFourMessage = panel.querySelector('[data-prolog-four]');
-    const oldWelcome = document.querySelector('[data-prolog-message].prolog-message-window');
-    const oldNews = document.querySelector('[data-prolog-news].prolog-message-window');
-    const oldPrologThree = document.querySelector('[data-prolog-three].prolog-message-window');
-    const oldPrologFour = document.querySelector('[data-prolog-four].prolog-message-window');
-    if (oldWelcome && oldWelcome !== welcomeMessage) oldWelcome.remove();
-    if (oldNews && oldNews !== newsMessage) oldNews.remove();
-    if (oldPrologThree && oldPrologThree !== prologThreeMessage) oldPrologThree.remove();
-    if (oldPrologFour && oldPrologFour !== prologFourMessage) oldPrologFour.remove();
-    document.body.appendChild(welcomeMessage);
-    document.body.appendChild(newsMessage);
-    document.body.appendChild(prologThreeMessage);
-    document.body.appendChild(prologFourMessage);
-
-    const openModal = modal => {
-      if (!modal) return;
-      modal.hidden = false;
-      modal.style.display = 'block';
-      document.documentElement.classList.add('prolog-fullscreen-open');
-      document.body.classList.add('prolog-fullscreen-open');
-      if (modal === welcomeMessage) resolvePrologAudio(document, '01');
-      if (modal === newsMessage) resolvePrologAudio(document, '02');
-      if (modal === prologThreeMessage) {
-        resolvePrologAudio(document, '03');
-        updatePrologThreeProgress();
-      }
-      if (modal === prologFourMessage) {
-        resolvePrologAudio(document, '04');
-        updatePrologFourProgress();
-      }
-    };
-    const closeModal = modal => {
-      const audio = modal?.querySelector('[data-prolog-audio]');
-      if (audio) audio.pause();
-      if (modal) { modal.hidden = true; modal.style.display = 'none'; }
-      document.documentElement.classList.remove('prolog-fullscreen-open');
-      document.body.classList.remove('prolog-fullscreen-open');
-    };
-    panel.querySelector('[data-open-prolog-message]')?.addEventListener('click', () => openModal(welcomeMessage));
-    panel.querySelector('.prolog-task-accordion:not(.prolog-task-two) > summary')?.addEventListener('click', () => openModal(welcomeMessage));
-    panel.querySelector('.prolog-task-two > summary')?.addEventListener('click', () => openModal(newsMessage));
-    panel.querySelector('[data-open-prolog-news]')?.addEventListener('click', () => openModal(newsMessage));
-    panel.querySelector('.prolog-task-three > summary')?.addEventListener('click', () => openModal(prologThreeMessage));
-    panel.querySelector('[data-open-prolog-three]')?.addEventListener('click', () => openModal(prologThreeMessage));
-    panel.querySelector('.prolog-task-four > summary')?.addEventListener('click', () => openModal(prologFourMessage));
-    panel.querySelector('[data-open-prolog-four]')?.addEventListener('click', () => openModal(prologFourMessage));
-    welcomeMessage?.querySelector('[data-close-prolog-message]')?.addEventListener('click', () => closeModal(welcomeMessage));
-    newsMessage?.querySelector('[data-close-prolog-news]')?.addEventListener('click', () => closeModal(newsMessage));
-    prologThreeMessage?.querySelector('[data-close-prolog-three]')?.addEventListener('click', () => closeModal(prologThreeMessage));
-    prologFourMessage?.querySelector('[data-close-prolog-four]')?.addEventListener('click', () => closeModal(prologFourMessage));
-    updatePrologThreeProgress();
-    updatePrologFourProgress();
-
-    newsMessage?.querySelector('[data-create-prolog-company]')?.addEventListener('click', () => {
-      state.tasks = state.tasks || {};
-      if (state.tasks.prologCompanyRewardApplied) return;
-      const input = newsMessage.querySelector('#prolog-company-name');
-      const companyName = String(input?.value || '').trim();
-      const status = newsMessage.querySelector('[data-prolog-company-status]');
-      const isRepair = !!state.tasks.prologCompanyRewardClaimed;
-      if (!isRepair && !companyName) {
-        if (status) status.textContent = 'Bitte gib zuerst einen Firmennamen ein.';
-        input?.focus();
-        return;
-      }
-      if (!isRepair) {
-        state.companyName = companyName;
-        state.tasks.companyNameChosen = true;
-      }
-      const earth = getPlanetStorage('earth');
-      if (!earth || typeof earth !== 'object') {
-        if (status) status.textContent = 'Fehler: Das Erd-Lager konnte nicht gefunden werden. Bitte erneut versuchen.';
-        return;
-      }
-      const steelBefore = Number(earth.steel || 0);
-      const materialsBefore = Number(earth.buildingMaterials || 0);
-      earth.steel = steelBefore + 700;
-      earth.buildingMaterials = materialsBefore + 700;
-      if (Number(earth.steel) !== steelBefore + 700 || Number(earth.buildingMaterials) !== materialsBefore + 700) {
-        earth.steel = steelBefore;
-        earth.buildingMaterials = materialsBefore;
-        if (status) status.textContent = 'Die Belohnung konnte nicht gespeichert werden. Bitte erneut versuchen.';
-        return;
-      }
-      state.tasks.prologCompanyRewardClaimed = true;
-      state.tasks.prologCompanyRewardApplied = true;
-      if (status) status.textContent = `${isRepair ? 'Die Belohnung wurde nachgebucht.' : `Firma „${companyName}“ gegründet.`} 700 t Stahl und 700 t Baustoffe wurden deinem Erd-Lager gutgeschrieben.`;
-      const submit = newsMessage.querySelector('[data-create-prolog-company]');
-      if (submit) { submit.disabled = true; submit.textContent = 'Firma gegründet · Belohnung erhalten'; }
-      if (input) input.disabled = true;
-      saveGame(false);
-      refreshPlanetStorageDisplay();
-      renderTopResources();
-      renderInfo();
-      updateCompanyHeadquartersMenu();
-      if (panel && !panel.hidden) {
-        // Die Meldung bleibt offen; die abgeschlossene Aufgabe ist im Status erkennbar.
-      }
-    });
-    return;
-  }
-
-  const total = taskGroups.reduce((sum, group) => sum + group.keys.length, 0);
-  const completed = taskGroups.reduce((sum, group) => sum + group.keys.filter(taskIsComplete).length, 0);
-  panel.innerHTML = `
-    <div class="task-subview">
-      <button type="button" class="small-button" data-task-home>← Zur Auswahl</button>
-      <h3>📋 Aufgaben · Ziele und Fortschritt</h3>
-      <div class="task-overall-progress">${completed} / ${total} Aufgaben abgeschlossen</div>
-      ${taskGroups.map(group => {
-        const count = group.keys.filter(taskIsComplete).length;
-        const open = panel.dataset['openGroup_' + group.id] !== 'false';
-        return `<section class="task-group-section">
-          <button type="button" class="task-group-toggle" data-task-group="${group.id}" aria-expanded="${open}">
-            <span>${open ? '▾' : '▸'} ${group.label}</span><strong>${count} / ${group.keys.length}</strong>
-          </button>
-          ${open ? `<div class="tasks-list">${group.keys.map(renderTaskCard).join('')}</div>` : ''}
-        </section>`;
-      }).join('')}
-    </div>`;
-  panel.querySelector('[data-task-home]')?.addEventListener('click', () => {
-    panel.dataset.activeTaskView = 'home';
-    renderTasks();
-  });
-  panel.querySelectorAll('[data-task-group]').forEach(button => button.addEventListener('click', () => {
-    const id = button.dataset.taskGroup;
-    panel.dataset['openGroup_' + id] = button.getAttribute('aria-expanded') === 'true' ? 'false' : 'true';
-    renderTasks();
-  }));
-}
-
-function taskProgressUpdate() {
-  const changed = updateTasks();
-  updatePrologThreeProgress();
-  updatePrologFourProgress();
-  const panel = document.querySelector('#tasks-panel');
-  if (panel && !panel.hidden) renderTasks();
-  updateCompanyHeadquartersMenu();
-  if (changed) saveGame(false);
+  if (popup) { popup.hidden = true; popup.setAttribute('aria-hidden', 'true'); }
 }
 
 
-function formatGameDuration(seconds) {
-  const total = Math.max(0, Math.ceil(seconds));
-  const days = Math.floor(total / 86400);
-  const hours = Math.floor((total % 86400) / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-  if (days > 0) return `${days} Tag${days === 1 ? '' : 'e'} · ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  return `${minutes}:${String(secs).padStart(2, '0')}`;
-}
 
 
 
@@ -2845,6 +2104,35 @@ function renderSystem() {
   solarSystem.innerHTML = '';
   if (activeSolarSystemId === 'system2') {
     solarSystem.classList.remove('building-menu-open');
+    // Zwei statische Asteroidengürtel ausschließlich im Sonnensystem 2.
+    // Die Radien sind echte Abstände vom Mittelpunkt; jeder Gürtel enthält 50 Sterne.
+    const system2BeltDefinitions = [
+      { inner: 350, outer: 450, name: 'Innerer Asteroidengürtel' },
+      { inner: 700, outer: 850, name: 'Äußerer Asteroidengürtel' }
+    ];
+    system2BeltDefinitions.forEach((definition, beltIndex) => {
+      const belt = document.createElement('div');
+      belt.className = 'system2-asteroid-belt';
+      belt.setAttribute('aria-label', definition.name);
+      belt.setAttribute('aria-hidden', 'true');
+      belt.style.setProperty('--belt-inner', `${definition.inner}px`);
+      belt.style.setProperty('--belt-outer', `${definition.outer}px`);
+      for (let i = 0; i < 50; i++) {
+        const star = document.createElement('span');
+        star.className = 'system2-asteroid-star';
+        const angle = ((i * 137.507764) + beltIndex * 19) * Math.PI / 180;
+        const fraction = ((i * 37 + beltIndex * 13) % 100) / 100;
+        const radius = definition.inner + fraction * (definition.outer - definition.inner);
+        const size = [2, 2.5, 3, 4, 5][(i * 7 + beltIndex * 3) % 5];
+        star.style.left = `calc(50% + ${Math.cos(angle) * radius}px)`;
+        star.style.top = `calc(50% + ${Math.sin(angle) * radius}px)`;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        belt.appendChild(star);
+      }
+      solarSystem.appendChild(belt);
+    });
+
     // Elyndra ersetzt den bisherigen Mittelpunkt-Stern und bleibt fest im Zentrum.
     const renderedSystem2OrbitRadii = new Set();
     futureSolarSystem.bodies.forEach((body, index) => {
@@ -2876,27 +2164,29 @@ function renderSystem() {
         const orbit = document.createElement('div');
         orbit.className = `orbit ${body.className}-orbit`;
         orbit.dataset.orbitFor = body.id;
-        orbit.style.width = `${body.orbit}px`;
-        orbit.style.height = `${body.orbit}px`;
+        // orbit ist der echte Abstand vom Mittelpunkt (Radius), nicht der Durchmesser.
+        orbit.style.width = `${body.orbit * 2}px`;
+        orbit.style.height = `${body.orbit * 2}px`;
         solarSystem.appendChild(orbit);
       }
 
       // Rethroxid teilt sich Themepatins Umlaufbahn, liegt aber genau auf der Gegenseite.
-      const angle = ({ themepatin: 145, rethroxid: 325, noxaris: 230, pyrophor: 50 }[body.id] ?? 230) * Math.PI / 180;
+      const angle = ({ themepatin: 145, rethroxid: 325, noxaris: 230, pyrophor: 50, verdantia: 50, terogoda: 230, terragosil: 328 }[body.id] ?? 230) * Math.PI / 180;
       const planet = document.createElement('button');
       planet.type = 'button';
       planet.className = `body ${body.className}`;
       planet.setAttribute('aria-label', body.name);
       planet.title = body.name;
-      planet.style.left = `calc(50% + ${Math.cos(angle) * body.orbit / 2}px)`;
-      planet.style.top = `calc(50% + ${Math.sin(angle) * body.orbit / 2}px)`;
+      // Planetenposition exakt auf dem vorgegebenen Radius platzieren.
+      planet.style.left = `calc(50% + ${Math.cos(angle) * body.orbit}px)`;
+      planet.style.top = `calc(50% + ${Math.sin(angle) * body.orbit}px)`;
       const label = document.createElement('span');
       label.className = 'body-label';
       label.textContent = body.name;
       planet.appendChild(label);
       planet.addEventListener('click', () => {
         state.selected = body.id;
-        state.viewMode = 'surface';
+        state.viewMode = body.hasSurface === false ? (body.hasOrbitView === false ? 'surface' : 'orbit') : 'surface';
         state.buildMenuOpen = false;
         renderSystem();
         renderInfo();
@@ -2905,7 +2195,7 @@ function renderSystem() {
     });
     const buildMenuTriggerButton = document.querySelector('#open-build-menu-button');
     if (buildMenuTriggerButton) { buildMenuTriggerButton.disabled = true; buildMenuTriggerButton.textContent = '🔒 Sonnensystem 2 ist noch nicht erschlossen'; }
-    infoPanel.innerHTML = `<h2>🌌 Sonnensystem 2</h2><p class="hint">Ein bislang unerforschtes System mit vier Planeten. Rethroxid liegt auf der gegenüberliegenden Seite von Themepatins Umlaufbahn; Noxaris befindet sich weiter außen.</p><p>Wähle einen Planeten aus, um mehr über seine Rohstoffe zu erfahren.</p>`;
+    infoPanel.innerHTML = `<h2>🌌 Sonnensystem 2</h2><p class="hint">Ein bislang unerforschtes System mit acht Himmelskörpern. Wähle einen Himmelskörper aus, um seine Planetenkarte und Rohstoffe zu sehen.</p><p>Wähle einen Planeten aus, um mehr über seine Rohstoffe zu erfahren.</p>`;
   updateSolarSystemSelector();
     return;
   }
@@ -3103,10 +2393,10 @@ function renderSystem() {
           ${hasPlanetSurface(state.selected) ? `<button type="button" class="build-view-btn ${state.viewMode === 'surface' ? 'active' : ''}" data-build-view="surface">🌍 OBERFLÄCHE</button>` : ''}
           <button type="button" class="build-view-btn ${state.viewMode === 'orbit' ? 'active' : ''}" data-build-view="orbit">🛰️ ORBIT</button>
         </div>
-        <div class="build-view-switch-hint">${state.viewMode === 'orbit' ? 'Orbit-Gebäude werden unten angezeigt.' : 'Oberflächengebäude werden unten angezeigt. Für Satelliten und Orbit-Extraktoren auf ORBIT wechseln.'}</div>
+        <div class="build-view-switch-hint">${state.viewMode === 'orbit' ? 'Orbit-Gebäude werden unten angezeigt.' : 'Oberflächengebäude werden unten angezeigt. Für Orbit-Extraktoren auf ORBIT wechseln.'}</div>
       </div>
       <div class="build-card steelworks-card"><div><strong>🏭 Stahlwerk</strong><small>0,2 t Stahl/s · verbraucht 0,2 t Eisen/s · ${state.selected === 'earth' ? '1. kostenlos · 2. und 3. je 4 t Stahl · ab dem 4. je 20 t Stahl' : 'erstes kostenlos · weitere 20 t Stahl'}</small></div><button class="build-resource" id="build-steelworks-floating" ${(Number(getPlanetStorage(state.selected).steel || 0) >= (state.selected === 'earth' ? (getBuildingsOnPlanet(state.selected).steelworks === 0 ? 0 : getBuildingsOnPlanet(state.selected).steelworks < 3 ? 4 : 20) : (getBuildingsOnPlanet(state.selected).steelworks === 0 ? 0 : 20))) ? '' : 'disabled'}>Bauen (${getBuildingsOnPlanet(state.selected).steelworks})</button></div>
-      ${state.selected === 'earth' && state.viewMode === 'surface' && taskIsComplete('company_start_name') ? buildButton('companyHeadquarters') : ''}
+      ${state.selected === 'earth' && state.viewMode === 'surface' && buildButton('companyHeadquarters')}
       ${buildButton('residentialHouse')}
       ${buildButton('mediumResidentialHouse')}
       ${buildButton('residentialComplex')}
@@ -3119,7 +2409,6 @@ function renderSystem() {
       ${buildButton('co2Extraction')}
       ${buildButton('co2ProcessingPlant')}
       ${buildButton('orbitalCo2Extractor')}
-      ${buildButton('researchSatellite')}
       ${buildButton('ironMine')}
       ${buildButton('goldMine')}
       ${buildButton('goldRefinery')}
@@ -3141,6 +2430,7 @@ function renderSystem() {
       ${buildButton('solarPlant')}
       ${buildButton('hydroelectricPlant')}
       ${buildButton('greenhouse')}
+      ${buildButton('grainFarm')}
       ${buildButton('woodcutter')}
       ${buildButton('forester')}
       ${buildButton('treeNursery')}
@@ -3176,8 +2466,6 @@ function renderSystem() {
       ${buildButton('vehicleFactory')}
       ${buildButton('solarSail')}
       ${state.viewMode === 'orbit' ? buildButton('warmingSail') : ''}
-      ${state.selected === 'earth' ? buildButton('solarSatellite') : ''}
-      ${state.selected === 'earth' ? buildButton('solarProbe') : ''}
       ${state.selected === 'earth' ? `<div class="build-card research-lab-card"><div><strong>🔬 Forschungslabor</strong><small>Nur auf der Erde · benötigt Baustoffe, Glas und Elektronik · Kostenmengen werden noch festgelegt</small></div><button class="build-resource" id="build-research-lab" ${getBuildingsOnPlanet('earth').researchLab ? 'disabled' : ''}>${getBuildingsOnPlanet('earth').researchLab ? 'Gebaut' : 'Bauen'}</button></div>` : ''}
       ${state.selected === 'earth' && state.viewMode === 'surface' ? buildButton('observatory') : ''}
       <div class="build-card"><div><strong>⚡ Kohlekraftwerk</strong><small>Verbraucht 0,0002 t Kohle/s · 90 t Stahl</small></div><button class="build-resource" id="build-coal-power" ${Number(getPlanetStorage(state.selected).steel || 0) >= 90 ? '' : 'disabled'}>Bauen (${getBuildingsOnPlanet(state.selected).coalPowerPlant})</button></div>
@@ -3203,13 +2491,13 @@ function renderSystem() {
 
       { title: '⛏️ Rohstoffgewinnung', keys: ['iceMine','titanMine','nickelMine','graphiteMine','ironMine','goldMine','stoneQuarry','coalMine','gasPlant','siliconMine','lithiumMine','copperMine','heliumExtractor','crudeOilPump','uraniumMine','ioniumMine','bauxiteMine'] },
       { title: '🏠 Wohnraum & Kolonisten', keys: ['residentialHouse','mediumResidentialHouse','residentialComplex','habitat'] },
-      { title: '🌱 Landwirtschaft & Versorgung', keys: ['greenhouse','hydroelectricPlant','cocoaPlantation','woodcutter'] },
+      { title: '🌱 Landwirtschaft & Versorgung', keys: ['greenhouse','grainFarm','hydroelectricPlant','cocoaPlantation','woodcutter'] },
       { title: '🍫 Kolonistenversorgung', keys: ['chocolateFactory','luxuryFurnitureFactory'] },
       { title: '🏭 Verarbeitung & Industrie', keys: ['lithiumBatteryFactory','syntheticGraphitePlant','titanProcessing','titanRefinery','goldRefinery','megaChipFactory','megaNanoChipFactory','steelworks','buildingMaterialsFactory','co2ProcessingPlant','aluminiumOxideRefinery','aluminiumSmelter','copperSmelter','lithiumRefinery','machineFactory','glassFactory','electronicsFactory','chipFactory','polymerFactory','rubberFactory','plasticFactory','vehicleFactory','foodFactory','iceProcessingPlant','algaeFarm','algaeFoodProcessor','uraniumProcessingPlant','nuclearFuelPlant','radioactiveStorageSurface','radioactiveStorageOrbit'] },
       { title: '⚡ Energie & Forschung', keys: ['batteryStorage','coalPowerPlant','gasPowerPlant','solarPlant','fusionReactor','nuclearReactor','nuclearReactorII','researchLab','observatory'] },
       { title: '📦 Lager', keys: ['gasCarbonStorage','liquidStorage'] },
-      { title: '🚀 Raumfahrt & Infrastruktur', keys: ['co2Extraction','moonBase','solarSail','warmingSail','outpost','rocketFactory','landingPad','solarSatellite','solarProbe'] },
-      { title: '🛰️ Orbit-Gebäude', keys: ['orbitLandingPad','orbitalCo2Extractor','researchSatellite'] }
+      { title: '🚀 Raumfahrt & Infrastruktur', keys: ['co2Extraction','moonBase','solarSail','warmingSail','outpost','rocketFactory','landingPad'] },
+      { title: '🛰️ Orbit-Gebäude', keys: ['orbitLandingPad','orbitalCo2Extractor'] }
     ];
     const specialKeys = {
       'build-steelworks-floating':'steelworks', 'build-coal-power':'coalPowerPlant',
@@ -3765,13 +3053,14 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'nickelMine') return state.viewMode === 'surface' && planetId !== 'sun' && !!state.research?.completed?.nickelMining && Number(bodies[planetId]?.resources?.nickelOre || 0) > 0;
   if (key === 'graphiteMine') return state.viewMode === 'surface' && ['earth','luna','mars','io'].includes(planetId) && Number(bodies[planetId]?.resources?.graphite || 0) > 0;
   if (key === 'syntheticGraphitePlant' && (state.viewMode !== 'surface' || planetId === 'sun' || !hasPlanetSurface(planetId))) return false;
-  if (key === 'companyHeadquarters') return planetId === 'earth' && state.viewMode === 'surface' && taskIsComplete('company_start_name') && Number(getBuildingsOnPlanet('earth').companyHeadquarters || 0) < 1;
+  if (key === 'companyHeadquarters') return planetId === 'earth' && state.viewMode === 'surface' && Number(getBuildingsOnPlanet('earth').companyHeadquarters || 0) < 1;
   if (key === 'atmosphereRegulator' || key === 'waterElectrolysis' || key === 'gasRemoval') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
   if (key === 'liquidStorage') return planetId !== 'sun';
   if (key === 'refinery') return state.viewMode === 'surface' && planetId !== 'sun' && hasPlanetSurface(planetId) && planetTemperatureCelsius(planetId) < 50;
   if (key === 'orbitLandingPad') return state.viewMode === 'orbit' && planetId !== 'sun';
   if (key === 'woodcutter' && (state.viewMode === 'orbit' || planetId === 'sun' || !hasPlanetSurface(planetId) || planetTemperatureCelsius(planetId) >= 50)) return false;
   if (key === 'treeNursery' && (state.viewMode !== 'surface' || planetId === 'sun' || !hasPlanetSurface(planetId))) return false;
+  if (key === 'grainFarm') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
   if (key === 'radioactiveStorageSurface' && (state.viewMode !== 'surface' || planetId === 'sun')) return false;
   if (key === 'radioactiveStorageOrbit' && (state.viewMode !== 'orbit' || planetId === 'sun')) return false;
   if (key === 'chipFactory' && state.viewMode === 'orbit') return false;
@@ -3809,11 +3098,6 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'iceProcessingPlant' && (planetId === 'sun' || !state.research?.completed?.iceProcessingPlant)) return false;
   if (key === 'algaeFarm' && (planetId === 'sun' || !state.research?.completed?.algaeFarm)) return false;
   if (key === 'algaeFoodProcessor' && (planetId === 'sun' || !state.research?.completed?.algaeFoodProcessor)) return false;
-  if (key === 'researchSatellite') {
-    if (state.viewMode !== 'orbit') return false;
-    if (Number(getBuildingsOnPlanet(planetId).researchSatellite || 0) >= 1) return false;
-    if (!state.research?.completed?.researchSatellite) return false;
-  }
   if (key === 'bauxiteMine' && !['earth','luna','mars'].includes(planetId)) return false;
   if (['aluminiumOxideRefinery','aluminiumSmelter'].includes(key) && planetId === 'sun') return false;
   // CO₂-Verarbeitung kann auf allen Planeten außer der Sonne gebaut werden.
@@ -3821,12 +3105,11 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'co2ProcessingPlant' && !state.research?.completed?.co2ProcessingPlant) return false;
   if (key === 'polymerFactory' && !state.research?.completed?.polymerFactory) return false;
   // Die Gummifabrik ist ohne Forschung auf allen Planeten außer der Sonne baubar. Der Rohölimport erfolgt über Raketen.
-  if ((key === 'solarSatellite' || key === 'solarProbe') && planetId !== 'earth') return false;
   // Die Mondbasis darf auf allen Planeten außer Sonne und Erde gebaut werden.
   if (key === 'moonBase' && ['sun', 'earth'].includes(planetId)) return false;
   if (planetId === 'sun') return false;
   if (key === 'landingPad') return state.viewMode !== 'orbit' && planetId !== 'sun';
-  if (key !== 'nuclearReactor' && key !== 'nuclearReactorII' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && key !== 'orbitalCo2Extractor' && key !== 'researchSatellite' && key !== 'iceMine' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'treeNursery' && key !== 'refinery' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && planetId !== 'earth' && key !== 'outpost' && key !== 'solarSail' && key !== 'warmingSail' && Number(getBuildingsOnPlanet(planetId).outpost || 0) < 1) return false;
+  if (key !== 'nuclearReactor' && key !== 'nuclearReactorII' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && key !== 'orbitalCo2Extractor' && key !== 'iceMine' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'treeNursery' && key !== 'refinery' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && planetId !== 'earth' && key !== 'outpost' && key !== 'solarSail' && key !== 'warmingSail' && Number(getBuildingsOnPlanet(planetId).outpost || 0) < 1) return false;
   if (key === 'heliumExtractor' && !['luna','venus','jupiter'].includes(planetId)) return false;
    if (key === 'crudeOilPump' && planetId !== 'earth') return false;
   if (key === 'hydroelectricPlant' && planetId !== 'earth') return false;
@@ -3855,6 +3138,14 @@ function buildButton(key) {
 }
 
 function buildButtonUnsafe(key) {
+  if (key === 'grainFarm') {
+    const b = buildingTypes[key];
+    const count = Number(getBuildingsOnPlanet(state.selected).grainFarm || 0);
+    const storage = getPlanetStorage(state.selected);
+    const costs = { steel: 300, buildingMaterials: 300 };
+    const affordable = isBuildingAllowed(key, state.selected) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
+    return `<div class="build-card grain-farm-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}</small></div><button class="build-resource" data-building="grainFarm" ${affordable ? '' : 'disabled'}>Bauen (${count})</button></div>`;
+  }
   if (key === 'gasPowerPlant') {
     const b = buildingTypes[key];
     const count = Number(getBuildingsOnPlanet(state.selected).gasPowerPlant || 0);
@@ -4102,14 +3393,6 @@ function buildButtonUnsafe(key) {
     return `<div class="build-card vehicle-factory-card"><div><strong>${b.icon} ${b.name}</strong><small>Produziert Fahrzeuge · Bauzeit: 120 Sekunden${status}</small>${queueText}</div><button class="build-resource" data-building="vehicleFactory" ${affordable ? '' : 'disabled'}>Bauen (${Number(count || 0)})</button></div>`;
   }
 
-  if (key === 'solarSatellite' || key === 'solarProbe') {
-    const researched = !!state.research?.completed?.[key];
-    const affordable = researched && isBuildingAllowed(key) && (key === 'solarSatellite'
-      ? Number(storage.steel || 0) >= 20000 && Number(storage.buildingMaterials || 0) >= 20000 && Number(storage.glass || 0) >= 10000 && Number(storage.electronics || 0) >= 5000 && Number(storage.batteries || 0) >= 5000
-      : Number(storage.steel || 0) >= 15000 && Number(storage.electronics || 0) >= 5000 && Number(storage.batteries || 0) >= 2000);
-    const status = researched ? '' : ` · Voraussetzung: Forschung „${b.name}“`;
-    return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}${status}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>Bauen (${count})</button></div>`;
-  }
 
   if (key === 'crudeOilPump') {
     if (key === 'gasRemoval') {
@@ -4283,14 +3566,6 @@ function buildButtonUnsafe(key) {
     return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text} · Kosten aus dem Orbit-Lager: 50 t Aluminium, 40 t Polymere, 20 t Chips, 190 t Stahl${status}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>Bauen (${count || 0})</button></div>`;
   }
 
-  if (key === 'researchSatellite') {
-    const researched = !!state.research?.completed?.researchSatellite;
-    const costs = { steel: 800, electronics: 120, chips: 80, glass: 100 };
-    const orbitHasSatellite = Number(getBuildingsOnPlanet(state.selected).researchSatellite || 0) >= 1;
-    const affordable = researched && isBuildingAllowed(key) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
-    const status = !researched ? ' · Voraussetzung: Forschung „Forschungssatellit“' : orbitHasSatellite ? ' · Dieser Orbit hat bereits einen Forschungssatelliten' : state.viewMode !== 'orbit' ? ' · Nur in der Orbit-Ansicht baubar' : '';
-    return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}${status}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>Bauen (${count || 0}/1)</button></div>`;
-  }
 
   if (key === 'solarPlant') {
     const researched = !!state.research?.completed?.solarPlant;
@@ -4302,15 +3577,7 @@ function buildButtonUnsafe(key) {
     return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>30 t Stahl · 10 t Baustoffe · 20 t Elektronik${status}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>Bauen (${count})</button></div>`;
   }
 
-  if (key === 'solarSatellite') {
-    if (!state.research?.completed?.solarSatellite) return;
-    if (Number(storage.steel || 0) < 20000 || Number(storage.buildingMaterials || 0) < 20000 || Number(storage.glass || 0) < 10000 || Number(storage.electronics || 0) < 5000 || Number(storage.batteries || 0) < 5000) return;
-    storage.steel -= 20000; storage.buildingMaterials -= 20000; storage.glass -= 10000; storage.electronics -= 5000; storage.batteries -= 5000;
-  } else if (key === 'solarProbe') {
-    if (!state.research?.completed?.solarProbe) return;
-    if (Number(storage.steel || 0) < 15000 || Number(storage.electronics || 0) < 5000 || Number(storage.batteries || 0) < 2000) return;
-    storage.steel -= 15000; storage.electronics -= 5000; storage.batteries -= 2000;
-  } else if (key === 'moonBase') {
+  if (key === 'moonBase') {
     const researched = !!state.research?.completed?.moonBase;
     const affordable = Number(storage.steel || 0) >= 300 && Number(storage.buildingMaterials || 0) >= 100 && isBuildingAllowed(key) && researched;
     const status = researched ? '' : ' · Voraussetzung: Forschung „Mondbasis“';
@@ -4385,11 +3652,11 @@ function renderOrbitInfo(body) {
     ${renderPlanetViewSwitch()}
     ${renderElectricityPanel(state.selected)}
     <details class="planet-storage-details"><summary>📦 Lager im Orbit · ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details>
+    ${renderSystem2OrbitSatellitePanel(body)}
     <h3>🛰️ Orbitalstatus</h3>
     <div class="stat"><span>Raketen im Orbit</span><strong>${orbitalLanded.length}</strong></div>
     <div class="stat"><span>Raketen auf Oberfläche</span><strong>${landed.length}</strong></div>
     <div class="stat"><span>Gesamt im Raumverkehr</span><strong>${orbitalRockets.length}</strong></div>
-    <div class="stat"><span>🛰️ Forschungssatellit</span><strong>${Number(getBuildingsOnPlanet(state.selected).researchSatellite || 0)}/1 · +${(Number(getBuildingsOnPlanet(state.selected).researchSatellite || 0) * 0.5).toLocaleString('de-DE')} FP/s</strong></div>
     <hr>${renderAtmospherePanel(state.selected)}<h3>🚀 Raumverkehr</h3>${rocketList}
     <hr>`;
 }
@@ -4587,17 +3854,83 @@ function renderPlanetBuildingSummary(planetId) {
   return `<div class="planet-building-summary"><div class="stat"><span>Gebäude gesamt</span><strong>${total.toLocaleString('de-DE')}</strong></div>${rows.length ? rows.join('') : '<p class="hint">Noch keine Gebäude gebaut.</p>'}</div>`;
 }
 
+function getSatelliteOrbitKey(body) {
+  if (!body) return '';
+  // Monde mit eigener Mondumlaufbahn erhalten eine separate Satellitenverwaltung.
+  if (body.moonOf && Number(body.moonOrbit) > 0) return `moon:${body.moonOf}:${Number(body.moonOrbit)}`;
+  return Number(body.orbit) > 0 ? `orbit:${Number(body.orbit)}` : '';
+}
+
+function getActiveSatelliteSystemBodies() {
+  if (activeSolarSystemId === 'system2') return futureSolarSystem.bodies;
+  const system2Ids = new Set(futureSolarSystem.bodies.map(item => item.id));
+  return Object.entries(bodies)
+    .filter(([id]) => !system2Ids.has(id))
+    .map(([id, body]) => Object.assign(body, { id }));
+}
+
+function getSystem2SatelliteOrbitOwner(body) {
+  const orbitKey = getSatelliteOrbitKey(body);
+  if (!orbitKey) return null;
+  // Alle Körper derselben Umlaufbahn teilen sich genau eine Liste mit 20 Plätzen.
+  return getActiveSatelliteSystemBodies().find(item => getSatelliteOrbitKey(item) === orbitKey) || body;
+}
+
+function stationSystem2Satellite(bodyId, satellite) {
+  const body = getActiveSatelliteSystemBodies().find(item => item.id === bodyId);
+  const owner = getSystem2SatelliteOrbitOwner(body);
+  if (!owner || !satellite || typeof satellite !== 'object') return false;
+  if (!Array.isArray(owner.orbitSatellites)) owner.orbitSatellites = [];
+  if (owner.orbitSatellites.length >= 20) return false;
+  owner.orbitSatellites.push({
+    id: String(satellite.id || `sat-${Date.now()}-${owner.orbitSatellites.length}`),
+    name: String(satellite.name || 'Satellit'),
+    type: String(satellite.type || 'Satellit')
+  });
+  saveGame(false);
+  if (state.selected === bodyId && state.viewMode === 'orbit') renderInfo();
+  return true;
+}
+
+function renderSystem2OrbitSatellitePanel(body) {
+  if (state.viewMode !== 'orbit' || !getSatelliteOrbitKey(body)) return '';
+  const owner = getSystem2SatelliteOrbitOwner(body);
+  if (!Array.isArray(owner.orbitSatellites)) owner.orbitSatellites = [];
+  const satellites = owner.orbitSatellites;
+  const rows = satellites.map((satellite, index) => `
+    <div class="stat system2-satellite-row">
+      <span>🛰️ ${String(satellite.name || `Satellit ${index + 1}`)}</span>
+      <button type="button" class="system2-satellite-delete" data-satellite-delete="${index}" aria-label="Satellit löschen">🗑️ Löschen</button>
+    </div>`).join('') || '<p class="hint">In diesem Orbit sind derzeit keine Satelliten stationiert.</p>';
+  return `<details class="system2-orbit-satellites solar-orbit-satellites">
+    <summary>🛰️ Stationierte Satelliten <strong>${satellites.length}/20</strong></summary>
+    <div class="planet-storage-content">
+      <p class="hint">Satellitenverwaltung für diesen Orbit · maximal 20 Plätze</p>
+      ${rows}
+    </div>
+  </details>`;
+}
+
+function bindSystem2OrbitSatelliteControls(body) {
+  const owner = getSystem2SatelliteOrbitOwner(body);
+  if (!owner) return;
+  infoPanel.querySelectorAll('[data-satellite-delete]').forEach(button => {
+    button.addEventListener('click', () => {
+      const index = Number(button.dataset.satelliteDelete);
+      if (!Array.isArray(owner.orbitSatellites) || !Number.isInteger(index) || index < 0 || index >= owner.orbitSatellites.length) return;
+      owner.orbitSatellites.splice(index, 1);
+      saveGame(false);
+      renderInfo();
+    });
+  });
+}
+
 function renderSystem2PlanetInfo(body) {
   const diameter = Number(body.diameterKm || 0);
   const surface = Math.round(4 * Math.PI * (diameter / 2) ** 2);
-  // Sonnensystem 2 startet auf allen Planeten ohne Atmosphäre.
-  // Die Druckberechnung folgt derselben 4-t-Regel wie Sonnensystem 1:
-  // 4 t Gas je km² Oberfläche entsprechen 1 bar.
   const atmosphere = body.atmosphere || (body.atmosphere = {
-    gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 },
-    totalGas: 0,
-    oxygen: 0,
-    ruleVersion: '4t-km2-v1'
+    gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0, gas: 0 },
+    totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1'
   });
   const pressure = Number(atmosphere.totalGas || 0) / Math.max(1, surface * 4);
   const colonists = Number(body.colonists || 0);
@@ -4607,22 +3940,33 @@ function renderSystem2PlanetInfo(body) {
     .filter(([, amount]) => Number(amount) > 0)
     .map(([key, amount]) => `<div class="stat resource-tile"><span>${resourceIcons[key] || ''} ${resourceNames[key] || key}</span><strong>${Number(amount).toLocaleString('de-DE')} t</strong></div>`)
     .join('') || '<p class="hint">Das Lager ist derzeit leer.</p>';
-  const viewSwitch = `<div class="planet-view-switch" role="group" aria-label="Ansicht wechseln">
-    <button type="button" class="view-switch-btn ${state.viewMode === 'surface' ? 'active' : ''}" data-planet-view="surface">🌍 Oberfläche</button>
-    <button type="button" class="view-switch-btn ${state.viewMode === 'orbit' ? 'active' : ''}" data-planet-view="orbit">🛰️ Orbit</button>
-  </div>`;
   const gasLabels = [
     ['helium3', '🧪 Helium-3'], ['oxygen', '🫧 Sauerstoff'],
     ['hydrogen', '💨 Wasserstoff'], ['co2', '🌫️ CO₂'],
-    ['nitrogen', '🌬️ Stickstoff']
+    ['nitrogen', '🌬️ Stickstoff'], ['gas', '💨 Gas']
   ];
-  const atmosphereRows = gasLabels.map(([key, label]) =>
-    `<div class="stat atmosphere-gas-row"><span>${label}</span><strong>0 t · 0 %</strong></div>`
-  ).join('');
-  infoPanel.innerHTML = `<h2>🪐 ${body.name}</h2>
+  const totalGas = Math.max(0, Number(atmosphere.totalGas) || 0);
+  const atmosphereRows = gasLabels
+    .filter(([key]) => Number(atmosphere.gases?.[key] || 0) > 0)
+    .map(([key, label]) => {
+      const amount = Math.max(0, Number(atmosphere.gases?.[key]) || 0);
+      const share = totalGas > 0 ? amount / totalGas * 100 : 0;
+      return `<div class="stat atmosphere-gas-row"><span>${label}</span><strong>${amount.toLocaleString('de-DE', { maximumFractionDigits: 0 })} t · ${share.toLocaleString('de-DE', { maximumFractionDigits: 2 })} %</strong></div>`;
+    }).join('') || '<p class="hint">Keine Atmosphäre vorhanden.</p>';
+  const viewSwitch = body.hasOrbitView === false
+    ? ''
+    : body.hasSurface === false
+      ? `<div class="planet-view-switch" role="group" aria-label="Ansicht wechseln"><button type="button" class="view-switch-btn active" data-planet-view="orbit">🛰️ Orbit</button></div>`
+      : `<div class="planet-view-switch" role="group" aria-label="Ansicht wechseln">
+          <button type="button" class="view-switch-btn ${state.viewMode === 'surface' ? 'active' : ''}" data-planet-view="surface">🌍 Oberfläche</button>
+          <button type="button" class="view-switch-btn ${state.viewMode === 'orbit' ? 'active' : ''}" data-planet-view="orbit">🛰️ Orbit</button>
+        </div>`;
+  infoPanel.innerHTML = `<h2>${body.type === 'Sonnenplanet' ? '☀️' : '🪐'} ${body.name}</h2>
     <p class="hint">${body.type}</p>
     <div class="stat"><span>Durchmesser</span><strong>${diameter.toLocaleString('de-DE')} km</strong></div>
-    <div class="stat"><span>Oberfläche</span><strong>${surface.toLocaleString('de-DE')} km²</strong></div>
+    <div class="stat"><span>Oberfläche</span><strong>${body.hasSurface === false ? 'Keine feste Oberfläche' : `${surface.toLocaleString('de-DE')} km²`}</strong></div>
+    ${body.orbit > 0 ? `<div class="stat"><span>Umlaufbahn um Elyndra</span><strong>${Number(body.orbit).toLocaleString('de-DE')} px</strong></div>` : ''}
+    ${body.orbitalAngleOffset ? `<div class="stat"><span>Winkelabstand zu Terogoda</span><strong>${body.orbitalAngleOffset}°</strong></div>` : ''}
     ${body.description ? `<p class="hint">${body.description}</p>` : ''}
     ${viewSwitch}
     <div class="stat"><span>Temperatur</span><strong>${body.temperature || 'Unbekannt'}</strong></div>
@@ -4632,16 +3976,18 @@ function renderSystem2PlanetInfo(body) {
       <summary>🌫️ Atmosphäre · ${pressure.toFixed(3)} bar</summary>
       <div class="planet-atmosphere-content">
         <div class="stat"><span>Atmosphärendruck</span><strong>${pressure.toFixed(3)} bar</strong></div>
-        <div class="stat"><span>Gasmenge gesamt</span><strong>0 t</strong></div>
+        <div class="stat"><span>Gasmenge gesamt</span><strong>${totalGas.toLocaleString('de-DE', { maximumFractionDigits: 0 })} t</strong></div>
         ${atmosphereRows}
-        <p class="hint">Atmosphärenregel: 4 t Gas je km² Oberfläche entsprechen 1 bar. Aktuell ist keine Atmosphäre vorhanden.</p>
+        <p class="hint">Atmosphärenregel: 4 t Gas je km² Oberfläche entsprechen 1 bar.</p>
       </div>
     </details>
     <details class="planet-resources-details" data-planet-resources="${body.id}"><summary><span>🌐 Rohstoffe auf dem Planeten</span></summary><div class="planet-resources-content">${resourceRows(body)}</div></details>
     <details class="planet-storage-details"><summary>📦 Lager auf ${body.name}</summary><div class="planet-storage-content">${storageRows}</div></details>
+    ${renderSystem2OrbitSatellitePanel(body)}
     <hr><details class="planet-economy-details"><summary><span>🏭 Gebäude auf ${body.name}</span><strong>0 Gebäude</strong></summary><p class="hint">Auf diesem Planeten wurden noch keine Gebäude errichtet.</p></details><hr>`;
   bindPlanetViewControls();
   bindPlanetResourceDetails();
+  bindSystem2OrbitSatelliteControls(body);
   applyLanguage();
 }
 
@@ -4654,7 +4000,7 @@ function renderInfoInternal() {
   const body = bodies[state.selected];
   if (!hasPlanetSurface(state.selected)) state.viewMode = 'orbit';
   if (state.selected === 'sun') {
-    infoPanel.innerHTML = `<h2>☀️ Sonne</h2><p class="hint">${body.type}</p><div class="stat"><span>Temperatur</span><strong>${body.temperature}</strong></div><h3>🛰️ Sonnenorbit</h3><div class="stat"><span>Solar-Satelliten</span><strong>${Number(body.buildings?.solarSatellite || 0)}</strong></div><div class="stat"><span>Solarstrom</span><strong>${solarSatelliteElectricityProduction().toLocaleString('de-DE')} MW/s</strong></div><h3>🌐 Rohstoffe</h3><p class="hint">Keine abbaubaren Rohstoffe.</p>`;
+    infoPanel.innerHTML = `<h2>☀️ Sonne</h2><p class="hint">${body.type}</p><div class="stat"><span>Temperatur</span><strong>${body.temperature}</strong></div><h3>🌐 Rohstoffe</h3><p class="hint">Keine abbaubaren Rohstoffe.</p>`;
     applyLanguage();
     return;
   }
@@ -4665,6 +4011,7 @@ function renderInfoInternal() {
     bindFreightPanel(state.selected);
     bindPlanetViewControls();
     bindPlanetResourceDetails();
+    bindSystem2OrbitSatelliteControls(body);
     const atmosphereReleaseButton = document.querySelector('#planet-atmosphere-release');
     if (atmosphereReleaseButton) atmosphereReleaseButton.addEventListener('click', releasePlanetAtmosphereGas);
     applyLanguage();
@@ -4679,39 +4026,12 @@ function renderInfoInternal() {
   bindPlanetResourceDetails();
   const atmosphereReleaseButton = document.querySelector('#planet-atmosphere-release');
   if (atmosphereReleaseButton) atmosphereReleaseButton.addEventListener('click', releasePlanetAtmosphereGas);
-  const launchButton = document.querySelector('#launch-solar-satellite');
-  if (launchButton) launchButton.addEventListener('click', launchSolarSatellite);
   const nivarisMessageButton = document.querySelector('#nivaris-message-btn');
   if (nivarisMessageButton) nivarisMessageButton.addEventListener('click', showNivarisMessage);
   applyLanguage();
   if (!document.querySelector("#flight-center-panel")?.hidden) renderFlightCenter();
 }
 
-function launchSolarSatellite() {
-  const earth = getBuildingsOnPlanet('earth');
-  if (!state.research?.completed?.solarSatellite || !state.research?.completed?.solarProbe) return;
-  if (Number(earth.solarSatellite || 0) < 1 || Number(earth.solarProbe || 0) < 1) return;
-  earth.solarSatellite--;
-  earth.solarProbe--;
-  solarProbeFlights.push({ started: gameNow(), duration: 60 });
-  playUiSound('build');
-  renderInfo(); renderTopResources(); saveAfterBuild();
-}
-
-function updateSolarProbeFlights() {
-  const now = gameNow();
-  let changed = false;
-  for (let i = solarProbeFlights.length - 1; i >= 0; i--) {
-    const f = solarProbeFlights[i];
-    if (now - Number(f.started || now) >= Number(f.duration || 60) * 1000) {
-      bodies.sun.buildings ||= {};
-      bodies.sun.buildings.solarSatellite = Number(bodies.sun.buildings.solarSatellite || 0) + 1;
-      solarProbeFlights.splice(i, 1);
-      changed = true;
-    }
-  }
-  if (changed) { playUiSound('build'); renderInfo(); renderTopResources(); saveGame(false); }
-}
 
 function saveAfterBuild() {
   saveGame(false);
@@ -4730,7 +4050,6 @@ function demolitionCostMap(key, planetId, currentCount) {
     iceProcessingPlant: { steel: 100, buildingMaterials: 50, electronics: 20 },
     algaeFarm: { steel: 300, buildingMaterials: 150, electronics: 50 },
     algaeFoodProcessor: { steel: 800, buildingMaterials: 500, electronics: 150, chips: 50 },
-    researchSatellite: { steel: 800, electronics: 120, chips: 80, glass: 100 },
     polymerFactory: { steel: 500, buildingMaterials: 500, electronics: 200 },
     refinery: { steel: 200, buildingMaterials: 200 },
     rubberFactory: { steel: 500, chips: 50, glass: 100, buildingMaterials: 800 },
@@ -4761,8 +4080,6 @@ function demolitionCostMap(key, planetId, currentCount) {
     outpost: { steel: 100 },
     researchLab: {},
     observatory: { steel: 1000, buildingMaterials: 800, electronics: 250, glass: 200 },
-    solarSatellite: { steel: 20000, buildingMaterials: 20000, glass: 10000, electronics: 5000, batteries: 5000 },
-    solarProbe: { steel: 15000, electronics: 5000, batteries: 2000 },
     steelworks: { steel: planetId === 'earth' ? (currentCount <= 1 ? 0 : currentCount <= 3 ? 4 : 20) : (currentCount > 1 ? 20 : 0) },
     ironMine: { steel: planetId === 'earth' ? (currentCount <= 2 ? 0 : Number(buildingTypes.ironMine?.cost || 0)) : Number(buildingTypes.ironMine?.cost || 0) },
     goldMine: { steel: 300, buildingMaterials: 400, chips: 40 },
@@ -4940,6 +4257,17 @@ function demolishBuilding(key = null, planetId = state.selected) {
 
 function buildResourceBuilding(key) {
   const planetId = state.selected;
+  if (key === 'grainFarm') {
+    const bld = getBuildingsOnPlanet(planetId);
+    const storage = getPlanetStorage(planetId);
+    const costs = { steel: 300, buildingMaterials: 300 };
+    if (!isBuildingAllowed(key, planetId) || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
+    for (const [r, amount] of Object.entries(costs)) storage[r] = Math.max(0, Number(storage[r] || 0) - amount);
+    bld.grainFarm = Number(bld.grainFarm || 0) + 1;
+    playUiSound('build');
+    renderSystem(); renderInfo(); renderTopResources(); saveAfterBuild();
+    return;
+  }
   if (key === 'gasPowerPlant') {
     const bld = getBuildingsOnPlanet(planetId);
     const storage = getPlanetStorage(planetId);
@@ -4990,7 +4318,7 @@ function buildResourceBuilding(key) {
 
   if (key === 'companyHeadquarters') {
     const costs = { steel: 2000, buildingMaterials: 1000, glass: 250 };
-    if (planetId !== 'earth' || state.viewMode !== 'surface' || !taskIsComplete('company_start_name') || Number(bld.companyHeadquarters || 0) >= 1 || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
+    if (planetId !== 'earth' || state.viewMode !== 'surface' || Number(bld.companyHeadquarters || 0) >= 1 || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
     for (const [r, amount] of Object.entries(costs)) storage[r] = Number(storage[r] || 0) - amount;
     bld.companyHeadquarters = 1;
     playUiSound('build');
@@ -5130,10 +4458,6 @@ function buildResourceBuilding(key) {
     if (!Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
     for (const [r, amount] of Object.entries(costs)) storage[r] -= amount;
     bld.orbitalCo2Extractor = Number(bld.orbitalCo2Extractor || 0) + 1;
-  } else if (key === 'researchSatellite') {
-    const costs = { steel: 800, electronics: 120, chips: 80, glass: 100 };
-    if (!state.research?.completed?.researchSatellite || !isBuildingAllowed(key, planetId) || Number(bld.researchSatellite || 0) >= 1 || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
-    for (const [r, amount] of Object.entries(costs)) storage[r] -= amount;
   } else if (key === 'rubberFactory') {
     const costs = { steel: 500, chips: 50, glass: 100, buildingMaterials: 800 };
     if (!isBuildingAllowed(key) || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
@@ -6493,7 +5817,6 @@ function updateResources() {
   runAIExchange(now);
   updateStockMarket(now);
   updateStockDividends(now);
-  updateSolarProbeFlights();
   const delta = Math.max(0, (now - state.lastUpdate) / 1000);
   state.lastUpdate = now;
   updateForestRegeneration(delta);
@@ -6875,6 +6198,31 @@ function updateResources() {
         const output = greenhouseCropProduction(id) * delta * powerFactor * waterFactor;
         storage.grain = Number(storage.grain || 0) + output;
         storage.vegetables = Number(storage.vegetables || 0) + output;
+      }
+    }
+
+    // Getreidefarm: erzeugt direkt Lebensmittel. Wasser stammt aus dem lokalen
+    // Planetenlager; CO₂ wird in winziger Menge direkt der Planetenatmosphäre entnommen.
+    // Die Farm verändert keine CO₂-Lagerbestände des Spielers.
+    if (Number(bld.grainFarm || 0) > 0 && id !== 'sun' && hasPlanetSurface(id)) {
+      const farmCount = Math.max(0, Number(bld.grainFarm) || 0);
+      const neededWater = 0.05 * farmCount * delta; // Liter pro Sekunde je Farm
+      const availableWater = Math.max(0, Number(storage.water) || 0);
+      const waterFactor = neededWater > 0 ? Math.min(1, availableWater / neededWater) : 0;
+      const atmosphere = typeof ensurePlanetAtmosphere === 'function' ? ensurePlanetAtmosphere(id) : null;
+      const availableCo2 = Math.max(0, Number(atmosphere?.gases?.co2) || 0);
+      const requestedCo2 = 0.00000001 * farmCount * delta;
+      const co2Factor = requestedCo2 > 0 ? Math.min(1, availableCo2 / requestedCo2) : 0;
+      const productionFactor = Math.min(waterFactor, co2Factor);
+      if (productionFactor > 0) {
+        const consumedWater = neededWater * productionFactor;
+        const consumedCo2 = requestedCo2 * productionFactor;
+        storage.water = Math.max(0, availableWater - consumedWater);
+        atmosphere.gases.co2 = Math.max(0, availableCo2 - consumedCo2);
+        atmosphere.totalGas = Math.max(0, Number(atmosphere.totalGas || 0) - consumedCo2);
+        const foodMade = 0.08 * farmCount * delta * productionFactor;
+        storage.food = Number(storage.food || 0) + foodMade;
+        state.tasks.foodProduced = Number(state.tasks.foodProduced || 0) + foodMade;
       }
     }
 
@@ -7296,7 +6644,6 @@ function updateResources() {
   updateRockets(now);
   updateOrbitMissions(gameNow());
   // Forschungspunkte werden durch das Forschungslabor auf der Erde erzeugt.
-  // 0,5 Forschungspunkte pro Sekunde je Forschungslabor und Forschungssatellit.
   const researchPointsDelta = researchPointProduction() * delta;
   if (researchPointsDelta > 0) {
     state.research.points = Number(state.research.points || 0) + researchPointsDelta;
@@ -7304,6 +6651,7 @@ function updateResources() {
 
   updateResearch(now);
   updateMobileMiners(now);
+  updateAtomReactorRuntime(delta);
   taskProgressUpdate();
 
   // Forschungs-Timer sichtbar und synchron im Sekundenrhythmus aktualisieren.

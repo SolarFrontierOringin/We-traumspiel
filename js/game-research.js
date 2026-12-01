@@ -55,23 +55,10 @@ const researchTypes = {
     name: 'CO₂-Orbit-Extraktor', icon: '🛰️', category: 'Weltraumforschung', cost: 5000, time: 600,
     text: 'Schaltet den CO₂-Orbit-Extraktor frei. Er fördert 0,2 t CO₂/s ohne Stromverbrauch und lagert es im jeweiligen Orbit-Lager ein.'
   },
-  researchSatellite: {
-    name: 'Forschungssatellit', icon: '🛰️', category: 'Weltraumforschung', cost: 3500, time: 420,
-    text: 'Schaltet den Forschungssatelliten frei. Er erzeugt 0,5 Forschungspunkte/s ohne Stromverbrauch; pro Orbit ist maximal ein Satellit erlaubt.'
-  },
-  solarSatellite: {
-    name: 'Solar-Satellit', icon: '🛰️', category: 'Weltraumforschung', cost: 30000, time: 1800, chipCost: 5000,
-    text: 'Schaltet den Bau von Solar-Satelliten frei. Ein Solar-Satellit erzeugt im Sonnenorbit 10.000 MW/s.'
-  },
-  solarProbe: {
-    name: 'Sonnensonde', icon: '🚀', category: 'Weltraumforschung', cost: 50000, time: 2700, chipCost: 10000,
-    text: 'Schaltet die Sonnensonde frei. Sie transportiert einen Solar-Satelliten von der Erde in den Sonnenorbit.'
-  }
 };
 
 function researchLabCount() { return Number(getBuildingsOnPlanet('earth').researchLab || 0); }
-function researchSatelliteCount() { return Object.keys(bodies).reduce((sum, id) => sum + Number(getBuildingsOnPlanet(id).researchSatellite || 0), 0); }
-function researchPointProduction() { return researchLabCount() * 0.5 + researchSatelliteCount() * 0.5; }
+function researchPointProduction() { return researchLabCount() * 0.5; }
 function researchAvailable() { return researchLabCount() > 0; }
 
 function formatResearchTime(seconds) {
@@ -104,8 +91,6 @@ function renderResearch() {
   const researchedMobileMiner = !!completed.mobileMiner;
   const mobileMinerOrderDone = !!ensureResearchOrders().completed.mobileMinerAsteroids;
   const canResearchMobileMiner = mobileMinerOrderDone && researchAvailable() && !running && !researchedMobileMiner && Number(state.research.points || 0) >= researchTypes.mobileMiner.cost;
-  const researchedSolarSatellite = !!completed.solarSatellite;
-  const researchedSolarProbe = !!completed.solarProbe;
   const enoughSolarPoints = Number(state.research.points || 0) >= researchTypes.solarPlant.cost;
   const enoughFusionPoints = Number(state.research.points || 0) >= researchTypes.fusionReactor.cost;
   const enoughNuclearPoints = Number(state.research.points || 0) >= researchTypes.nuclearReactor.cost;
@@ -119,12 +104,6 @@ function renderResearch() {
   const canResearchAtlas1 = researchAvailable() && !running && !researchedAtlas1 && enoughAtlasPoints;
   const enoughTitan1Points = Number(state.research.points || 0) >= researchTypes.titan1.cost;
   const canResearchTitan1 = researchAvailable() && !running && !researchedTitan1 && enoughTitan1Points;
-  const enoughSolarSatellitePoints = Number(state.research.points || 0) >= researchTypes.solarSatellite.cost;
-  const enoughSolarSatelliteChips = Number(state.chips || 0) >= researchTypes.solarSatellite.chipCost;
-  const enoughSolarProbePoints = Number(state.research.points || 0) >= researchTypes.solarProbe.cost;
-  const enoughSolarProbeChips = Number(state.chips || 0) >= researchTypes.solarProbe.chipCost;
-  const canResearchSolarSatellite = researchAvailable() && !running && !researchedSolarSatellite && enoughSolarSatellitePoints && enoughSolarSatelliteChips;
-  const canResearchSolarProbe = researchAvailable() && !running && !researchedSolarProbe && enoughSolarProbePoints && enoughSolarProbeChips;
   const activeElapsedMs = active ? Math.max(0, gameNow() - Number(active.started || gameNow())) : 0;
   const remaining = active && activeDef
     ? Math.max(0, activeDef.time - activeElapsedMs / 1000)
@@ -133,28 +112,13 @@ function renderResearch() {
     ? Math.min(100, (activeElapsedMs / (activeDef.time * 1000)) * 100)
     : 0;
 
-  const orbitRows = Object.entries(bodies).map(([id, body]) => {
-    const count = Number(getBuildingsOnPlanet(id).researchSatellite || 0);
-    const status = count > 0 ? 'Satellit vorhanden' : (completed.researchSatellite ? 'Orbit frei' : 'Forschung erforderlich');
-    return `<button type="button" class="orbit-research-row" data-orbit-target="${id}">
-      <span class="orbit-research-icon">🛰️</span><span class="orbit-research-name"><strong>${body.name}</strong><small>${status}</small></span>
-      <span class="orbit-research-rate ${count ? 'good' : ''}">${count ? '+0,5 FP/s' : '0 FP/s'}</span>
-    </button>`;
-  }).join('');
   panel.innerHTML = `<div class="research-tabs" role="tablist" aria-label="Forschungsansicht">
     <button type="button" class="research-tab" data-research-tab="tree" role="tab" aria-selected="true">Forschungsbaum</button>
     <button type="button" class="research-tab" data-research-tab="orders" role="tab" aria-selected="false">Forschungsaufträge</button>
-  </div><section class="orbit-research-overview">
-    <h3>🛰️ Orbit-Forschungsübersicht</h3>
-    <div class="orbit-research-global"><small>Globales Forschungskonto</small><strong>${Number(state.research.points || 0).toLocaleString('de-DE', {maximumFractionDigits: 0})} FP</strong><span>+${researchPointProduction().toFixed(2)} FP/s insgesamt</span></div>
-    <p class="hint">Jeder Forschungssatellit erzeugt dauerhaft 0,5 Forschungspunkte/s. Pro Orbit ist maximal ein Forschungssatellit erlaubt. Wähle einen Orbit, um dessen Ansicht zu öffnen.</p>
-    <div class="orbit-research-list">${orbitRows}</div>
-  </section>
-  <div class="research-overview">
+  </div><div class="research-overview">
     <div class="stat"><span>🔬 Forschungslabor auf Erde</span><strong>${researchLabCount()}</strong></div>
     <div class="stat"><span>🧪 Forschungspunkte</span><strong>${Number(state.research.points || 0).toFixed(0)}</strong></div>
     <div class="stat"><span>📈 Forschungspunktproduktion</span><strong>${researchPointProduction().toFixed(2)} /s</strong></div>
-    <div class="stat"><span>🛰️ Forschungssatelliten in Orbits</span><strong>${researchSatelliteCount()}</strong></div>
   </div>
   ${active && activeDef ? `<div class="research-active"><strong>${activeDef.icon} ${activeDef.name}</strong><small>${formatResearchTime(remaining)} verbleiben · ${formatResearchTime(activeElapsedMs / 1000)} bereits erforscht</small><div class="research-progress"><i style="width:${progress}%"></i></div><button type="button" class="research-cancel-tree danger">Forschung abbrechen und später fortsetzen</button></div>` : ''}
 
@@ -313,33 +277,12 @@ function renderResearch() {
       <div><strong>🛰️ Forschung: CO₂-Orbit-Extraktor</strong><small>Fördert 0,2 t CO₂/s in jedem Planetenorbit ohne Stromverbrauch. Das CO₂ landet im jeweiligen Orbit-Lager und kann dort verarbeitet werden.</small><small>🧪 5.000 Forschungspunkte · ⏱️ 10:00 Minuten</small></div>
       <button class="research-button" data-research="orbitalCo2Extractor" ${researchAvailable() && !running && !completed.orbitalCo2Extractor && Number(state.research.points || 0) >= researchTypes.orbitalCo2Extractor.cost ? '' : 'disabled'}>${completed.orbitalCo2Extractor ? 'Abgeschlossen' : active?.key === 'orbitalCo2Extractor' ? 'Läuft …' : 'Forschen'}</button>
     </div>
-    <div class="research-card ${!!completed.researchSatellite ? 'research-done' : ''}">
-      <div><strong>🛰️ Forschung: Forschungssatellit</strong><small>Erzeugt dauerhaft 0,5 Forschungspunkte/s ohne Stromverbrauch. Pro Orbit ist maximal ein Forschungssatellit erlaubt.</small><small>🧪 3.500 Forschungspunkte · ⏱️ 7:00 Minuten</small></div>
-      <button class="research-button" data-research="researchSatellite" ${researchAvailable() && !running && !completed.researchSatellite && Number(state.research.points || 0) >= researchTypes.researchSatellite.cost ? '' : 'disabled'}>${completed.researchSatellite ? 'Abgeschlossen' : active?.key === 'researchSatellite' ? 'Läuft …' : 'Forschen'}</button>
-    </div>
-    <div class="research-card ${researchedSolarSatellite ? 'research-done' : ''}">
-      <div>
-        <strong>🛰️ Forschung: Solar-Satellit</strong>
-        <small>Schaltet den Bau von Solar-Satelliten frei. Sie liefern im Sonnenorbit 10.000 MW/s.</small>
-        <small>🧪 30.000 Forschungspunkte · 💾 5.000 Chips · ⏱️ 30:00 Minuten</small>
-      </div>
-      <button class="research-button" data-research="solarSatellite" ${canResearchSolarSatellite ? '' : 'disabled'}>${researchedSolarSatellite ? 'Abgeschlossen' : active?.key === 'solarSatellite' ? 'Läuft …' : 'Forschen'}</button>
-    </div>
-    <div class="research-card ${researchedSolarProbe ? 'research-done' : ''}">
-      <div>
-        <strong>🚀 Forschung: Sonnensonde</strong>
-        <small>Schaltet die Sonnensonde frei. Sie transportiert Solar-Satelliten von der Erde in den Sonnenorbit.</small>
-        <small>🧪 50.000 Forschungspunkte · 💾 10.000 Chips · ⏱️ 45:00 Minuten</small>
-      </div>
-      <button class="research-button" data-research="solarProbe" ${canResearchSolarProbe ? '' : 'disabled'}>${researchedSolarProbe ? 'Abgeschlossen' : active?.key === 'solarProbe' ? 'Läuft …' : 'Forschen'}</button>
-    </div>
   </div>`;
 
   // Forschungsansicht strukturieren, ohne Forschungswerte oder Freischaltungen zu verändern.
   const tabs = panel.querySelector('.research-tabs');
   const activeResearchCard = panel.querySelector(':scope > .research-active');
   const overview = panel.querySelector(':scope > .research-overview');
-  const orbitOverview = panel.querySelector(':scope > .orbit-research-overview');
   const categoryList = document.createElement('div');
   categoryList.className = 'research-categories';
   const categoryHead = document.createElement('div');
@@ -365,13 +308,6 @@ function renderResearch() {
     if (index === 0) category.open = true;
     if (active && cards.some(card => card.querySelector(`[data-research="${active.key}"]`))) category.open = true;
   });
-  const orbitDetails = document.createElement('details');
-  orbitDetails.className = 'research-category research-orbit-details';
-  const orbitSummary = document.createElement('summary');
-  orbitSummary.className = 'research-category-summary';
-  orbitSummary.innerHTML = '<span class="research-category-title">🛰️ Orbit-Forschungsübersicht</span><span class="research-category-count">Satelliten und FP-Produktion</span>';
-  orbitDetails.appendChild(orbitSummary);
-  if (orbitOverview) orbitDetails.appendChild(orbitOverview);
   if (tabs) {
     const ordered = [tabs];
     if (activeResearchCard) ordered.push(activeResearchCard);
@@ -382,7 +318,7 @@ function renderResearch() {
       ordered.push(idle);
     }
     if (overview) ordered.push(overview);
-    ordered.push(categoryHead, categoryList, orbitDetails);
+    ordered.push(categoryHead, categoryList);
     panel.replaceChildren(...ordered);
   }
   panel.querySelectorAll('[data-research-tab]').forEach(button => button.addEventListener('click', () => {
@@ -393,36 +329,6 @@ function renderResearch() {
     btn.addEventListener('click', () => startResearch(btn.dataset.research))
   );
   panel.querySelector('.research-cancel-tree')?.addEventListener('click', cancelActiveTreeResearch);
-  panel.querySelectorAll('[data-orbit-target]').forEach(btn => btn.addEventListener('click', () => {
-    const target = btn.dataset.orbitTarget;
-    if (!bodies[target]) return;
-    state.selected = target;
-    state.viewMode = 'orbit';
-    const researchPanel = document.querySelector('#research-panel');
-    if (researchPanel) researchPanel.hidden = true;
-    renderSystem();
-    renderInfo();
-    saveGame(false);
-  }));
-}
-
-function startResearch(key) {
-  if (!researchAvailable() || !researchTypes[key] || state.research.active || ensureResearchOrders().active || state.research.completed[key]) return;
-  if ((key === 'cocoaPlantation' || key === 'chocolateFactory' || key === 'luxuryFurnitureFactory') && !ensureResearchOrders().completed.kolonistenversorgung) return;
-  if (key === 'mobileMiner' && !ensureResearchOrders().completed.mobileMinerAsteroids) return;
-  if (key === 'forester' && !ensureResearchOrders().completed.regenerativeChange) return;
-  const r = researchTypes[key];
-  if (Number(state.research.points || 0) < r.cost) return;
-  if (r.chipCost && Number(state.chips || 0) < r.chipCost) return;
-  state.research.points -= r.cost;
-  if (r.chipCost) state.chips -= r.chipCost;
-  if (Number(r.time || 0) <= 0) {
-    state.research.completed[key] = true;
-    playUiSound('research');
-    renderResearch();
-    saveGame(false);
-    return;
-  }
   const now = gameNow();
   const savedElapsedMs = Math.max(0, Number(state.research.progress[key] || 0));
   state.research.active = { key, started: now - savedElapsedMs };

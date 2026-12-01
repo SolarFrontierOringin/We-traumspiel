@@ -5,8 +5,8 @@
 
 // Spiel- und Speicherformatversion getrennt halten:
 // appVersion = veröffentlichte Spielversion, schemaVersion = Struktur des JSON-Spielstands.
-const SFO_APP_VERSION = '1.1.2';
-const SFO_SAVE_SCHEMA_VERSION = 12;
+const SFO_APP_VERSION = '1.1.7';
+const SFO_SAVE_SCHEMA_VERSION = 13;
 const SFO_LAST_APP_VERSION_KEY = 'sfo_last_app_version_v1';
 
 function sfoCompareVersions(a, b) {
@@ -102,6 +102,14 @@ function sfoMigrateSaveData(data) {
       } else if (currentSchema < 7) {
         delete body.atmosphere.ruleVersion;
       }
+    }
+  }
+  // v13: Jeder Orbit in Sonnensystem 2 erhält eine eigene, speicherbare Satellitenliste.
+  const system2BodyIds = ['elyndra','themepatin','rethroxid','noxaris','pyrophor','verdantia','terogoda','terragosil'];
+  for (const id of system2BodyIds) {
+    if (data.bodies[id] && !Array.isArray(data.bodies[id].orbitSatellites)) {
+      data.bodies[id].orbitSatellites = [];
+      migrated = true;
     }
   }
   // v10: Elyndra erhält einmalig 10 Mio. t Nickelerz. Bestehende Bestände bleiben erhalten.
@@ -206,7 +214,6 @@ function getSaveData() {
     rocketFactoryBuildStarted,
     outpostBuildQueue,
     outpostBuildStarted,
-    solarProbeFlights,
     rocketQuantity,
     rocketCargoResource,
     rocketCargoAmount,
@@ -484,6 +491,9 @@ function loadGame(showMessage = true) {
     if (bodies.venus.atmosphere.pressureInitial === undefined) bodies.venus.atmosphere.pressureInitial = 92;
     ensureLunaAtmosphere();
     state.buildings.ironMine = Math.max(0, Number(state.buildings.ironMine || 0));
+    delete state.buildings.researchSatellite; delete state.buildings.solarSatellite; delete state.buildings.solarProbe;
+    if (state.research?.completed) { delete state.research.completed.researchSatellite; delete state.research.completed.solarSatellite; delete state.research.completed.solarProbe; }
+    if (['researchSatellite','solarSatellite','solarProbe'].includes(state.research?.active?.key)) state.research.active = null;
     state.iron = Math.max(0, Number(state.iron || 0));
     state.buildings.lithiumMine = Number(state.buildings.lithiumMine || 0);
     state.buildings.copperMine = Number(state.buildings.copperMine || 0);
@@ -523,9 +533,6 @@ function loadGame(showMessage = true) {
     state.buildings.radioactiveStorageOrbit = Number(state.buildings.radioactiveStorageOrbit || 0);
     state.buildings.chipFactory = Number(state.buildings.chipFactory || 0);
     state.buildings.solarSail = Number(state.buildings.solarSail || 0);
-    state.buildings.solarSatellite = Number(state.buildings.solarSatellite || 0);
-    state.buildings.researchSatellite = Number(state.buildings.researchSatellite || 0);
-    state.buildings.solarProbe = Number(state.buildings.solarProbe || 0);
     state.processedUranium = Number(state.processedUranium || 0);
     state.nuclearFuel = Number(state.nuclearFuel || 0);
     state.chips = Number(state.chips || 0);
@@ -567,9 +574,6 @@ function loadGame(showMessage = true) {
        body.buildings.radioactiveStorageOrbit = Number(body.buildings.radioactiveStorageOrbit || 0);
        body.buildings.chipFactory = Number(body.buildings.chipFactory || 0);
        body.buildings.solarSail = Number(body.buildings.solarSail || 0);
-       body.buildings.solarSatellite = Number(body.buildings.solarSatellite || 0);
-       body.buildings.researchSatellite = Number(body.buildings.researchSatellite || 0);
-       body.buildings.solarProbe = Number(body.buildings.solarProbe || 0);
        body.buildings.rocketFactory = Number(body.buildings.rocketFactory || 0);
        body.buildings.landingPad = Number(body.buildings.landingPad || 0);
        body.buildings.bauxiteMine = Number(body.buildings.bauxiteMine || 0);
@@ -649,8 +653,6 @@ function loadGame(showMessage = true) {
     Object.assign(outpostBuildQueue, data.outpostBuildQueue || {});
     Object.keys(outpostBuildStarted).forEach(k => delete outpostBuildStarted[k]);
     Object.assign(outpostBuildStarted, data.outpostBuildStarted || {});
-    solarProbeFlights.length = 0;
-    (data.solarProbeFlights || []).forEach(f => solarProbeFlights.push(f));
     rocketQuantity = Number(data.rocketQuantity) || 1;
     rocketCargoResource = data.rocketCargoResource || 'stone';
     rocketCargoAmount = Number(data.rocketCargoAmount) || 0;
@@ -668,7 +670,6 @@ function loadGame(showMessage = true) {
       rockets.forEach(r => { if (r.status === 'outbound' || r.status === 'returning') r.started = clockNow; });
       [rocketBuildStarted, rocketBuildStarted2, rocketBuildStartedAtlas1, rocketFactoryStarted, rocketFactoryBuildStarted, outpostBuildStarted].forEach(group => Object.keys(group).forEach(k => { if (group[k]) group[k] = clockNow; }));
       if (state.research?.active) { state.research.active.started = clockNow; delete state.research.active.pausedAt; }
-      solarProbeFlights.forEach(f => { f.started = clockNow; });
       orbitMissions.forEach(m => { if (m.status === 'outbound' || m.status === 'returning') m.startedAt = clockNow; if (m.status === 'waiting') m.nextLaunchAt = clockNow; });
     }
 
