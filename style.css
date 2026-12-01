@@ -4916,3 +4916,68 @@ body.prolog-fullscreen-open {
   to{transform:translate3d(0,-7px,0) rotate(-.5deg)}
 }
 @media(prefers-reduced-motion:reduce){.startup-hero-ship{animation:none}}
+
+
+/* Sonnensystem 2: zwei schwarze, statische Asteroidengürtel mit roten Innen- und Außenkanten. */
+#solar-system.system2-expanded .system2-asteroid-belt{
+  position:absolute;
+  left:50%;top:50%;
+  width:calc(var(--belt-outer) * 2);
+  height:calc(var(--belt-outer) * 2);
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:0;
+  background:radial-gradient(circle,
+    transparent 0 calc(var(--belt-inner) - 1px),
+    #050505 calc(var(--belt-inner) - 1px) var(--belt-inner),
+    #050505 var(--belt-outer),
+    transparent var(--belt-outer));
+  box-shadow:0 0 0 1.5px #b51f2b inset;
+}
+#solar-system.system2-expanded .system2-asteroid-belt::before,
+#solar-system.system2-expanded .system2-asteroid-belt::after{
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  border:2px solid #c32632;border-radius:50%;
+}
+#solar-system.system2-expanded .system2-asteroid-belt::before{
+  width:calc(var(--belt-inner) * 2);height:calc(var(--belt-inner) * 2);
+}
+#solar-system.system2-expanded .system2-asteroid-belt::after{
+  width:calc(var(--belt-outer) * 2);height:calc(var(--belt-outer) * 2);
+}
+#solar-system.system2-expanded .system2-asteroid-star{
+  position:absolute;display:block;transform:translate(-50%,-50%);
+  border-radius:50%;background:#d9d9d9;box-shadow:0 0 2px rgba(255,255,255,.55);
+}
+
+
+/* Neue Himmelskörper – ausschließlich Sonnensystem 2 */
+.body.verdantia{
+  width:58px;height:58px;border:1px solid rgba(255,176,112,.95);border-radius:50%;
+  background:radial-gradient(circle at 30% 24%,#ffe0a2 0%,#ff8b38 22%,#c83c25 55%,#54151d 100%);
+  box-shadow:inset -10px -8px 14px rgba(0,0,0,.72),inset 4px 3px 9px rgba(255,220,160,.45),0 0 18px rgba(255,104,48,.85),0 0 42px rgba(255,72,35,.48);
+}
+.body.terogoda{
+  width:52px;height:52px;border:1px solid rgba(141,255,177,.9);border-radius:50%;
+  background:radial-gradient(ellipse at 68% 32%,#4cb9df 0%,#277b78 18%,transparent 34%),radial-gradient(ellipse at 28% 25%,#a7e58c 0%,#438c45 38%,#17472f 72%,#071d20 100%);
+  box-shadow:inset -9px -7px 12px rgba(0,0,0,.72),0 0 15px rgba(76,210,137,.55),0 0 32px rgba(39,160,130,.28);
+}
+.body.terragosil{
+  width:38px;height:38px;border:1px solid rgba(255,255,220,.98);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff 0%,#fff8b0 18%,#ffd34e 40%,#ff7b1d 68%,#b52d12 100%);
+  box-shadow:0 0 12px 5px rgba(255,238,150,.9),0 0 34px 14px rgba(255,166,45,.7),0 0 72px 28px rgba(255,90,25,.35);
+}
+.terragosil .body-label{color:#fff3bd;text-shadow:0 0 5px #ff8c21,0 0 10px #ff6a1a}
+
+
+/* Satellitenverwaltung je Umlaufbahn in Sonnensystem 2 */
+.system2-orbit-satellites{margin:10px 0;border:1px solid #315273;border-radius:12px;background:#0a1424;overflow:hidden}
+.system2-orbit-satellites>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;background:#101e32;cursor:pointer;list-style:none;font-weight:750}
+.system2-orbit-satellites>summary::-webkit-details-marker{display:none}
+.system2-orbit-satellites>summary::before{content:"▸";color:#aab8ce;margin-right:2px}
+.system2-orbit-satellites[open]>summary::before{content:"▾"}
+.system2-orbit-satellites .planet-storage-content{padding:8px 12px}
+.system2-satellite-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+.system2-satellite-delete{flex:0 0 auto;padding:7px 10px;border:1px solid #8a4148;border-radius:8px;background:#3a1c26;color:#ffd9dc;font-weight:650}
+.system2-satellite-delete:active{transform:scale(.98)}
