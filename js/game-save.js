@@ -5,8 +5,8 @@
 
 // Spiel- und Speicherformatversion getrennt halten:
 // appVersion = veröffentlichte Spielversion, schemaVersion = Struktur des JSON-Spielstands.
-const SFO_APP_VERSION = '1.1.7';
-const SFO_SAVE_SCHEMA_VERSION = 13;
+const SFO_APP_VERSION = '1.1.8';
+const SFO_SAVE_SCHEMA_VERSION = 15;
 const SFO_LAST_APP_VERSION_KEY = 'sfo_last_app_version_v1';
 
 function sfoCompareVersions(a, b) {
@@ -105,12 +105,38 @@ function sfoMigrateSaveData(data) {
     }
   }
   // v13: Jeder Orbit in Sonnensystem 2 erhält eine eigene, speicherbare Satellitenliste.
+  // v14: Satellitenzentrum, Lager- und Produktionsstatus sowie planetenindividuelle Satellitenlisten.
+  // v15: Speicherstruktur auf den aktuellen Stand 1.1.8 heben; Satellitenlisten und Satellitenzentrum absichern.
   const system2BodyIds = ['elyndra','themepatin','rethroxid','noxaris','pyrophor','verdantia','terogoda','terragosil'];
   for (const id of system2BodyIds) {
     if (data.bodies[id] && !Array.isArray(data.bodies[id].orbitSatellites)) {
       data.bodies[id].orbitSatellites = [];
       migrated = true;
     }
+  }
+  if (currentSchema < 14) {
+    if (!data.state.uniqueBuildings || typeof data.state.uniqueBuildings !== 'object') data.state.uniqueBuildings = {};
+    if (!data.state.uniqueBuildings.satelliteCenter || typeof data.state.uniqueBuildings.satelliteCenter !== 'object') {
+      data.state.uniqueBuildings.satelliteCenter = { built: false, everBuilt: false, constructionStartedAt: 0, constructionCompletesAt: 0, productionStartedAt: 0, productionCompletesAt: 0, stored: 0, lastFpTickAt: 0 };
+    }
+    for (const body of Object.values(data.bodies)) {
+      if (body && typeof body === 'object' && !Array.isArray(body.orbitSatellites)) body.orbitSatellites = [];
+    }
+    migrated = true;
+  }
+  // v15: Fehlende Satelliten-Speicherfelder für alle Planeten ergänzen.
+  // Bereits vorhandene Satelliten und ihr Fortschritt bleiben unverändert.
+  if (currentSchema < 15) {
+    for (const body of Object.values(data.bodies)) {
+      if (body && typeof body === 'object' && !Array.isArray(body) && !Array.isArray(body.orbitSatellites)) {
+        body.orbitSatellites = [];
+      }
+    }
+    if (!data.state.uniqueBuildings || typeof data.state.uniqueBuildings !== 'object') data.state.uniqueBuildings = {};
+    if (!data.state.uniqueBuildings.satelliteCenter || typeof data.state.uniqueBuildings.satelliteCenter !== 'object') {
+      data.state.uniqueBuildings.satelliteCenter = { built: false, everBuilt: false, constructionStartedAt: 0, constructionCompletesAt: 0, productionStartedAt: 0, productionCompletesAt: 0, stored: 0, lastFpTickAt: 0 };
+    }
+    migrated = true;
   }
   // v10: Elyndra erhält einmalig 10 Mio. t Nickelerz. Bestehende Bestände bleiben erhalten.
   if (currentSchema < 10) {

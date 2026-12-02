@@ -851,6 +851,28 @@ function runBuildAction(action) {
     if (!menu) return;
     menu.scrollTop = scrollTop;
     menu.scrollLeft = scrollLeft;
+    // Dieselbe Kategorie bleibt geöffnet, auch wenn der Bauvorgang
+    // renderSystem() und damit einen Neuaufbau der Gebäudekarten auslöst.
+    const wantedCategory = savedState.category || activeBuildingCategoryTitle;
+    if (wantedCategory) {
+      menu.querySelectorAll('.building-category-toggle').forEach(heading => {
+        const isWanted = heading.querySelector('span')?.textContent === wantedCategory;
+        heading.setAttribute('aria-expanded', isWanted ? 'true' : 'false');
+        const content = heading.nextElementSibling;
+        if (content) content.hidden = !isWanted;
+        const arrow = heading.querySelector('.building-category-arrow');
+        if (arrow) arrow.textContent = isWanted ? '▾' : '▸';
+      });
+      activeBuildingCategoryTitle = wantedCategory;
+    }
+    const search = menu.querySelector('.building-search');
+    if (search) search.value = savedState.search || '';
+    const production = menu.querySelector('.building-filter-production');
+    if (production) production.checked = !!savedState.production;
+    const consumption = menu.querySelector('.building-filter-consumption');
+    if (consumption) consumption.checked = !!savedState.consumption;
+    const unavailable = menu.querySelector('.building-show-unavailable');
+    if (unavailable) unavailable.checked = !!savedState.showUnavailable;
     rememberBuildMenuUiState(menu);
   };
   restore();
@@ -2374,9 +2396,12 @@ function renderSystem() {
   updateRocketVisuals();
 
   // Das Baumenü wird über den separaten Button unter der Sonnensystemansicht geöffnet.
-  if (state.selected !== 'sun' && state.buildMenuOpen) {
+  if (state.selected !== 'sun') {
     const menu = document.createElement('div');
     menu.className = 'planet-build-menu';
+    // Das Baumenü bleibt als separates Fenster im DOM erhalten. Öffnen und
+    // Schließen löst dadurch keinen erneuten Aufbau des Sonnensystems aus.
+    menu.hidden = !state.buildMenuOpen;
     // Sofort an den Dokumentkörper hängen: Wenn beim Erzeugen einer Gebäudekarte
     // ein einzelner Datenfehler auftritt, bleibt wenigstens ein sichtbares Fenster
     // statt eines scheinbar wirkungslosen Klicks zurück.
@@ -2614,22 +2639,57 @@ function renderSystem() {
         const performanceCount = key && PERFORMANCE_CONTROLLED_BUILDINGS.has(key)
           ? Number(getBuildingsOnPlanet(state.selected)[key] || 0) : 0;
         if (performanceCount > 0 && !card.dataset.unavailable) {
+          const performanceWrap = document.createElement('div');
+          performanceWrap.className = 'building-performance-wrap';
+          const currentPerformance = getBuildingPerformancePercent(state.selected, key);
+          const performanceToggle = document.createElement('button');
+          performanceToggle.type = 'button';
+          performanceToggle.className = 'building-performance-toggle';
+          performanceToggle.setAttribute('aria-expanded', 'false');
+          performanceToggle.innerHTML = `<span>⚙️ Leistung einstellen</span><strong>${currentPerformance} %</strong><span class="performance-chevron">▾</span>`;
+
           const performance = document.createElement('div');
           performance.className = 'building-performance-control';
-          const currentPerformance = getBuildingPerformancePercent(state.selected, key);
-          performance.innerHTML = `<label><span>⚙️ Leistung</span><strong data-performance-value>${currentPerformance} %</strong></label><input type="range" min="0" max="100" step="5" value="${currentPerformance}" data-building-performance="${key}" data-planet="${state.selected}" aria-label="Leistung ${key} auf ${bodies[state.selected].name}"><small>Produktion, Rohstoffverbrauch und Stromverbrauch werden proportional angepasst.</small>`;
+          performance.hidden = true;
+          performance.innerHTML = `<label><span>Gewünschte Leistung</span><strong data-performance-value>${currentPerformance} %</strong></label><input type="range" min="0" max="100" step="5" value="${currentPerformance}" data-building-performance="${key}" data-planet="${state.selected}" aria-label="Leistung ${key} auf ${bodies[state.selected].name}"><div class="performance-presets"><button type="button" data-performance-preset="0">0 %</button><button type="button" data-performance-preset="25">25 %</button><button type="button" data-performance-preset="50">50 %</button><button type="button" data-performance-preset="75">75 %</button><button type="button" data-performance-preset="100">100 %</button></div><small>Produktion, Rohstoffverbrauch und Stromverbrauch werden proportional angepasst.</small>`;
+
           const range = performance.querySelector('input');
           const valueLabel = performance.querySelector('[data-performance-value]');
-          range.addEventListener('input', () => {
-            valueLabel.textContent = `${range.value} %`;
-            setBuildingPerformancePercent(range.dataset.planet, range.dataset.buildingPerformance, range.value);
+          const updatePerformancePreview = (value) => {
+            valueLabel.textContent = `${value} %`;
+            performanceToggle.querySelector('strong').textContent = `${value} %`;
+            setBuildingPerformancePercent(range.dataset.planet, range.dataset.buildingPerformance, value);
+            performance.querySelectorAll('[data-performance-preset]').forEach(button => {
+              button.classList.toggle('active', Number(button.dataset.performancePreset) === Number(value));
+            });
+          };
+          performanceToggle.addEventListener('click', () => {
+            const opening = performance.hidden;
+            performance.hidden = !opening;
+            performanceToggle.setAttribute('aria-expanded', String(opening));
+            performanceToggle.querySelector('.performance-chevron').textContent = opening ? '▴' : '▾';
+          });
+          range.addEventListener('input', () => updatePerformancePreview(range.value));
+          performance.querySelectorAll('[data-performance-preset]').forEach(button => {
+            button.addEventListener('click', () => {
+              range.value = button.dataset.performancePreset;
+              updatePerformancePreview(range.value);
+              saveGame(false);
+              renderInfo();
+              renderTopResources();
+            });
           });
           range.addEventListener('change', () => {
             saveGame(false);
             renderInfo();
             renderTopResources();
           });
-          card.appendChild(performance);
+          performance.querySelectorAll('[data-performance-preset]').forEach(button => {
+            button.classList.toggle('active', Number(button.dataset.performancePreset) === currentPerformance);
+          });
+          performanceWrap.appendChild(performanceToggle);
+          performanceWrap.appendChild(performance);
+          card.appendChild(performanceWrap);
         }
 
         const detail = document.createElement('div'); detail.className = 'building-details'; detail.hidden = true;
@@ -2718,6 +2778,7 @@ function renderSystem() {
     }
 
     menu.style.position = 'fixed';
+    menu.style.display = state.buildMenuOpen ? 'block' : 'none';
     menu.style.left = '50%';
     menu.style.top = '50%';
     menu.style.right = 'auto';
@@ -2763,8 +2824,8 @@ function renderSystem() {
     menu.querySelector('.demolition-admin-open').addEventListener('click', () => demolishBuilding(null, state.selected));
     menu.querySelector('#close-build-menu').addEventListener('click', () => {
       state.buildMenuOpen = false;
-      renderSystem();
-      renderInfo();
+      menu.hidden = true;
+      menu.style.display = 'none';
     });
     menu.querySelectorAll('.build-resource[data-building]').forEach(btn =>
       btn.addEventListener('click', () => runBuildAction(() => buildResourceBuilding(btn.dataset.building)))
@@ -2789,10 +2850,9 @@ function renderSystem() {
       event.preventDefault();
       event.stopPropagation();
       if (state.selected === 'sun') return;
-      // Baumenü als eigenständiges Fenster öffnen; das Sonnensystem bleibt sichtbar.
+      // Vorgerendertes separates Fenster öffnen. Das Sonnensystem wird dabei
+      // ausdrücklich nicht neu aufgebaut.
       state.buildMenuOpen = true;
-      renderSystem();
-      renderInfo();
       const openedMenu = document.querySelector('body > .planet-build-menu');
       if (openedMenu) {
         openedMenu.hidden = false;
@@ -3870,20 +3930,17 @@ function getActiveSatelliteSystemBodies() {
 }
 
 function getSystem2SatelliteOrbitOwner(body) {
-  const orbitKey = getSatelliteOrbitKey(body);
-  if (!orbitKey) return null;
-  // Alle Körper derselben Umlaufbahn teilen sich genau eine Liste mit 20 Plätzen.
-  return getActiveSatelliteSystemBodies().find(item => getSatelliteOrbitKey(item) === orbitKey) || body;
+  // Jeder Planet besitzt seine eigene Satellitenliste – auch bei gemeinsamer Umlaufbahn.
+  return body || null;
 }
 
 function stationSystem2Satellite(bodyId, satellite) {
   const body = getActiveSatelliteSystemBodies().find(item => item.id === bodyId);
-  const owner = getSystem2SatelliteOrbitOwner(body);
-  if (!owner || !satellite || typeof satellite !== 'object') return false;
-  if (!Array.isArray(owner.orbitSatellites)) owner.orbitSatellites = [];
-  if (owner.orbitSatellites.length >= 20) return false;
-  owner.orbitSatellites.push({
-    id: String(satellite.id || `sat-${Date.now()}-${owner.orbitSatellites.length}`),
+  if (!body || !satellite || typeof satellite !== 'object') return false;
+  if (!Array.isArray(body.orbitSatellites)) body.orbitSatellites = [];
+  if (body.orbitSatellites.length >= 20) return false;
+  body.orbitSatellites.push({
+    id: String(satellite.id || `sat-${Date.now()}-${body.orbitSatellites.length}`),
     name: String(satellite.name || 'Satellit'),
     type: String(satellite.type || 'Satellit')
   });
@@ -3894,35 +3951,29 @@ function stationSystem2Satellite(bodyId, satellite) {
 
 function renderSystem2OrbitSatellitePanel(body) {
   if (state.viewMode !== 'orbit' || !getSatelliteOrbitKey(body)) return '';
-  const owner = getSystem2SatelliteOrbitOwner(body);
-  if (!Array.isArray(owner.orbitSatellites)) owner.orbitSatellites = [];
-  const satellites = owner.orbitSatellites;
+  if (!Array.isArray(body.orbitSatellites)) body.orbitSatellites = [];
+  const satellites = body.orbitSatellites;
+  const researchCount = satellites.filter(satellite => satellite?.type === 'researchSatellite').length;
   const rows = satellites.map((satellite, index) => `
     <div class="stat system2-satellite-row">
       <span>🛰️ ${String(satellite.name || `Satellit ${index + 1}`)}</span>
-      <button type="button" class="system2-satellite-delete" data-satellite-delete="${index}" aria-label="Satellit löschen">🗑️ Löschen</button>
+      <strong>${satellite.type === 'researchSatellite' ? 'Forschung' : 'Stationiert'}</strong>
     </div>`).join('') || '<p class="hint">In diesem Orbit sind derzeit keine Satelliten stationiert.</p>';
   return `<details class="system2-orbit-satellites solar-orbit-satellites">
     <summary>🛰️ Stationierte Satelliten <strong>${satellites.length}/20</strong></summary>
     <div class="planet-storage-content">
-      <p class="hint">Satellitenverwaltung für diesen Orbit · maximal 20 Plätze</p>
+      <p class="hint">Eigene Satellitenplätze für ${String(body.name || 'diesen Planeten')} · maximal 20 Plätze</p>
+      <div class="stat"><span>Forschungssatelliten</span><strong>${researchCount}</strong></div>
+      <div class="stat"><span>Forschungsertrag</span><strong>${(researchCount * 0.05).toFixed(2).replace('.', ',')} FP/s</strong></div>
       ${rows}
+      <p class="hint">Satelliten werden zentral über das Satellitenzentrum verwaltet.</p>
     </div>
   </details>`;
 }
 
 function bindSystem2OrbitSatelliteControls(body) {
-  const owner = getSystem2SatelliteOrbitOwner(body);
-  if (!owner) return;
-  infoPanel.querySelectorAll('[data-satellite-delete]').forEach(button => {
-    button.addEventListener('click', () => {
-      const index = Number(button.dataset.satelliteDelete);
-      if (!Array.isArray(owner.orbitSatellites) || !Number.isInteger(index) || index < 0 || index >= owner.orbitSatellites.length) return;
-      owner.orbitSatellites.splice(index, 1);
-      saveGame(false);
-      renderInfo();
-    });
-  });
+  // Keine direkten Löschaktionen im Orbitfenster: Zuordnung erfolgt zentral.
+  return;
 }
 
 function renderSystem2PlanetInfo(body) {
