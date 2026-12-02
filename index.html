@@ -71,7 +71,7 @@
         </svg>
       </div>
       <section class="update-popup-page" data-update-page-content="1">
-        <div class="update-popup-kicker">VERSION 1.1.7 · 30. NOVEMBER 2026</div>
+        <div class="update-popup-kicker">VERSION 1.1.8 · 1. DEZEMBER 2026</div>
         <div class="update-popup-message">
           <h3>🪐 Asteroidengürtel überarbeitet</h3>
           <ul class="update-checklist">
@@ -101,6 +101,17 @@
             <li>☑ Vier Forschungsabteilungen mit frei verteilbaren Forschern und Aktivierungsschaltern.</li>
             <li>☑ Forscherbestand in der Bevölkerungszentrale als reine Übersicht.</li>
             <li>☑ Ausbildungskosten und tägliche Forschergehälter werden im Finanzbereich erfasst.</li>
+          </ul>
+        </div>
+        <div class="update-popup-message">
+          <h3>🛰️ Neu: Satellitenzentrum und Forschungssatellit</h3>
+          <ul class="update-checklist">
+            <li>☑ Einzigartiges Satellitenzentrum auf der Erde: 5.000 t Stahl, 5.000 t Baustoffe und 600 t Batterien.</li>
+            <li>☑ Bauzeit: 12 Ingame-Stunden · Abriss erstattet 75 % der Baukosten.</li>
+            <li>☑ Satellitenlager für bis zu 100 Satelliten.</li>
+            <li>☑ Forschungssatellit: 1.300 t Stahl, 400 t Glas, 300 t Chips und 3 Ingame-Stunden Bauzeit.</li>
+            <li>☑ Jeder Forschungssatellit erzeugt im Planetenorbit 0,05 FP pro Sekunde.</li>
+            <li>☑ Zentrale Satellitenverwaltung mit maximal 20 Satelliten je Planet – auch bei gemeinsamer Umlaufbahn.</li>
           </ul>
         </div>
         <div class="update-popup-kicker">LIVE-UPDATE · 16. NOVEMBER 2026</div>
@@ -306,7 +317,7 @@
       <div>
         <h1>🚀 Solar Frontier: Origins</h1>
         <div class="hint">Sonnensystem · Rohstoffe · Aufbau · Transport</div>
-        <div class="hint version-label">Version 1.1.7</div>
+        <div class="hint version-label">Version 1.1.8</div>
       </div>
       <div class="header-actions">
         <button id="market-button" class="market-header-button" type="button">🛒 Markt</button>
@@ -419,7 +430,7 @@
       </div>
 
       <div class="dev-status">
-        <div><span>📦 Aktuelle Version</span><strong>v1.1.3</strong></div>
+        <div><span>📦 Aktuelle Version</span><strong>v1.1.8</strong></div>
         <div><span>🚀 Nächstes Update</span><strong>v0.9</strong></div>
         <div><span>📅 Geplant</span><strong>Noch offen</strong></div>
       </div>
@@ -591,6 +602,14 @@
       <div id="research-hq-window"></div>
     </section>
 
+    <section id="satellite-center-panel" class="colonists-panel research-hq-panel satellite-center-panel" hidden>
+      <div class="colonists-head">
+        <div><h2>🛰️ Satellitenzentrum</h2><div class="hint">Forschungssatelliten · Lager · Orbitverwaltung</div></div>
+        <button id="satellite-center-close" class="icon-button" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <div id="satellite-center-window"></div>
+    </section>
+
     <section id="rocket-silo-panel" class="colonists-panel research-hq-panel rocket-silo-panel" hidden>
       <div class="colonists-head">
         <div><h2>🚀 Raketen Silo</h2><div class="hint">Raketenbau · Lager · Statistik · Informationen</div></div>
@@ -701,15 +720,15 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/cloud-sync.js?v=cloud-restore-pagehide-fix-20261116"></script>
-  <script src="js/game-planets.js?v=system2-orbit-satellites-1.1.7"></script>
+  <script src="js/game-planets.js?v=system2-orbit-satellites-1.1.8"></script>
   <script src="js/game-asteroids.js?v=asteroids-split-20261116"></script>
   <script src="js/game-atmosphere.js?v=verdantia-70bar-20261130"></script>
   <script src="js/game-energy.js?v=gaspowerplant-20261121-v9"></script>
   <script src="js/game-buildings.js?v=gaspowerplant-20261121-v9"></script>
   <script src="js/resource-registry.js?v=resource-registry-20261115-v2"></script>
   <script src="js/building-registry.js?v=building-registry-20261115-v2"></script>
-  <script src="js/game-save.js?v=save-schema13-system2-satellites-1.1.7"></script>
-  <script src="js/game.js?v=all-systems-orbit-satellites-1.1.7"></script>
+  <script src="js/game-save.js?v=save-schema15-satellite-center-1.1.8"></script>
+  <script src="js/game.js?v=all-systems-orbit-satellites-1.1.8"></script>
   <script src="js/game-tasks.js?v=tasks-split-20261129"></script>
   <script src="js/game-research.js?v=research-orders-split-20261122"></script>
   <script src="js/game-workforce.js?v=workforce-powerlink-20261114"></script>
@@ -717,7 +736,7 @@
 <script src="js/game-ai.js?v=split-20261105"></script>
 <script src="js/game-company.js?v=split-20261105"></script>
 <script src="js/game-orders.js?v=finance-researchers-1.1.2"></script>
-  <script src="js/unique-buildings.js?v=unique-research-hq-rocket-silo-1.1.3"></script>
+  <script src="js/unique-buildings.js?v=unique-satellite-center-1.1.8"></script>
 <script src="js/game-recruitment.js?v=recruitment-20261114"></script>
 <script src="js/game-language-ui.js?v=20261128-audio-unlock-fix01"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});</script>
