@@ -51,7 +51,7 @@ background-size:140px 120px,190px 160px,230px 180px,170px 210px,auto}
 .asteroid-belt::before,.asteroid-belt::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid rgba(255,55,42,.95);border-radius:50%;box-shadow:0 0 7px rgba(255,45,35,.9),0 0 15px rgba(220,35,25,.55);z-index:3;}
 .asteroid-belt::before{width:840px;height:840px}
 .asteroid-belt::after{width:1280px;height:1280px}
-.asteroid-belt-star{position:absolute;display:block;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffb09a 0%,#d94b35 38%,#8f241d 72%,rgba(110,24,20,0) 100%);box-shadow:0 0 4px rgba(255,75,48,.85),0 0 8px rgba(190,45,30,.5)}
+.asteroid-belt-canvas{position:absolute;left:0;top:0;width:1280px;height:1280px;display:block;pointer-events:none;z-index:1}
 
 /* Weiche Gasnebel ausschließlich im Ring zwischen 420 und 640 px Radius. */
 .asteroid-nebula{
@@ -62,7 +62,7 @@ background-size:140px 120px,190px 160px,230px 180px,170px 210px,auto}
   z-index:0;
   -webkit-mask:radial-gradient(circle,transparent 0 418px,#000 423px 637px,transparent 643px);
   mask:radial-gradient(circle,transparent 0 418px,#000 423px 637px,transparent 643px);
-  will-change:transform,background-position,opacity;
+  /* Statische Ebene: kein dauerhaftes Compositing durch Animationen. */
 }
 .asteroid-nebula-green{
   opacity:.62;
@@ -72,7 +72,7 @@ background-size:140px 120px,190px 160px,230px 180px,170px 210px,auto}
     radial-gradient(ellipse 180px 100px at 80% 27%,rgba(90,255,170,.22),transparent 75%),
     conic-gradient(from 15deg,transparent 0deg,rgba(40,230,145,.14) 48deg,transparent 105deg,rgba(45,255,160,.12) 190deg,transparent 255deg,rgba(40,230,145,.16) 315deg,transparent 360deg);
   filter:blur(19px);
-  animation:asteroidNebulaDrift 190s linear infinite,asteroidNebulaPulse 27s ease-in-out infinite alternate;
+  animation:none;
 }
 .asteroid-nebula-violet{
   opacity:.58;
@@ -82,7 +82,7 @@ background-size:140px 120px,190px 160px,230px 180px,170px 210px,auto}
     radial-gradient(ellipse 190px 100px at 50% 13%,rgba(210,115,255,.22),transparent 75%),
     conic-gradient(from 190deg,transparent 0deg,rgba(177,85,255,.15) 55deg,transparent 125deg,rgba(195,100,255,.12) 220deg,transparent 290deg,rgba(177,85,255,.14) 340deg,transparent 360deg);
   filter:blur(23px);
-  animation:asteroidNebulaDriftReverse 245s linear infinite,asteroidNebulaPulse 34s ease-in-out infinite alternate-reverse;
+  animation:none;
 }
 @keyframes asteroidNebulaDrift{
   from{transform:rotate(0deg)}
