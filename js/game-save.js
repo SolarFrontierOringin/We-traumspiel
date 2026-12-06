@@ -5,8 +5,8 @@
 
 // Spiel- und Speicherformatversion getrennt halten:
 // appVersion = veröffentlichte Spielversion, schemaVersion = Struktur des JSON-Spielstands.
-const SFO_APP_VERSION = '1.1.8';
-const SFO_SAVE_SCHEMA_VERSION = 15;
+const SFO_APP_VERSION = '1.1.8.Per.Fix';
+const SFO_SAVE_SCHEMA_VERSION = 16;
 const SFO_LAST_APP_VERSION_KEY = 'sfo_last_app_version_v1';
 
 function sfoCompareVersions(a, b) {
@@ -106,7 +106,8 @@ function sfoMigrateSaveData(data) {
   }
   // v13: Jeder Orbit in Sonnensystem 2 erhält eine eigene, speicherbare Satellitenliste.
   // v14: Satellitenzentrum, Lager- und Produktionsstatus sowie planetenindividuelle Satellitenlisten.
-  // v15: Speicherstruktur auf den aktuellen Stand 1.1.8 heben; Satellitenlisten und Satellitenzentrum absichern.
+  // v15: Satellitenlisten und Satellitenzentrum absichern.
+  // v16: Performance-Fix-Version 1.1.8.Per.Fix; vorhandene Spielstände sicher auf Schema 16 anheben.
   const system2BodyIds = ['elyndra','themepatin','rethroxid','noxaris','pyrophor','verdantia','terogoda','terragosil'];
   for (const id of system2BodyIds) {
     if (data.bodies[id] && !Array.isArray(data.bodies[id].orbitSatellites)) {

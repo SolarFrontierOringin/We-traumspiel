@@ -2234,7 +2234,8 @@ function renderSystem() {
   asteroidBelt.className = 'asteroid-belt';
   asteroidBelt.setAttribute('aria-label', 'Asteroidengürtel');
 
-  // Langsam wandernde grüne und violette Gasnebel innerhalb des Asteroidengürtels.
+  // Gasnebel bleiben als statische Dekoration erhalten. Sie laufen nicht mehr
+  // permanent in CSS-Animationen und verursachen dadurch weniger Compositing-Arbeit.
   const nebulaGreen = document.createElement('div');
   nebulaGreen.className = 'asteroid-nebula asteroid-nebula-green';
   nebulaGreen.setAttribute('aria-hidden', 'true');
@@ -2245,21 +2246,40 @@ function renderSystem() {
   nebulaViolet.setAttribute('aria-hidden', 'true');
   asteroidBelt.appendChild(nebulaViolet);
 
-  const beltInnerRadius = 420;
-  const beltOuterRadius = 640;
-  for (let i = 0; i < 360; i++) {
-    const asteroid = document.createElement('span');
-    asteroid.className = 'asteroid-belt-star';
-    const angle = (i * 137.507764) * Math.PI / 180;
-    const radius = beltInnerRadius + ((i * 137) % (beltOuterRadius - beltInnerRadius + 1));
-    const size = 1 + ((i * 7) % 4) * 0.55;
-    asteroid.style.left = `calc(50% + ${Math.cos(angle) * radius}px)`;
-    asteroid.style.top = `calc(50% + ${Math.sin(angle) * radius}px)`;
-    asteroid.style.width = `${size}px`;
-    asteroid.style.height = `${size}px`;
-    asteroid.style.opacity = `${0.38 + ((i * 13) % 60) / 100}`;
-    asteroidBelt.appendChild(asteroid);
+  // Die 360 Asteroiden werden einmalig in eine Canvas-Fläche gezeichnet,
+  // statt 360 einzelne DOM-Elemente zu erzeugen. Positionen, Größen und
+  // Verteilung entsprechen weiterhin dem bisherigen Ring (Radius 420–640 px).
+  const beltCanvas = document.createElement('canvas');
+  beltCanvas.className = 'asteroid-belt-canvas';
+  beltCanvas.width = 1280;
+  beltCanvas.height = 1280;
+  beltCanvas.setAttribute('aria-hidden', 'true');
+  const beltContext = beltCanvas.getContext('2d');
+  if (beltContext) {
+    const beltCenter = 640;
+    const beltInnerRadius = 420;
+    const beltOuterRadius = 640;
+    for (let i = 0; i < 360; i++) {
+      const angle = (i * 137.507764) * Math.PI / 180;
+      const radius = beltInnerRadius + ((i * 137) % (beltOuterRadius - beltInnerRadius + 1));
+      const size = 1 + ((i * 7) % 4) * 0.55;
+      const opacity = 0.38 + ((i * 13) % 60) / 100;
+      const x = beltCenter + Math.cos(angle) * radius;
+      const y = beltCenter + Math.sin(angle) * radius;
+      const gradient = beltContext.createRadialGradient(x, y, 0, x, y, size / 2);
+      gradient.addColorStop(0, `rgba(255,176,154,${opacity})`);
+      gradient.addColorStop(0.38, `rgba(217,75,53,${opacity * 0.95})`);
+      gradient.addColorStop(0.72, `rgba(143,36,29,${opacity * 0.8})`);
+      gradient.addColorStop(1, 'rgba(110,24,20,0)');
+      beltContext.fillStyle = gradient;
+      beltContext.shadowColor = `rgba(255,75,48,${opacity * 0.75})`;
+      beltContext.shadowBlur = 4;
+      beltContext.beginPath();
+      beltContext.arc(x, y, size / 2, 0, Math.PI * 2);
+      beltContext.fill();
+    }
   }
+  asteroidBelt.appendChild(beltCanvas);
   solarSystem.appendChild(asteroidBelt);
 
   const system2BodyIds = new Set(futureSolarSystem.bodies.map(body => body.id));
@@ -2313,23 +2333,17 @@ function renderSystem() {
   moon.style.top = `calc(50% + ${Math.sin(moonAngle) * moonRadius}px)`;
   solarSystem.appendChild(moon);
 
-  // Luna bleibt 90 Grad vor der Erde und bewegt sich mit 7 Pixeln pro Sekunde.
-  let lunaAngle = angles.earth + Math.PI / 2;
-  let lunaPreviousFrameTime = null;
-  const animateLuna = (timestamp) => {
-    if (!moon.isConnected) return;
-    if (lunaPreviousFrameTime !== null && !solarSystem.classList.contains('is-zooming')) {
-      const deltaSeconds = (timestamp - lunaPreviousFrameTime) / 1000;
-      lunaAngle += (7 / Math.max(1, earthRadius)) * deltaSeconds;
-    }
-    lunaPreviousFrameTime = timestamp;
-    // Erde und Luna teilen dieselbe Bahn; Luna bleibt exakt 90 Grad versetzt.
-    angles.earth = lunaAngle - Math.PI / 2;
-    moon.style.left = `calc(50% + ${Math.cos(lunaAngle) * moonRadius}px)`;
-    moon.style.top = `calc(50% + ${Math.sin(lunaAngle) * moonRadius}px)`;
-    requestAnimationFrame(animateLuna);
-  };
-  requestAnimationFrame(animateLuna);
+  // Alle bewegten Himmelskörper von Sonnensystem 1 werden unten
+  // in einer gemeinsamen requestAnimationFrame-Schleife aktualisiert.
+  const animatedBodies = [{
+    id: 'luna',
+    element: moon,
+    orbitRadius: moonRadius,
+    speed: 7,
+    angle: angles.earth + Math.PI / 2
+  }];
+
+  const orbitSpeeds = { mercury: 12, venus: 9, earth: 7, mars: 15, ceres: 11, jupiter: 10, europa: 10, saturn: 10, io: 11, uranus: 10, neptune: 12, pluto: 15, nivaris: 19 };
 
   Object.entries(bodies).forEach(([id, body]) => {
     if (system2BodyIds.has(id) || id === 'luna') return;
@@ -2369,27 +2383,51 @@ function renderSystem() {
     });
     solarSystem.appendChild(element);
 
-    // Umlaufgeschwindigkeiten gemäß Abstandstabelle in Pixeln pro Sekunde.
-    const orbitSpeeds = { mercury: 12, venus: 9, earth: 7, mars: 15, ceres: 11, jupiter: 10, europa: 10, saturn: 10, io: 11, uranus: 10, neptune: 12, pluto: 15, nivaris: 19 };
+    // Umlaufgeschwindigkeiten gemäß bisheriger Abstandstabelle.
+    // Die Elemente werden gesammelt und anschließend gemeinsam animiert.
     if (orbitSpeeds[id]) {
-      const orbitRadius = Math.max(1, Number(body.orbit) / 2);
-      let orbitAngle = angles[id];
-      let previousFrameTime = null;
-      const animateBody = (timestamp) => {
-        if (!element.isConnected) return;
-        if (previousFrameTime !== null && !solarSystem.classList.contains('is-zooming')) {
-          const deltaSeconds = (timestamp - previousFrameTime) / 1000;
-          orbitAngle += (orbitSpeeds[id] / orbitRadius) * deltaSeconds;
-        }
-        previousFrameTime = timestamp;
-        angles[id] = orbitAngle;
-        element.style.left = `calc(50% + ${Math.cos(orbitAngle) * orbitRadius}px)`;
-        element.style.top = `calc(50% + ${Math.sin(orbitAngle) * orbitRadius}px)`;
-        requestAnimationFrame(animateBody);
-      };
-      requestAnimationFrame(animateBody);
+      animatedBodies.push({
+        id,
+        element,
+        orbitRadius: Math.max(1, Number(body.orbit) / 2),
+        speed: orbitSpeeds[id],
+        angle: angles[id]
+      });
     }
   });
+
+  // Eine einzige Animationsschleife für alle Planeten und Luna in Sonnensystem 1.
+  // Die bisherige Geschwindigkeit, Startposition und Zoom-Pause bleiben erhalten.
+  let previousSolarFrameTime = null;
+  const animateSolarSystem = (timestamp) => {
+    if (!solarSystem.isConnected || !animatedBodies.some(item => item.element.isConnected)) return;
+
+    const isZooming = solarSystem.classList.contains('is-zooming');
+    if (previousSolarFrameTime !== null && !isZooming) {
+      const deltaSeconds = (timestamp - previousSolarFrameTime) / 1000;
+
+      // Erst die regulären Planeten bewegen, danach Luna exakt 90 Grad vor der Erde halten.
+      for (const item of animatedBodies) {
+        if (item.id === 'luna' || !item.element.isConnected) continue;
+        item.angle += (item.speed / item.orbitRadius) * deltaSeconds;
+        angles[item.id] = item.angle;
+        item.element.style.left = `calc(50% + ${Math.cos(item.angle) * item.orbitRadius}px)`;
+        item.element.style.top = `calc(50% + ${Math.sin(item.angle) * item.orbitRadius}px)`;
+      }
+
+      const earth = animatedBodies.find(item => item.id === 'earth');
+      const luna = animatedBodies.find(item => item.id === 'luna');
+      if (earth && luna && luna.element.isConnected) {
+        luna.angle = earth.angle + Math.PI / 2;
+        luna.element.style.left = `calc(50% + ${Math.cos(luna.angle) * luna.orbitRadius}px)`;
+        luna.element.style.top = `calc(50% + ${Math.sin(luna.angle) * luna.orbitRadius}px)`;
+      }
+    }
+
+    previousSolarFrameTime = timestamp;
+    requestAnimationFrame(animateSolarSystem);
+  };
+  requestAnimationFrame(animateSolarSystem);
 
   renderAsteroidVisuals();
 
