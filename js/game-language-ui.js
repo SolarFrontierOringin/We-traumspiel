@@ -160,7 +160,7 @@ const updatePopup = document.querySelector('#update-popup');
 
 // Jede veröffentlichte Update-Ausgabe wird beim ersten Öffnen einmal automatisch gezeigt.
 // Für eine neue Ausgabe muss nur diese Versionskennung geändert werden.
-const STARTUP_UPDATE_VERSION = '2026-11-14';
+const STARTUP_UPDATE_VERSION = '2026-12-09';
 const STARTUP_UPDATE_SEEN_KEY = `solarFrontierStartupUpdateSeen_${STARTUP_UPDATE_VERSION}`;
 function openStartupUpdate() {
   if (!updatePopup) return;
@@ -309,6 +309,7 @@ document.addEventListener('visibilitychange', () => {
       const rect=viewport.getBoundingClientRect();
       gesture={kind:'pinch',distance:Math.max(1,dist(a,b)),zoom,midX:m.x,midY:m.y,
         left:rect.left,top:rect.top,scrollLeft:viewport.scrollLeft,scrollTop:viewport.scrollTop};
+      system.classList.remove('is-panning');
       system.classList.add('is-zooming');
     }
   }, {passive:true});
@@ -324,6 +325,7 @@ document.addEventListener('visibilitychange', () => {
       if (Math.abs(dx)+Math.abs(dy)>6) oneFingerMoved=true;
       if (oneFingerMoved) {
         e.preventDefault();
+        system.classList.add('is-panning');
         viewport.scrollLeft=gesture.scrollLeft-dx;
         viewport.scrollTop=gesture.scrollTop-dy;
       }
@@ -335,11 +337,11 @@ document.addEventListener('visibilitychange', () => {
     pendingTouch=null;
     if (pendingFrame) cancelAnimationFrame(pendingFrame);
     pendingFrame=0;
-    system.classList.remove('is-zooming');
+    system.classList.remove('is-zooming', 'is-panning');
   };
   viewport.addEventListener('touchend', e => {
     if (e.touches.length===1) {
-      system.classList.remove('is-zooming');
+      system.classList.remove('is-zooming', 'is-panning');
       const t=e.touches[0];
       gesture={kind:'pan',x:t.clientX,y:t.clientY,scrollLeft:viewport.scrollLeft,scrollTop:viewport.scrollTop};
     } else if (e.touches.length===0) reset();

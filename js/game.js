@@ -34,7 +34,8 @@ const AUDIO_SETTINGS_KEY = 'solarFrontierAudio_v1';
 const musicTracks = [
   { src: 'Ruskerdax - Pondering the Cosmos.mp3', title: 'Pondering the Cosmos' },
   { src: 'humanstudioed-cyberpunk-techno-510219.mp3', title: 'Cyberpunk Techno' },
-  { src: 'audio/psychronic-celtic-winds-439101.mp3', title: 'Celtic Winds' }
+  { src: 'audio/psychronic-celtic-winds-439101.mp3', title: 'Celtic Winds' },
+  { src: 'audio/poorartistt-traditional-irish-tin-whistle-leading-uplifting-folk-melodies-572479.mp3', title: 'Traditional Irish Tin Whistle' }
 ];
 let currentMusicTrack = 0;
 let audioSettings = (() => {
@@ -2100,6 +2101,9 @@ function renderAsteroidVisuals() {
 
 // Umlaufwinkel bleiben bei jedem Neuaufbau der Ansicht erhalten.
 let solarOrbitAngles = null;
+// Umlaufwinkel von Sonnensystem 2 bleiben auch bei einem Neuaufbau der
+// Planetenansicht erhalten (z. B. nach dem Anklicken eines Planeten).
+let system2OrbitAngles = null;
 
 function renderSystem() {
   // Scrollpositionen vor dem DOM-Neuaufbau sichern. Auf Mobilgeräten kann
@@ -2126,10 +2130,9 @@ function renderSystem() {
   solarSystem.innerHTML = '';
   if (activeSolarSystemId === 'system2') {
     solarSystem.classList.remove('building-menu-open');
-    // Zwei statische Asteroidengürtel ausschließlich im Sonnensystem 2.
-    // Die Radien sind echte Abstände vom Mittelpunkt; jeder Gürtel enthält 50 Sterne.
+    // Der äußere statische Asteroidengürtel bleibt in Sonnensystem 2 erhalten.
+    // Der innere Gürtel von 350 bis 450 px wurde gemäß Vorgabe entfernt.
     const system2BeltDefinitions = [
-      { inner: 350, outer: 450, name: 'Innerer Asteroidengürtel' },
       { inner: 700, outer: 850, name: 'Äußerer Asteroidengürtel' }
     ];
     system2BeltDefinitions.forEach((definition, beltIndex) => {
@@ -2157,6 +2160,33 @@ function renderSystem() {
 
     // Elyndra ersetzt den bisherigen Mittelpunkt-Stern und bleibt fest im Zentrum.
     const renderedSystem2OrbitRadii = new Set();
+    // Alle beweglichen Planeten in Sonnensystem 2 werden in einer gemeinsamen
+    // Animationsschleife aktualisiert. Die Geschwindigkeiten sind tangentiale
+    // Geschwindigkeiten in Pixeln pro Sekunde, exakt nach der Nutzertabelle.
+    const system2AnimatedBodies = [];
+    const system2OrbitSpeeds = {
+      noxaris: 40,
+      pyrophor: 40,
+      themepatin: 35,
+      rethroxid: 35,
+      verdantia: 25,
+      terogoda: 10,
+      terragosil: 10
+    };
+    const system2InitialAngles = {
+      themepatin: 145,
+      rethroxid: 325,
+      noxaris: 230,
+      pyrophor: 50,
+      verdantia: 50,
+      terogoda: 230,
+      terragosil: 328
+    };
+    if (!system2OrbitAngles) {
+      system2OrbitAngles = Object.fromEntries(
+        Object.entries(system2InitialAngles).map(([id, degrees]) => [id, degrees * Math.PI / 180])
+      );
+    }
     futureSolarSystem.bodies.forEach((body, index) => {
       if (body.id === 'elyndra') {
         const planet = document.createElement('button');
@@ -2193,7 +2223,8 @@ function renderSystem() {
       }
 
       // Rethroxid teilt sich Themepatins Umlaufbahn, liegt aber genau auf der Gegenseite.
-      const angle = ({ themepatin: 145, rethroxid: 325, noxaris: 230, pyrophor: 50, verdantia: 50, terogoda: 230, terragosil: 328 }[body.id] ?? 230) * Math.PI / 180;
+      const angle = system2OrbitAngles[body.id] ??
+        ((system2InitialAngles[body.id] ?? 230) * Math.PI / 180);
       const planet = document.createElement('button');
       planet.type = 'button';
       planet.className = `body ${body.className}`;
@@ -2214,7 +2245,43 @@ function renderSystem() {
         renderInfo();
       });
       solarSystem.appendChild(planet);
+      if (system2OrbitSpeeds[body.id]) {
+        system2AnimatedBodies.push({
+          id: body.id,
+          element: planet,
+          orbitRadius: Number(body.orbit),
+          speed: system2OrbitSpeeds[body.id],
+          angle
+        });
+      }
     });
+
+    // Eine gemeinsame requestAnimationFrame-Schleife für alle Planeten in System 2.
+    // Elyndra bleibt fest im Zentrum; die Planeten behalten ihre vorgegebenen Radien.
+    let previousSystem2FrameTime = null;
+    const animateSystem2 = (timestamp) => {
+      if (!solarSystem.isConnected || !system2AnimatedBodies.some(item => item.element.isConnected)) return;
+
+      // Während Pinch-Zoom oder Kartenverschieben pausieren die Planeten.
+      // Die Zeitbasis wird laufend nachgeführt, damit es danach keinen Sprung gibt.
+      const isInteracting = solarSystem.classList.contains('is-zooming') ||
+        solarSystem.classList.contains('is-panning');
+      if (previousSystem2FrameTime !== null && !isInteracting) {
+        const deltaSeconds = (timestamp - previousSystem2FrameTime) / 1000;
+        for (const item of system2AnimatedBodies) {
+          if (!item.element.isConnected) continue;
+          item.angle += (item.speed / item.orbitRadius) * deltaSeconds;
+          system2OrbitAngles[item.id] = item.angle;
+          item.element.style.left = `calc(50% + ${Math.cos(item.angle) * item.orbitRadius}px)`;
+          item.element.style.top = `calc(50% + ${Math.sin(item.angle) * item.orbitRadius}px)`;
+        }
+      }
+
+      previousSystem2FrameTime = timestamp;
+      requestAnimationFrame(animateSystem2);
+    };
+    if (system2AnimatedBodies.length) requestAnimationFrame(animateSystem2);
+
     const buildMenuTriggerButton = document.querySelector('#open-build-menu-button');
     if (buildMenuTriggerButton) { buildMenuTriggerButton.disabled = true; buildMenuTriggerButton.textContent = '🔒 Sonnensystem 2 ist noch nicht erschlossen'; }
     infoPanel.innerHTML = `<h2>🌌 Sonnensystem 2</h2><p class="hint">Ein bislang unerforschtes System mit acht Himmelskörpern. Wähle einen Himmelskörper aus, um seine Planetenkarte und Rohstoffe zu sehen.</p><p>Wähle einen Planeten aus, um mehr über seine Rohstoffe zu erfahren.</p>`;
@@ -4080,6 +4147,20 @@ function renderSystem2PlanetInfo(body) {
   applyLanguage();
 }
 
+function renderPlanetExplorationPanel(planetId, body) {
+  if (!body || planetId === 'earth' || planetId === 'sun') return '';
+  const satellites = Array.isArray(body.orbitSatellites) ? body.orbitSatellites.filter(s => s?.type === 'explorationSatellite').length : 0;
+  const progress = Math.max(0, Math.min(100, Number(body.explorationProgress) || 0));
+  const unlocked = Boolean(body.explorationUnlocked || progress >= 100);
+  return `<section class="planet-exploration-panel">
+    <div class="planet-exploration-heading"><strong>🛰️ Planetenerkundung</strong><span data-exploration-value>${progress.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %</span></div>
+    <div class="planet-exploration-track"><span data-exploration-bar style="width:${progress}%"></span></div>
+    <p class="hint">${satellites} Erkundungssatellit${satellites === 1 ? '' : 'en'} im Orbit · 1 % je Satellit / 30 Ingame-Minuten</p>
+    <strong class="planet-exploration-status" data-exploration-status>${unlocked ? 'Planet vollständig erforscht · freigeschaltet' : 'Planet noch nicht freigeschaltet'}</strong>
+    ${satellites ? `<button type="button" class="secondary-button" data-destroy-exploration-satellite="${planetId}">Erkundungssatellit zerstören</button>` : ''}
+  </section>`;
+}
+
 function renderInfoInternal() {
   if (activeSolarSystemId === 'system2') {
     const system2Body = futureSolarSystem.bodies.find(item => item.id === state.selected);
@@ -4110,9 +4191,12 @@ function renderInfoInternal() {
   const currentColonists = colonistsOnPlanet(state.selected);
   const currentHousingCapacity = housingCapacity(state.selected);
   const currentHousingFree = Math.max(0, currentHousingCapacity - currentColonists);
-  infoPanel.innerHTML = `<h2>${state.selected === 'earth' ? '🌍' : state.selected === 'nivaris' ? '🌌' : '🪐'} ${body.name}</h2><p class="hint">${body.type}</p><div class="stat"><span>Durchmesser</span><strong>${Number(body.diameterKm || PLANET_DIAMETERS_KM[state.selected] || 0).toLocaleString('de-DE')} km</strong></div>${['jupiter','saturn','uranus','neptune'].includes(state.selected) ? `<div class="stat"><span>Oberfläche</span><strong>${typeof planetSurfaceAreaKm2 === 'function' ? planetSurfaceAreaKm2(state.selected).toLocaleString('de-DE', { maximumFractionDigits: 0 }) : '–'} km²</strong></div>` : ''}${body.description ? `<p class="hint">${body.description}</p><p class="hint"><strong>Der Beginn einer mystischen Reise …</strong></p>` : ''}${state.selected === 'nivaris' ? '<button type="button" id="nivaris-message-btn">Nachricht</button>' : ''}${renderPlanetViewSwitch()}<div class="stat"><span>Temperatur</span><strong>${planetTemperatureCelsius(state.selected).toFixed(0) + ' °C'}</strong></div><div class="stat colonists-planet-count"><span>👥 Kolonisten auf ${body.name}</span><strong data-planet-colonists="${state.selected}">${currentColonists.toLocaleString('de-DE')}</strong></div><div class="stat housing-planet-count"><span>🏠 Wohnraum</span><strong data-planet-housing="${state.selected}">${currentColonists.toLocaleString('de-DE')} / ${currentHousingCapacity.toLocaleString('de-DE')} · ${currentHousingFree.toLocaleString('de-DE')} frei</strong></div>${renderAtmospherePanel(state.selected)}<details class="planet-resources-details" data-planet-resources="${state.selected}"><summary><span>🌐 Rohstoffe auf dem Planeten</span></summary><div class="planet-resources-content">${resourceRows(body)}</div></details><details class="planet-storage-details"><summary>📦 Lager auf ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details><hr><details class="planet-economy-details"><summary><span>🏭 Gebäude auf ${body.name}</span><strong>${totalBuildingsOnPlanet(state.selected)} Gebäude</strong></summary>${renderPlanetBuildingSummary(state.selected)}</details><hr>`;
+  infoPanel.innerHTML = `<h2>${state.selected === 'earth' ? '🌍' : state.selected === 'nivaris' ? '🌌' : '🪐'} ${body.name}</h2><p class="hint">${body.type}</p><div class="stat"><span>Durchmesser</span><strong>${Number(body.diameterKm || PLANET_DIAMETERS_KM[state.selected] || 0).toLocaleString('de-DE')} km</strong></div>${['jupiter','saturn','uranus','neptune'].includes(state.selected) ? `<div class="stat"><span>Oberfläche</span><strong>${typeof planetSurfaceAreaKm2 === 'function' ? planetSurfaceAreaKm2(state.selected).toLocaleString('de-DE', { maximumFractionDigits: 0 }) : '–'} km²</strong></div>` : ''}${body.description ? `<p class="hint">${body.description}</p><p class="hint"><strong>Der Beginn einer mystischen Reise …</strong></p>` : ''}${state.selected === 'nivaris' ? '<button type="button" id="nivaris-message-btn">Nachricht</button>' : ''}${renderPlanetViewSwitch()}${renderPlanetExplorationPanel(state.selected, body)}<div class="stat"><span>Temperatur</span><strong>${planetTemperatureCelsius(state.selected).toFixed(0) + ' °C'}</strong></div><div class="stat colonists-planet-count"><span>👥 Kolonisten auf ${body.name}</span><strong data-planet-colonists="${state.selected}">${currentColonists.toLocaleString('de-DE')}</strong></div><div class="stat housing-planet-count"><span>🏠 Wohnraum</span><strong data-planet-housing="${state.selected}">${currentColonists.toLocaleString('de-DE')} / ${currentHousingCapacity.toLocaleString('de-DE')} · ${currentHousingFree.toLocaleString('de-DE')} frei</strong></div>${renderAtmospherePanel(state.selected)}<details class="planet-resources-details" data-planet-resources="${state.selected}"><summary><span>🌐 Rohstoffe auf dem Planeten</span></summary><div class="planet-resources-content">${resourceRows(body)}</div></details><details class="planet-storage-details"><summary>📦 Lager auf ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details><hr><details class="planet-economy-details"><summary><span>🏭 Gebäude auf ${body.name}</span><strong>${totalBuildingsOnPlanet(state.selected)} Gebäude</strong></summary>${renderPlanetBuildingSummary(state.selected)}</details><hr>`;
   bindPlanetViewControls();
   bindPlanetResourceDetails();
+  infoPanel.querySelectorAll('[data-destroy-exploration-satellite]').forEach(button => {
+    button.addEventListener('click', () => window.destroyExplorationSatellite?.(button.dataset.destroyExplorationSatellite));
+  });
   const atmosphereReleaseButton = document.querySelector('#planet-atmosphere-release');
   if (atmosphereReleaseButton) atmosphereReleaseButton.addEventListener('click', releasePlanetAtmosphereGas);
   const nivarisMessageButton = document.querySelector('#nivaris-message-btn');
@@ -5333,6 +5417,7 @@ function createOrbitMission() {
   recordLunaFlight(destination);
   saveGame(false); renderInfo();
   if (!document.querySelector('#cyclic-missions-panel')?.hidden) renderCyclicMissionsPanel();
+  if (!document.querySelector('#flight-center-panel')?.hidden && typeof renderFlightCenter === 'function') renderFlightCenter();
 }
 
 let rocketControlRoot = infoPanel;

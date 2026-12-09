@@ -329,9 +329,43 @@ function renderResearch() {
     btn.addEventListener('click', () => startResearch(btn.dataset.research))
   );
   panel.querySelector('.research-cancel-tree')?.addEventListener('click', cancelActiveTreeResearch);
+}
+
+function startResearch(key) {
+  const def = researchTypes[key];
+  if (!def) return;
+
+  if (!state.research) state.research = { points: 0, active: null, completed: {}, progress: {} };
+  if (!state.research.completed || typeof state.research.completed !== 'object') state.research.completed = {};
+  if (!state.research.progress || typeof state.research.progress !== 'object') state.research.progress = {};
+
+  const orders = ensureResearchOrders();
+  if (state.research.completed[key] || state.research.active || orders.active) return;
+  if (!researchAvailable()) return;
+
+  // Spezielle Freischaltbedingungen der jeweiligen Forschung.
+  if (key === 'forester' && !orders.completed.regenerativeChange) return;
+  if (key === 'mobileMiner' && !orders.completed.mobileMinerAsteroids) return;
+  if (['cocoaPlantation', 'chocolateFactory', 'luxuryFurnitureFactory'].includes(key) && !orders.completed.kolonistenversorgung) return;
+
+  const points = Math.max(0, Number(state.research.points) || 0);
+  const chipCost = Math.max(0, Number(def.chipCost) || 0);
+  if (points < Number(def.cost || 0) || Number(state.chips || 0) < chipCost) return;
+
+  state.research.points = points - Number(def.cost || 0);
+  if (chipCost) state.chips = Number(state.chips || 0) - chipCost;
+
+  const savedElapsedMs = Math.max(0, Number(state.research.progress[key]) || 0);
   const now = gameNow();
-  const savedElapsedMs = Math.max(0, Number(state.research.progress[key] || 0));
-  state.research.active = { key, started: now - savedElapsedMs };
+  if (Number(def.time || 0) <= 0) {
+    state.research.completed[key] = true;
+    delete state.research.progress[key];
+    playUiSound('research');
+  } else {
+    state.research.active = { key, started: now - Math.min(savedElapsedMs, Number(def.time) * 1000) };
+    playUiSound('click');
+  }
+
   renderResearch();
   saveGame(false);
 }

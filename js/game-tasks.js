@@ -2,6 +2,26 @@
    Wird nach game.js geladen; nutzt dessen globale Spiel- und Speicherfunktionen. */
 
 const taskTypes = {
+  luna_introduction: {
+    group: 'newHome',
+    name: 'DIE EINLEITUNG',
+    description: 'Wir sollten anfangen, aus Luna einen Planeten für die Zukunft zu <strong>formen</strong>.<br><br>Es liegt an uns, die Menschheit <strong>weiterzubringen</strong>. <strong>Meister!!!</strong> Wir haben es in der Hand <strong>...!</strong>',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    getProgress: () => state.tasks?.completed?.luna_introduction ? 1 : 0,
+    isComplete: () => !!state.tasks?.completed?.luna_introduction
+  },
+  luna_start: {
+    group: 'newHome',
+    name: 'Der Start',
+    description: 'Meister!!! Wir sollten anfangen, die Infrastruktur aufzubauen. Das wird uns helfen, Luna mit eigenen Rohstoffen zu versorgen!',
+    target: 20,
+    unit: 'Gebäude',
+    getProgress: () => Math.min(10, Number(getBuildingsOnPlanet('luna').ironMine || 0)) + Math.min(10, Number(getBuildingsOnPlanet('luna').stoneQuarry || 0)),
+    getDetails: () => `Eisenminen auf Luna: ${Math.min(10, Number(getBuildingsOnPlanet('luna').ironMine || 0))} / 10 · Steinbrüche auf Luna: ${Math.min(10, Number(getBuildingsOnPlanet('luna').stoneQuarry || 0))} / 10`,
+    isComplete: () => Number(getBuildingsOnPlanet('luna').ironMine || 0) >= 10 && Number(getBuildingsOnPlanet('luna').stoneQuarry || 0) >= 10
+  },
   moon_escape: {
     group: 'moon',
     name: 'Der Ausweg',
@@ -49,6 +69,37 @@ const taskTypes = {
     getProgress: () => Number(state.tasks?.researchPointsPaidForHumpels || 0),
     isComplete: () => Number(state.tasks?.researchPointsPaidForHumpels || 0) >= 4000,
     action: 'payResearch'
+  },
+  crazy_researcher_biography: {
+    group: 'crazyResearch',
+    name: 'Dr Humpels Biographie',
+    description: 'Dr. Humpels, Atomphysiker und Nobelpreisträger. Sein Wissen hat die Menschheit im Bereich Rüstung und Atomphysik weitergebracht. Seine letzten Ideen waren erste große Fusionskraftwerke. Er ist Vater zweier Kinder und widmete sein Lebenswerk der Atom- und Physikwissenschaft.<br><br>Jetzt scheint er spurlos verschwunden zu sein.',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    getProgress: () => state.tasks?.completed?.crazy_researcher_biography ? 1 : 0,
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_biography
+  },
+  crazy_researcher_gray_day: {
+    group: 'crazyResearch',
+    name: 'Ein grauer Tag.',
+    description: 'Dr. Humpels scheint wirklich nicht mehr da zu sein. Sein Büro ist <strong>vollgestellt</strong>. Seine vertrauten Bilder der Familie <strong>stehen</strong> noch auf dem Tisch.<br><br>Wir haben <strong>keine Anhaltspunkte</strong>. Ich glaube, <strong>dass</strong> er <strong>entführt</strong> wurde. Er würde <strong>sonst nicht</strong> alles stehen lassen, <strong>was</strong> ihm wichtig war',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    getProgress: () => state.tasks?.completed?.crazy_researcher_gray_day ? 1 : 0,
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_gray_day
+  },
+  crazy_researcher_search: {
+    group: 'crazyResearch',
+    name: 'Die Suche',
+    description: 'Wir sollten dringend einen Suchtrupp losschicken ... Sie sollen sich um das Projekt kümmern ... Wir müssen Humpels finden, bevor er anderen in die Hände fällt ...',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    requiresSearchTeam: true,
+    getProgress: () => state.tasks?.completed?.crazy_researcher_search ? 1 : 0,
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_search
   }
 };
 
@@ -160,11 +211,12 @@ function renderTasks() {
   const view = panel.dataset.activeTaskView || 'home';
   const taskGroupLabels = {
     moon: '🌙 Griff nach dem Mond',
+    newHome: '🌍 Die neue Heimat',
     atom: '⚛️ Projekt Atom',
     crazyResearch: '🧪 Der Verrückte Forscher',
     researchConcept: '📚 Forschungskonzept'
   };
-  const groupOrder = ['moon', 'atom', 'crazyResearch', 'researchConcept'];
+  const groupOrder = ['moon', 'newHome', 'atom', 'crazyResearch', 'researchConcept'];
   const taskGroups = groupOrder.map(id => ({
     id, label: taskGroupLabels[id],
     keys: Object.keys(taskTypes).filter(key => taskTypes[key].group === id)
@@ -186,6 +238,7 @@ function renderTasks() {
       <div class="task-progress"><i style="width:${percent}%"></i></div>
       <div class="task-progress-text"><span>${progressLabel}</span></div>
       ${t.getDetails ? `<div class="task-progress-text"><span>${t.getDetails()}</span></div>` : ''}
+      ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${done ? 'disabled' : ''}>${done ? 'Akzeptiert ✓' : 'Akzeptiert'}</button>` : ''}
       ${t.action === 'payResearch' ? `<button type="button" class="small-button" data-pay-humpels ${done ? 'disabled' : ''}>${done ? 'Forschungspunkte bezahlt' : '4.000 Forschungspunkte einzahlen'}</button>` : ''}
       ${key === 'atom_new_way' && done ? `<div class="hint">Belohnung: 50.000 GD · Kolonisten auf der Erde: ${Number(state.tasks.atomNewWayColonistsAdded || 0)} / 20${Number(state.tasks.atomNewWayColonistsPending || 0) > 0 ? ` · ${Number(state.tasks.atomNewWayColonistsPending)} warten auf freien Wohnraum` : ''}</div>` : ''}
     </div>`;
@@ -227,6 +280,37 @@ function renderTasks() {
     renderTasks();
   }));
   panel.querySelector('[data-pay-humpels]')?.addEventListener('click', payHumpelsResearchPoints);
+  panel.querySelectorAll('[data-accept-task]').forEach(button => button.addEventListener('click', () => {
+    const key = button.dataset.acceptTask;
+    const task = taskTypes[key];
+    if (!task || !task.manualAccept || taskIsComplete(key)) return;
+    if (task.requiresSearchTeam) {
+      const hq = state.uniqueBuildings?.researchHQ;
+      const researcherCount = Math.max(0, Math.floor(Number(hq?.researchers) || 0));
+      const assigned = ['nuclear', 'space', 'atmosphere', 'probes']
+        .reduce((sum, department) => sum + Math.max(0, Math.floor(Number(hq?.departments?.[department]) || 0)), 0);
+      const available = Math.max(0, researcherCount - assigned);
+      if (!hq?.built || available < 3) {
+        const message = !hq?.built
+          ? 'Die Aufgabe kann nicht gestartet werden: Das Forschungszentrum ist nicht verfügbar.'
+          : `Die Aufgabe kann nicht gestartet werden: Es fehlen Forscher. Benötigt werden 3 freie Forscher, verfügbar sind ${available}.`;
+        if (typeof showMarketToast === 'function') showMarketToast(message, false);
+        else alert(message);
+        return;
+      }
+      hq.researchers = researcherCount - 3;
+      if (!state.tasks) state.tasks = {};
+      state.tasks.humpelsSearchResearchersAssigned = 3;
+    }
+    if (!state.tasks) state.tasks = {};
+    if (!state.tasks.completed) state.tasks.completed = {};
+    state.tasks.completed[key] = true;
+    saveGame(false);
+    renderTasks();
+    if (task.requiresSearchTeam && typeof showMarketToast === 'function') {
+      showMarketToast('Suchtrupp zusammengestellt: 3 Forscher wurden dem Projekt zugeteilt.', true);
+    }
+  }));
 }
 function taskProgressUpdate() {
   const changed = updateTasks();

@@ -659,7 +659,8 @@ function setupMainMenu() {
 }
 
 
-let flightCenterActiveTab = 'fleet';
+let flightCenterActiveTab = 'planning';
+let flightOrderType = 'goods';
 
 function organizeFlightCenterTabs() {
   const content = document.querySelector('#flight-center-content');
@@ -667,10 +668,10 @@ function organizeFlightCenterTabs() {
   if (!content || !rocketWindow || rocketWindow.dataset.tabbed === 'true') return;
 
   const tabs = [
+    { id: 'planning', label: '🧭 Auftragsplanung', title: 'Alle Flugaufträge planen' },
     { id: 'fleet', label: '🚀 Flotte', title: 'Raketenflotte' },
     { id: 'production', label: '🏭 Produktion', title: 'Raketenproduktion' },
-    { id: 'flights', label: '🛰️ Flugkontrolle', title: 'Flugkontrolle' },
-    { id: 'cargo', label: '📦 Fracht & Treibstoff', title: 'Fracht und Treibstoff' },
+    { id: 'flights', label: '🛰️ Aktive Flüge', title: 'Flugkontrolle' },
     { id: 'stationing', label: '📍 Stationierung', title: 'Raketen stationieren' }
   ];
   const panes = Object.fromEntries(tabs.map(tab => {
@@ -742,8 +743,7 @@ function organizeFlightCenterTabs() {
     let destination = 'fleet';
     if (node.matches('.rocket-stationing')) destination = 'stationing';
     else if (node.matches('.rocket-factory-queue') || (node.matches('details.rocket-type-card') && /· bau/i.test(text))) destination = 'production';
-    else if (node.matches('.transport-route')) destination = 'flights';
-    else if (node.matches('details.rocket-cargo-card') || /· fracht/i.test(text) || node.matches('.tank-rocket-launch-card')) destination = 'cargo';
+    else if (node.matches('.transport-route') || node.matches('details.rocket-cargo-card') || node.matches('.colonist-shuttle-card') || node.matches('.tank-rocket-launch-card') || node.matches('.cyclic-create-panel')) destination = 'planning';
     else if (node.matches('details.rocket-type-card')) destination = 'flights';
     else if (node.matches('h3') && /zyklische orbitmissionen|aktive transporte/i.test(text)) {
       currentFlightSection = true;
@@ -753,6 +753,57 @@ function organizeFlightCenterTabs() {
     else if (node.matches('p') && /flugzeit zum zielort/i.test(text)) destination = 'flights';
     panes[destination].appendChild(node);
   }
+
+  // Gemeinsame Planungsseite: Waren-, zyklische und Kolonistenaufträge bleiben in einem Fenster.
+  const planner = panes.planning;
+  const plannerNodes = Array.from(planner.children);
+  const goodsGroup = document.createElement('section');
+  goodsGroup.className = 'flight-order-type-panel';
+  goodsGroup.dataset.orderTypePanel = 'goods';
+  const cyclicGroup = document.createElement('section');
+  cyclicGroup.className = 'flight-order-type-panel';
+  cyclicGroup.dataset.orderTypePanel = 'cyclic';
+  const colonistGroup = document.createElement('section');
+  colonistGroup.className = 'flight-order-type-panel';
+  colonistGroup.dataset.orderTypePanel = 'colonists';
+  plannerNodes.forEach(node => {
+    if (node.matches('.cyclic-create-panel')) cyclicGroup.appendChild(node);
+    else if (node.matches('.colonist-shuttle-card')) colonistGroup.appendChild(node);
+    else goodsGroup.appendChild(node);
+  });
+  const orderTypeNav = document.createElement('div');
+  orderTypeNav.className = 'flight-order-type-nav';
+  orderTypeNav.setAttribute('role', 'group');
+  orderTypeNav.setAttribute('aria-label', 'Auftragsart auswählen');
+  const orderTypes = [
+    { id: 'goods', label: '📦 Waren transportieren', description: 'Einmaliger Transport' },
+    { id: 'cyclic', label: '🔁 Zyklische Mission', description: 'Automatische Wiederholung' },
+    { id: 'colonists', label: '🧑‍🚀 Kolonisten', description: 'Personentransport' }
+  ];
+  const orderGroups = { goods: goodsGroup, cyclic: cyclicGroup, colonists: colonistGroup };
+  const activateOrderType = type => {
+    flightOrderType = type;
+    orderTypeNav.querySelectorAll('[data-order-type]').forEach(button => {
+      const selected = button.dataset.orderType === type;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+    Object.entries(orderGroups).forEach(([key, group]) => { group.hidden = key !== type; });
+  };
+  orderTypes.forEach(type => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'flight-order-type-button';
+    button.dataset.orderType = type.id;
+    button.innerHTML = `<strong>${type.label}</strong><small>${type.description}</small>`;
+    button.addEventListener('click', () => activateOrderType(type.id));
+    orderTypeNav.appendChild(button);
+  });
+  const plannerIntro = document.createElement('div');
+  plannerIntro.className = 'flight-order-planner-intro';
+  plannerIntro.innerHTML = '<strong>Neuen Flugauftrag planen</strong><small>Auftragsart, Route, Fracht und Raketensteuerung werden in dieser Ansicht zusammengeführt. Raketen werden nicht automatisch zugewiesen.</small>';
+  planner.append(plannerIntro, orderTypeNav, goodsGroup, cyclicGroup, colonistGroup);
+  activateOrderType(orderTypes.some(type => type.id === flightOrderType) ? flightOrderType : 'goods');
 
   // Kompakte Flottenübersicht mit den vorhandenen Bestandswerten; keine neuen Bestände oder Mechaniken.
   const fleetCards = document.createElement('div');
@@ -780,7 +831,8 @@ function organizeFlightCenterTabs() {
     tabBar.append(panes[tab.id]);
   });
   rocketWindow.append(tabBar);
-  const active = tabs.some(tab => tab.id === flightCenterActiveTab) ? flightCenterActiveTab : 'fleet';
+  // Auftragsplanung ist beim Öffnen die Standardansicht.
+  const active = tabs.some(tab => tab.id === flightCenterActiveTab) ? flightCenterActiveTab : 'planning';
   const activeButton = content.querySelector(`[data-flight-tab="${active}"]`);
   if (!activeButton) throw new Error('Flugzentrale-Tabs konnten nicht vollständig aufgebaut werden.');
   activeButton.click();
@@ -949,7 +1001,12 @@ function renderFlightCenter() {
   const selectedBody = bodies[state.selected];
   const openDetails = captureDetailsOpenState(content);
   try {
-    content.innerHTML = `<div class="flight-center-command-banner"><div><span class="flight-center-kicker">MISSION CONTROL</span><h3>Flotten- und Flugmanagement</h3><p>Raketen verwalten, Transporte steuern und Produktion überwachen.</p></div><div class="flight-center-banner-actions"><button type="button" id="flight-tutorial-start" class="flight-tutorial-start">🎓 Schritt-für-Schritt-Tutorial</button><button type="button" id="flight-diagnostics-toggle" class="flight-diagnostics-button">🛠 Diagnoseprotokoll (${getFlightDiagnostics().length})</button><span class="flight-center-signal"><i></i> SYSTEM ONLINE</span></div></div><section id="flight-diagnostics-box" class="flight-diagnostics-box" hidden><div class="flight-diagnostics-head"><strong>Technisches Diagnoseprotokoll</strong><div><button type="button" id="flight-diagnostics-export">Protokoll exportieren</button><button type="button" id="flight-diagnostics-clear">Protokoll löschen</button></div></div><p class="hint">Fehler werden lokal auf diesem Gerät gespeichert (maximal 100 Einträge). Beim Export entsteht eine JSON-Datei, die du mir schicken kannst.</p><div id="flight-diagnostics-output">${renderFlightDiagnostics()}</div></section>${renderRocketWindow(selectedBody)}`;
+    content.innerHTML = `<div class="flight-center-command-banner"><div><span class="flight-center-kicker">MISSION CONTROL</span><h3>Flotten- und Flugmanagement</h3><p>Aufträge zentral planen, Raketen manuell zuweisen und laufende Flüge verfolgen.</p></div><div class="flight-center-banner-actions"><button type="button" id="flight-tutorial-start" class="flight-tutorial-start">🎓 Schritt-für-Schritt-Tutorial</button><button type="button" id="flight-diagnostics-toggle" class="flight-diagnostics-button">🛠 Diagnoseprotokoll (${getFlightDiagnostics().length})</button><span class="flight-center-signal"><i></i> SYSTEM ONLINE</span></div></div><section id="flight-diagnostics-box" class="flight-diagnostics-box" hidden><div class="flight-diagnostics-head"><strong>Technisches Diagnoseprotokoll</strong><div><button type="button" id="flight-diagnostics-export">Protokoll exportieren</button><button type="button" id="flight-diagnostics-clear">Protokoll löschen</button></div></div><p class="hint">Fehler werden lokal auf diesem Gerät gespeichert (maximal 100 Einträge). Beim Export entsteht eine JSON-Datei, die du mir schicken kannst.</p><div id="flight-diagnostics-output">${renderFlightDiagnostics()}</div></section>${renderRocketWindow(selectedBody)}`;
+    // Das Formular für zyklische Missionen wird in die gemeinsame Planungsseite übernommen.
+    renderCyclicMissionsPanel();
+    const cyclicForm = document.querySelector('#cyclic-missions-content .cyclic-create-panel');
+    const rocketWindow = content.querySelector('.rocket-window');
+    if (cyclicForm && rocketWindow) rocketWindow.appendChild(cyclicForm);
     // Der Schutz umfasst den gesamten DOM-Aufbau, nicht nur das Erzeugen des HTML.
     organizeFlightCenterTabs();
     restoreDetailsOpenState(content, openDetails);
