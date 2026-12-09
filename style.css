@@ -23,27 +23,41 @@ radial-gradient(circle at 84% 68%,rgba(255,255,255,.75) 0 1px,transparent 1.6px)
 radial-gradient(circle at 33% 78%,rgba(255,255,255,.65) 0 1px,transparent 1.6px),
 radial-gradient(circle,#18243d 0%,#080f1d 52%,#02050b 100%);
 background-size:140px 120px,190px 160px,230px 180px,170px 210px,auto}
-/* Eigenständiger Nebelhintergrund ausschließlich für Sonnensystem 2 */
+/* Eigenständiger CSS-Nebelhintergrund ausschließlich für Sonnensystem 2.
+   Sterne und Nebel sind statisch: keine Bewegung und keine externen Assets. */
 .solar-system.system2-expanded{
-  background-color:#05030d;
+  background-color:#010208;
   background-image:
-    radial-gradient(circle at 18% 22%,rgba(255,255,255,.88) 0 1px,transparent 1.6px),
-    radial-gradient(circle at 72% 15%,rgba(255,255,255,.78) 0 1px,transparent 1.6px),
-    radial-gradient(circle at 84% 68%,rgba(255,255,255,.78) 0 1px,transparent 1.6px),
-    radial-gradient(circle at 33% 78%,rgba(255,255,255,.7) 0 1px,transparent 1.6px),
-    radial-gradient(ellipse at 23% 38%,rgba(24,190,213,.34) 0%,rgba(20,113,171,.18) 23%,transparent 48%),
-    radial-gradient(ellipse at 70% 30%,rgba(220,52,164,.34) 0%,rgba(112,54,190,.24) 27%,transparent 54%),
-    radial-gradient(ellipse at 48% 70%,rgba(91,54,191,.34) 0%,rgba(25,103,166,.2) 30%,transparent 57%),
-    radial-gradient(ellipse at 86% 82%,rgba(230,92,174,.2) 0%,transparent 42%),
-    linear-gradient(135deg,#050711 0%,#0a1230 38%,#100821 70%,#05030d 100%);
-  background-size:140px 120px,190px 160px,230px 180px,170px 210px,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%;
-  background-position:0 0,0 0,0 0,0 0,center,center,center,center,center;
-  animation:system2NebulaDrift 100s ease-in-out infinite alternate;
-}
-@keyframes system2NebulaDrift{
-  0%{background-position:0 0,0 0,0 0,0 0,center center,48% 52%,52% 48%,center center,center center}
-  50%{background-position:0 0,0 0,0 0,0 0,53% 47%,center center,47% 53%,53% 47%,center center}
-  100%{background-position:0 0,0 0,0 0,0 0,center center,52% 48%,center center,center center,center center}
+    radial-gradient(circle at 8% 12%,rgba(255,255,255,.72) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 18% 22%,rgba(255,255,255,.58) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 31% 9%,rgba(226,207,255,.62) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 45% 17%,rgba(255,255,255,.52) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 59% 8%,rgba(255,255,255,.66) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 72% 15%,rgba(255,255,255,.56) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 88% 11%,rgba(232,210,255,.62) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 12% 43%,rgba(255,255,255,.48) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 27% 56%,rgba(255,255,255,.56) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 43% 42%,rgba(235,220,255,.52) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 66% 53%,rgba(255,255,255,.48) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 84% 68%,rgba(255,255,255,.58) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 7% 81%,rgba(255,255,255,.5) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 33% 78%,rgba(255,255,255,.52) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 53% 89%,rgba(232,210,255,.55) 0 1px,transparent 1.7px),
+    radial-gradient(circle at 76% 84%,rgba(255,255,255,.48) 0 1px,transparent 1.7px),
+    radial-gradient(ellipse at 18% 32%,rgba(72,40,112,.14) 0%,rgba(43,27,73,.09) 26%,transparent 55%),
+    radial-gradient(ellipse at 76% 28%,rgba(119,49,108,.14) 0%,rgba(67,37,96,.09) 29%,transparent 57%),
+    radial-gradient(ellipse at 48% 76%,rgba(65,44,117,.14) 0%,rgba(31,30,75,.09) 31%,transparent 59%),
+    radial-gradient(ellipse at 88% 84%,rgba(125,53,112,.08) 0%,transparent 44%),
+    linear-gradient(135deg,#010208 0%,#050610 40%,#090512 72%,#010208 100%);
+  background-size:
+    100% 100%,100% 100%,100% 100%,100% 100%,
+    100% 100%,100% 100%,100% 100%,100% 100%,
+    100% 100%,100% 100%,100% 100%,100% 100%,
+    100% 100%,100% 100%,100% 100%,100% 100%,
+    100% 100%,100% 100%,100% 100%,100% 100%,100% 100%;
+  background-position:center;
+  background-repeat:no-repeat;
+  animation:none !important;
 }
 .orbit{position:absolute;left:50%;top:50%;border:1px solid rgba(145,170,210,.28);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 /* Asteroidengürtel: 90 px breite Zone zwischen Jupiter und Saturn, rote Innen- und Außenkante. */
@@ -204,7 +218,7 @@ select{padding:7px;border-radius:8px;background:#eef2f7;color:#111}
 .tasks-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .tasks-list{display:grid;gap:9px;margin-top:10px}
 .task-card{padding:11px;border:1px solid #263754;border-radius:12px;background:#0c1627}
-.task-card.task-done{border-color:#3f7d5b}
+.task-card.task-done{border-color:#3f9b68;background:linear-gradient(135deg,rgba(35,105,66,.24),rgba(17,45,34,.34));box-shadow:inset 0 0 0 1px rgba(63,155,104,.16)}\n.task-done [data-accept-task]{background:#267a4a;color:#fff;border:1px solid #45b879}\n.task-done [data-accept-task]:disabled{background:#267a4a;color:#fff;opacity:1;cursor:default}
 .task-title{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .task-title strong{font-size:15px}
 .task-reward{color:#75e09b;font-size:13px;white-space:nowrap}
@@ -5185,4 +5199,80 @@ body > .planet-build-menu:not([hidden]) .planet-build-header {
     font-size: .76rem;
     padding: 9px 3px;
   }
+}
+
+
+/* Aufgabenreihe „Die neue Heimat“ – manuelle Annahme */
+.task-card.task-pending [data-accept-task] {
+  border-color: rgba(235, 75, 75, .65);
+  color: #fff;
+  background: linear-gradient(135deg, #a92d36, #7d2029);
+}
+.task-card.task-done [data-accept-task] {
+  border-color: rgba(65, 205, 125, .7);
+  color: #fff;
+  background: linear-gradient(135deg, #16834b, #10633a);
+}
+.task-card.task-done [data-accept-task]:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* Flugzentrale 2.0 – gemeinsame, kompakte Auftragsplanung */
+.flight-order-planner-intro{display:grid;gap:4px;padding:12px;border:1px solid #28506c;border-radius:11px;background:linear-gradient(120deg,rgba(18,55,82,.88),rgba(8,22,36,.92))}
+.flight-order-planner-intro strong{color:#eaf7ff;font-size:15px}
+.flight-order-planner-intro small{color:#9db8ce;font-size:12px;line-height:1.45}
+.flight-order-type-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.flight-order-type-button{display:grid;gap:5px;align-content:center;min-width:0;min-height:62px;padding:10px 8px;border:1px solid #24445e;border-radius:10px;background:#0b1a2a;color:#c5d9ea;text-align:left}
+.flight-order-type-button strong{font-size:12px;line-height:1.25}
+.flight-order-type-button small{color:#8fa9c2;font-size:10px;line-height:1.25}
+.flight-order-type-button.active{border-color:#47c4ff;background:linear-gradient(135deg,#15517a,#10324f);color:#fff;box-shadow:0 0 0 1px rgba(71,196,255,.12),0 0 16px rgba(30,151,220,.12)}
+.flight-order-type-button.active small{color:#c4eaff}
+.flight-order-type-panel{display:grid;gap:9px;min-width:0}
+.flight-order-type-panel[hidden]{display:none!important}
+.flight-order-type-panel>.transport-route{margin-top:0}
+.flight-order-type-panel>.rocket-type-card{margin:0}
+.flight-order-type-panel>.cyclic-create-panel{margin-top:0}
+@media(max-width:520px){.flight-order-type-nav{grid-template-columns:1fr}.flight-order-type-button{min-height:50px;grid-template-columns:minmax(0,1fr) auto;align-items:center}.flight-order-type-button small{text-align:right}}
+
+
+/* Planetenerkundung durch Erkundungssatelliten */
+.planet-exploration-panel {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid rgba(89, 164, 210, .35);
+  border-radius: 12px;
+  background: rgba(26, 54, 75, .28);
+}
+.planet-exploration-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.planet-exploration-heading span {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.planet-exploration-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(130, 150, 165, .22);
+}
+.planet-exploration-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #287fbd, #55c5e8);
+  transition: width .25s ease;
+}
+.planet-exploration-status {
+  display: block;
+  margin: 7px 0;
+  font-size: .88em;
+}
+.planet-exploration-panel .hint {
+  margin: 7px 0 4px;
 }
