@@ -131,8 +131,8 @@
   function startExplorationSatelliteProduction() {
     const center = ensureSatelliteCenter();
     if (!center.built) return;
-    if (center.explorationProductionCompletesAt > 0) return notify('Ein Erkundungssatellit befindet sich bereits in Produktion.', false);
-    if (center.storedExploration >= SATELLITE_STORAGE_CAPACITY) return notify('Das Lager für Erkundungssatelliten ist voll.', false);
+    if (center.explorationProductionCompletesAt > 0) return notify('Ein Entdeckungssatellit befindet sich bereits in Produktion.', false);
+    if (center.storedExploration >= SATELLITE_STORAGE_CAPACITY) return notify('Das Lager für Entdeckungssatelliten ist voll.', false);
     const storage = getPlanetStorage('earth');
     const missing = Object.entries(EXPLORATION_SATELLITE_COSTS).filter(([key, amount]) => Number(storage[key] || 0) < amount);
     if (missing.length) {
@@ -145,11 +145,11 @@
     center.explorationProductionCompletesAt = now + RESEARCH_SATELLITE_BUILD_MS;
     saveGame(false);
     renderSatelliteCenterWindow();
-    notify('Erkundungssatellit in Produktion. Fertigstellung in 3 Ingame-Stunden.');
+    notify('Entdeckungssatellit in Produktion. Fertigstellung in 3 Ingame-Stunden.');
   }
 
   function satelliteBodies() {
-    return Object.entries(bodies).filter(([id, body]) => id !== 'sun' && body && (Number(body.orbit) > 0 || Number(body.moonOrbit) > 0))
+    return Object.entries(bodies).filter(([id, body]) => id !== 'sun' && id !== 'earth' && body && typeof body === 'object')
       .map(([id, body]) => ({ id, body }));
   }
 
@@ -183,17 +183,17 @@
     if (!Array.isArray(target.orbitSatellites)) target.orbitSatellites = [];
     const free = Math.max(0, SATELLITE_ORBIT_CAPACITY - target.orbitSatellites.length);
     const moved = Math.min(amount, center.storedExploration, free);
-    if (!moved) return notify(free <= 0 ? 'Dieser Planetenorbit ist bereits mit 20 Satelliten belegt.' : 'Keine Erkundungssatelliten im Lager verfügbar.', false);
+    if (!moved) return notify(free <= 0 ? 'Dieser Planetenorbit ist bereits mit 20 Satelliten belegt.' : 'Keine Entdeckungssatelliten im Lager verfügbar.', false);
     for (let i = 0; i < moved; i++) target.orbitSatellites.push({
       id: `exploration-sat-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
-      name: 'Erkundungssatellit', type: 'explorationSatellite'
+      name: 'Entdeckungssatellit', type: 'explorationSatellite'
     });
     center.storedExploration -= moved;
     target.explorationLastTickAt = gameNow();
     saveGame(false);
     renderSatelliteCenterWindow();
     if (typeof renderInfo === 'function' && state.selected === planetId) renderInfo();
-    notify(`${moved} Erkundungssatellit${moved === 1 ? '' : 'en'} zu ${target.name} stationiert.`);
+    notify(`${moved} Entdeckungssatellit${moved === 1 ? '' : 'en'} zu ${target.name} stationiert.`);
   }
 
   function destroyExplorationSatellite(planetId, requested = 1) {
@@ -203,14 +203,14 @@
     const indexes = [];
     target.orbitSatellites.forEach((sat, index) => { if (sat?.type === 'explorationSatellite') indexes.push(index); });
     const destroyed = Math.min(amount, indexes.length);
-    if (!destroyed) return notify('In diesem Orbit befinden sich keine Erkundungssatelliten.', false);
-    if (!confirm(`${destroyed} Erkundungssatellit${destroyed === 1 ? '' : 'en'} bei ${target.name} endgültig zerstören? Die Satelliten werden nicht ins Lager zurückgebracht.`)) return;
+    if (!destroyed) return notify('In diesem Orbit befinden sich keine Entdeckungssatelliten.', false);
+    if (!confirm(`${destroyed} Entdeckungssatellit${destroyed === 1 ? '' : 'en'} bei ${target.name} endgültig zerstören? Die Satelliten werden nicht ins Lager zurückgebracht.`)) return;
     for (const index of indexes.slice(0, destroyed).reverse()) target.orbitSatellites.splice(index, 1);
     target.explorationLastTickAt = gameNow();
     saveGame(false);
     if (typeof renderInfo === 'function' && state.selected === planetId) renderInfo();
     renderSatelliteCenterWindow();
-    notify(`${destroyed} Erkundungssatellit${destroyed === 1 ? '' : 'en'} bei ${target.name} zerstört.`);
+    notify(`${destroyed} Entdeckungssatellit${destroyed === 1 ? '' : 'en'} bei ${target.name} zerstört.`);
   }
   window.destroyExplorationSatellite = destroyExplorationSatellite;
 
@@ -252,27 +252,27 @@
         <div class="research-hq-stats">
           <div><span>Forschungssatelliten im Lager</span><strong>${center.stored} / ${SATELLITE_STORAGE_CAPACITY}</strong></div>
           <div><span>Forschungssatelliten im Orbit</span><strong>${orbitCount}</strong></div>
-          <div><span>Erkundungssatelliten im Lager</span><strong>${center.storedExploration} / ${SATELLITE_STORAGE_CAPACITY}</strong></div>
-          <div><span>Erkundungssatelliten im Orbit</span><strong>${explorationOrbitCount}</strong></div>
+          <div><span>Entdeckungssatelliten im Lager</span><strong>${center.storedExploration} / ${SATELLITE_STORAGE_CAPACITY}</strong></div>
+          <div><span>Entdeckungssatelliten im Orbit</span><strong>${explorationOrbitCount}</strong></div>
           <div><span>Forschungsertrag</span><strong>${(orbitCount * RESEARCH_SATELLITE_FP_PER_SECOND).toFixed(2).replace('.', ',')} FP/s</strong></div>
         </div>
         <h3>🛰️ Forschungssatellit produzieren</h3>
         <p>1.300 t Stahl · 400 t Glas · 300 t Chips · 3 Ingame-Stunden</p>
         ${production}
         <button type="button" class="primary-button" data-start-research-satellite ${center.productionCompletesAt > gameNow() || center.stored >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Forschungssatellit bauen</button>
-        <h3>🌐 Erkundungssatellit bauen</h3>
+        <h3>🌐 Entdeckungssatellit bauen</h3>
         <p>200 t Stahl · 100 t Batterien · Bauzeit 3 Ingame-Stunden</p>
         <p class="hint">Lager: ${center.storedExploration} / ${SATELLITE_STORAGE_CAPACITY} · Im Orbit: ${explorationOrbitCount}</p>
-        ${center.explorationProductionCompletesAt > gameNow() ? `<p class="hint">Erkundungssatellit in Produktion · noch ${formatGameDuration(center.explorationProductionCompletesAt - gameNow())}</p>` : '<p class="hint">Derzeit kein Erkundungssatellit in Produktion.</p>'}
-        <button type="button" class="primary-button" data-start-exploration-satellite ${center.explorationProductionCompletesAt > gameNow() || center.storedExploration >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Erkundungssatellit bauen</button>
+        ${center.explorationProductionCompletesAt > gameNow() ? `<p class="hint">Entdeckungssatellit in Produktion · noch ${formatGameDuration(center.explorationProductionCompletesAt - gameNow())}</p>` : '<p class="hint">Derzeit kein Entdeckungssatellit in Produktion.</p>'}
+        <button type="button" class="primary-button" data-start-exploration-satellite ${center.explorationProductionCompletesAt > gameNow() || center.storedExploration >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Entdeckungssatellit bauen</button>
         <h3>🪐 Satellitenverwaltung</h3>
         <p class="hint">Jeder Planet besitzt eigene 20 Satellitenplätze – auch wenn mehrere Planeten dieselbe Umlaufbahn teilen.</p>
         <label>Planet auswählen<br><select id="satellite-target-planet">${options}</select></label>
         <label>Anzahl<br><input id="satellite-transfer-count" type="number" min="1" max="20" value="1"></label>
         <div class="unique-building-actions">
           <button type="button" class="primary-button" data-station-research-satellites>Forschungssatelliten stationieren</button>
-          <button type="button" class="primary-button" data-station-exploration-satellite>Erkundungssatelliten stationieren</button>
-          <button type="button" class="danger-button" data-destroy-exploration-satellites>Erkundungssatelliten zerstören</button>
+          <button type="button" class="primary-button" data-station-exploration-satellite>Entdeckungssatelliten stationieren</button>
+          <button type="button" class="danger-button" data-destroy-exploration-satellites>Entdeckungssatelliten zerstören</button>
           <button type="button" class="secondary-button" data-return-research-satellites>Forschungssatelliten ins Lager zurückholen</button>
         </div>
       </section>`;
@@ -522,7 +522,7 @@
       center.explorationProductionStartedAt = 0;
       center.explorationProductionCompletesAt = 0;
       changed = true;
-      notify('Erkundungssatellit fertiggestellt und im Satellitenlager eingelagert.');
+      notify('Entdeckungssatellit fertiggestellt und im Satellitenlager eingelagert.');
     }
     for (const { body } of satelliteBodies()) {
       if (!Array.isArray(body.orbitSatellites)) body.orbitSatellites = [];
@@ -532,10 +532,16 @@
       if (!Number.isFinite(Number(body.explorationLastTickAt)) || Number(body.explorationLastTickAt) <= 0 || Number(body.explorationLastTickAt) > now) body.explorationLastTickAt = now;
       const elapsed = Math.max(0, now - Number(body.explorationLastTickAt));
       if (elapsed > 0 && body.explorationProgress < 100) {
+        const wasUnlocked = Boolean(body.explorationUnlocked || Number(body.explorationProgress) >= 100);
         body.explorationProgress = Math.min(100, Number(body.explorationProgress) + count * elapsed / EXPLORATION_SATELLITE_RATE_MS);
         body.explorationUnlocked = body.explorationProgress >= 100;
         body.explorationLastTickAt = now;
         changed = true;
+        if (!wasUnlocked && body.explorationUnlocked) {
+          notify(`${body.name || 'Planet'} wurde vollständig entdeckt und freigeschaltet.`);
+          if (typeof renderSystem === 'function') renderSystem();
+          if (state.selected && bodies[state.selected] === body && typeof renderInfo === 'function') renderInfo();
+        }
         if (state.selected && bodies[state.selected] === body) {
           const value = document.querySelector('[data-exploration-value]');
           const bar = document.querySelector('[data-exploration-bar]');
@@ -680,7 +686,7 @@
           <div><span>Abriss</span><strong>75 % Rückerstattung</strong></div>
         </div>
         ${ensureSatelliteCenter().constructionCompletesAt > gameNow() ? `<p class="unique-building-note">Fertigstellung in ${formatGameDuration(ensureSatelliteCenter().constructionCompletesAt - gameNow())}.</p>` : ''}
-        ${ensureSatelliteCenter().built ? `<div class="unique-building-summary"><div><span>Forschungssatelliten</span><strong>${ensureSatelliteCenter().stored} / 100</strong></div><div><span>Erkundungssatelliten</span><strong>${ensureSatelliteCenter().storedExploration} / 100</strong></div><div><span>Produktion</span><strong>${ensureSatelliteCenter().productionCompletesAt > gameNow() || ensureSatelliteCenter().explorationProductionCompletesAt > gameNow() ? 'Läuft' : 'Bereit'}</strong></div></div><button type="button" class="primary-button unique-open-hq" data-open-satellite-center>Satellitenverwaltung öffnen</button>` : '<p class="unique-building-note">Nach Fertigstellung können Forschungs- und Erkundungssatelliten produziert, gelagert und auf die Planetenorbits verteilt werden.</p>'}
+        ${ensureSatelliteCenter().built ? `<div class="unique-building-summary"><div><span>Forschungssatelliten</span><strong>${ensureSatelliteCenter().stored} / 100</strong></div><div><span>Entdeckungssatelliten</span><strong>${ensureSatelliteCenter().storedExploration} / 100</strong></div><div><span>Produktion</span><strong>${ensureSatelliteCenter().productionCompletesAt > gameNow() || ensureSatelliteCenter().explorationProductionCompletesAt > gameNow() ? 'Läuft' : 'Bereit'}</strong></div></div><button type="button" class="primary-button unique-open-hq" data-open-satellite-center>Satellitenverwaltung öffnen</button>` : '<p class="unique-building-note">Nach Fertigstellung können Forschungs- und Entdeckungssatelliten produziert, gelagert und auf die Planetenorbits verteilt werden.</p>'}
       </section>
       <p class="hint unique-building-footnote">Weitere einzigartige Gebäude können später in diesem Menü ergänzt werden.</p>`;
   }

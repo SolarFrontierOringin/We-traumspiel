@@ -35,7 +35,7 @@ const musicTracks = [
   { src: 'Ruskerdax - Pondering the Cosmos.mp3', title: 'Pondering the Cosmos' },
   { src: 'humanstudioed-cyberpunk-techno-510219.mp3', title: 'Cyberpunk Techno' },
   { src: 'audio/psychronic-celtic-winds-439101.mp3', title: 'Celtic Winds' },
-  { src: 'audio/poorartistt-traditional-irish-tin-whistle-leading-uplifting-folk-melodies-572479.mp3', title: 'Traditional Irish Tin Whistle' }
+  { src: 'background-music-04.mp3', title: 'Traditional Irish Tin Whistle' }
 ];
 let currentMusicTrack = 0;
 let audioSettings = (() => {
@@ -2191,9 +2191,10 @@ function renderSystem() {
       if (body.id === 'elyndra') {
         const planet = document.createElement('button');
         planet.type = 'button';
-        planet.className = `body ${body.className}`;
+        const discovered = isPlanetDiscovered(body.id);
+        planet.className = `body ${body.className}${discovered ? '' : ' planet-undiscovered'}`;
         planet.setAttribute('aria-label', body.name);
-        planet.title = `${body.name} · langsame Eigenrotation`;
+        planet.title = discovered ? `${body.name} · langsame Eigenrotation` : `${body.name} · noch nicht entdeckt (${Math.max(0, Number(body.explorationProgress) || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %)`;
         planet.style.left = '50%';
         planet.style.top = '50%';
         const label = document.createElement('span');
@@ -2227,9 +2228,10 @@ function renderSystem() {
         ((system2InitialAngles[body.id] ?? 230) * Math.PI / 180);
       const planet = document.createElement('button');
       planet.type = 'button';
-      planet.className = `body ${body.className}`;
+      const discovered = isPlanetDiscovered(body.id);
+      planet.className = `body ${body.className}${discovered ? '' : ' planet-undiscovered'}`;
       planet.setAttribute('aria-label', body.name);
-      planet.title = body.name;
+      planet.title = discovered ? body.name : `${body.name} · noch nicht entdeckt (${Math.max(0, Number(body.explorationProgress) || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %)`;
       // Planetenposition exakt auf dem vorgegebenen Radius platzieren.
       planet.style.left = `calc(50% + ${Math.cos(angle) * body.orbit}px)`;
       planet.style.top = `calc(50% + ${Math.sin(angle) * body.orbit}px)`;
@@ -2415,11 +2417,12 @@ function renderSystem() {
   Object.entries(bodies).forEach(([id, body]) => {
     if (system2BodyIds.has(id) || id === 'luna') return;
     const element = document.createElement('button');
-    element.className = `body ${body.className}${state.selected === id ? ' selected' : ''}`;
+    const discovered = isPlanetDiscovered(id);
+    element.className = `body ${body.className}${state.selected === id ? ' selected' : ''}${discovered ? '' : ' planet-undiscovered'}`;
     element.dataset.bodyId = id;
     element.type = 'button';
     element.setAttribute('aria-label', body.name);
-    element.title = body.name;
+    element.title = discovered ? body.name : `${body.name} · noch nicht entdeckt (${Math.max(0, Number(body.explorationProgress) || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %) `;
     if (id === 'sun') {
       element.style.left = '50%'; element.style.top = '50%';
     } else {
@@ -3797,6 +3800,9 @@ function renderPlanetViewSwitch() {
 }
 
 function renderOrbitInfo(body) {
+  if (!isPlanetDiscovered(state.selected)) {
+    return `<h2>🪐 ${body.name}</h2><p class="hint">Dieser Planet ist noch nicht freigeschaltet. Stationiere Entdeckungssatelliten, um ihn vollständig zu entdecken.</p>${renderPlanetExplorationPanel(state.selected, body)}`;
+  }
   const orbitalRockets = rockets.filter(r => r.status !== 'returned' && (r.to === state.selected || r.from === state.selected));
   const orbitalLanded = orbitalRockets.filter(r => r.status === 'orbit');
   const landed = orbitalRockets.filter(r => r.status === 'landed');
@@ -3815,6 +3821,7 @@ function renderOrbitInfo(body) {
     <div class="stat"><span>🔥 Erwärmung durch Wärmesegel</span><strong>+${orbitalWarmingSailCount(state.selected) * 10} °C</strong></div>
     ${body.atmosphere?.pressure ? `<div class="stat"><span>Atmosphärendruck</span><strong>${body.atmosphere.pressure} bar</strong></div>` : ''}
     ${renderPlanetViewSwitch()}
+    ${renderPlanetExplorationPanel(state.selected, body)}
     ${renderElectricityPanel(state.selected)}
     <details class="planet-storage-details"><summary>📦 Lager im Orbit · ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details>
     ${renderSystem2OrbitSatellitePanel(body)}
@@ -4082,6 +4089,12 @@ function bindSystem2OrbitSatelliteControls(body) {
 }
 
 function renderSystem2PlanetInfo(body) {
+  if (!isPlanetDiscovered(body.id)) {
+    infoPanel.innerHTML = `<h2>🪐 ${body.name}</h2><p class="hint">${body.type}</p><p class="planet-locked-message">🔒 Dieser Planet ist noch nicht freigeschaltet. Seine Planetendaten, Rohstoffe und die Oberfläche werden bei 100 % Entdeckungsfortschritt zugänglich.</p>${renderPlanetExplorationPanel(body.id, body)}`;
+    infoPanel.querySelectorAll('[data-destroy-exploration-satellite]').forEach(button => button.addEventListener('click', () => window.destroyExplorationSatellite?.(button.dataset.destroyExplorationSatellite)));
+    applyLanguage();
+    return;
+  }
   const diameter = Number(body.diameterKm || 0);
   const surface = Math.round(4 * Math.PI * (diameter / 2) ** 2);
   const atmosphere = body.atmosphere || (body.atmosphere = {
@@ -4125,6 +4138,7 @@ function renderSystem2PlanetInfo(body) {
     ${body.orbitalAngleOffset ? `<div class="stat"><span>Winkelabstand zu Terogoda</span><strong>${body.orbitalAngleOffset}°</strong></div>` : ''}
     ${body.description ? `<p class="hint">${body.description}</p>` : ''}
     ${viewSwitch}
+    ${renderPlanetExplorationPanel(body.id, body)}
     <div class="stat"><span>Temperatur</span><strong>${body.temperature || 'Unbekannt'}</strong></div>
     <div class="stat colonists-planet-count"><span>👥 Kolonisten auf ${body.name}</span><strong>${colonists.toLocaleString('de-DE')}</strong></div>
     <div class="stat housing-planet-count"><span>🏠 Wohnraum</span><strong>0 / ${housing.toLocaleString('de-DE')} · ${housing.toLocaleString('de-DE')} frei</strong></div>
@@ -4147,13 +4161,21 @@ function renderSystem2PlanetInfo(body) {
   applyLanguage();
 }
 
+function isPlanetDiscovered(planetId) {
+  if (!planetId || planetId === 'earth' || planetId === 'sun') return true;
+  const body = bodies[planetId];
+  if (!body) return true;
+  const progress = Math.max(0, Math.min(100, Number(body.explorationProgress) || 0));
+  return Boolean(body.explorationUnlocked || progress >= 100);
+}
+
 function renderPlanetExplorationPanel(planetId, body) {
   if (!body || planetId === 'earth' || planetId === 'sun') return '';
   const satellites = Array.isArray(body.orbitSatellites) ? body.orbitSatellites.filter(s => s?.type === 'explorationSatellite').length : 0;
   const progress = Math.max(0, Math.min(100, Number(body.explorationProgress) || 0));
   const unlocked = Boolean(body.explorationUnlocked || progress >= 100);
   return `<section class="planet-exploration-panel">
-    <div class="planet-exploration-heading"><strong>🛰️ Planetenerkundung</strong><span data-exploration-value>${progress.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %</span></div>
+    <div class="planet-exploration-heading"><strong>🛰️ Planetenentdeckung</strong><span data-exploration-value>${progress.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %</span></div>
     <div class="planet-exploration-track"><span data-exploration-bar style="width:${progress}%"></span></div>
     <p class="hint">${satellites} Erkundungssatellit${satellites === 1 ? '' : 'en'} im Orbit · 1 % je Satellit / 30 Ingame-Minuten</p>
     <strong class="planet-exploration-status" data-exploration-status>${unlocked ? 'Planet vollständig erforscht · freigeschaltet' : 'Planet noch nicht freigeschaltet'}</strong>
@@ -4171,6 +4193,12 @@ function renderInfoInternal() {
   if (!hasPlanetSurface(state.selected)) state.viewMode = 'orbit';
   if (state.selected === 'sun') {
     infoPanel.innerHTML = `<h2>☀️ Sonne</h2><p class="hint">${body.type}</p><div class="stat"><span>Temperatur</span><strong>${body.temperature}</strong></div><h3>🌐 Rohstoffe</h3><p class="hint">Keine abbaubaren Rohstoffe.</p>`;
+    applyLanguage();
+    return;
+  }
+  if (!isPlanetDiscovered(state.selected)) {
+    infoPanel.innerHTML = `<h2>🪐 ${body.name}</h2><p class="hint">${body.type}</p><p class="planet-locked-message">🔒 Dieser Planet ist noch nicht freigeschaltet. Die Planetendaten, Rohstoffe und die Oberfläche werden bei 100 % Entdeckungsfortschritt zugänglich.</p>${renderPlanetExplorationPanel(state.selected, body)}`;
+    infoPanel.querySelectorAll('[data-destroy-exploration-satellite]').forEach(button => button.addEventListener('click', () => window.destroyExplorationSatellite?.(button.dataset.destroyExplorationSatellite)));
     applyLanguage();
     return;
   }
