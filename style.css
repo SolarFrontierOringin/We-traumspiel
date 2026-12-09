@@ -5276,3 +5276,9 @@ body > .planet-build-menu:not([hidden]) .planet-build-header {
 .planet-exploration-panel .hint {
   margin: 7px 0 4px;
 }
+
+
+/* Version 1.1.10: unentdeckte Planeten bleiben auf der Karte sichtbar, sind aber klar gesperrt. */
+.body.planet-undiscovered { filter: grayscale(.82) brightness(.72); opacity: .78; }
+.body.planet-undiscovered::after { content: '🔒'; position: absolute; right: -7px; top: -9px; font-size: 11px; line-height: 1; filter: none; }
+.planet-locked-message { padding: 10px 12px; border: 1px solid rgba(255,190,90,.35); border-radius: 10px; background: rgba(130,85,25,.13); color: #ffd58a; }
