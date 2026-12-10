@@ -8,3 +8,5 @@ wenn die Nahrung für 2 Ingae nicht reicht stellen sie einen Antrag.
 Ist die Essen Wasserversorgung bei 0 sterben die Bevölkerung nicht. 
 
 ab 1 Friee bevölkerung... gründet die Planeten Riegoerujg ein Eigenes Ki unternehme. Es kann auf den Markr Handeln.
+Jeder Planet bekommt nur 1 Unternheme. 
+die Unternehmen haben ein eigenes lager
