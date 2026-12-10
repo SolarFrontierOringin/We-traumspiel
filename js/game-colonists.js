@@ -234,9 +234,13 @@ function ensureFreePopulationData(id) {
   body.freePopulation = Math.max(0, Math.floor(Number(body.freePopulation) || 0));
   body.freePopulationGrowthAccumulator = Math.max(0, Number(body.freePopulationGrowthAccumulator) || 0);
 
-  // Nur ein Geldkonto pro Planet. Alte Gebäude- und Lagerdaten werden entfernt.
+  // Eigenständiges Versorgungslager der freien Bevölkerung (getrennt vom Unternehmenslager).
   delete body.freePopulationFacilities;
-  delete body.freePopulationStorage;
+  if (!body.freePopulationStorage || typeof body.freePopulationStorage !== 'object') {
+    body.freePopulationStorage = { food: 0, water: 0 };
+  }
+  body.freePopulationStorage.food = Math.max(0, Number(body.freePopulationStorage.food) || 0);
+  body.freePopulationStorage.water = Math.max(0, Number(body.freePopulationStorage.water) || 0);
   if (body.freePopulationCash === undefined || !Number.isFinite(Number(body.freePopulationCash))) {
     body.freePopulationCash = FREE_POPULATION_START_CAPITAL;
   }
@@ -264,6 +268,49 @@ function getFreePopulationReleaseStatus(id) {
 function freePopulationGrowthPerInterval(population) {
   return population >= 15000 ? 7 : population >= 12000 ? 6 : population >= 8000 ? 5 : population >= 5000 ? 4 : population >= 1000 ? 3 : population >= 500 ? 2 : 1;
 }
+const FREE_POPULATION_FOOD_PER_PERSON_DAY = 0.001; // t Nahrung je Einwohner und Ingame-Tag
+const FREE_POPULATION_WATER_PER_PERSON_DAY = 2; // Liter Wasser je Einwohner und Ingame-Tag
+
+function freePopulationSupplyStatus(id) {
+  if (id === 'earth') return { exempt: true, supplied: true, foodNeedDay: 0, waterNeedDay: 0, food: 0, water: 0, surfaceFood: 0, surfaceWater: 0 };
+  const population = freePopulationOnPlanet(id);
+  const body = ensureFreePopulationData(id);
+  const reserve = body?.freePopulationStorage || { food: 0, water: 0 };
+  const surface = getPlanetStorage(id);
+  const foodNeedDay = population * FREE_POPULATION_FOOD_PER_PERSON_DAY;
+  const waterNeedDay = population * FREE_POPULATION_WATER_PER_PERSON_DAY;
+  const food = Math.max(0, Number(reserve.food) || 0);
+  const water = Math.max(0, Number(reserve.water) || 0);
+  return {
+    exempt: false,
+    supplied: population <= 0 || (foodNeedDay <= 0 || food > 0) && (waterNeedDay <= 0 || water > 0),
+    foodNeedDay, waterNeedDay, food, water,
+    surfaceFood: Math.max(0, Number(surface.food) || 0),
+    surfaceWater: Math.max(0, Number(surface.water) || 0)
+  };
+}
+
+// Übernimmt Vorräte aus dem Oberflächenlager in das separate Versorgungslager.
+// Raketenlieferungen landen wie bisher im Oberflächenlager und können danach hier übernommen werden.
+function stockFreePopulationSupplies(id, resource, amount) {
+  if (id === 'earth' || !FREE_POPULATION_PLANETS.has(id) || !['food', 'water'].includes(resource)) return false;
+  const quantity = Number(amount);
+  if (!Number.isFinite(quantity) || quantity <= 0) return false;
+  const body = ensureFreePopulationData(id);
+  const source = getPlanetStorage(id);
+  const available = Math.max(0, Number(source[resource]) || 0);
+  if (quantity > available + 1e-9) {
+    alert(`Im Oberflächenlager sind nur ${available.toLocaleString('de-DE')} ${resource === 'food' ? 't Nahrung' : 'Liter Wasser'} verfügbar.`);
+    return false;
+  }
+  source[resource] = Math.max(0, available - quantity);
+  body.freePopulationStorage[resource] = Math.max(0, Number(body.freePopulationStorage[resource]) || 0) + quantity;
+  saveGame(false);
+  renderFreePopulationPanel();
+  renderInfo();
+  return true;
+}
+
 function processFreePopulation(id, delta) {
   const body = ensureFreePopulationData(id);
   if (!body || !FREE_POPULATION_PLANETS.has(id) || body.freePopulation <= 0 || delta <= 0) return;
@@ -271,14 +318,58 @@ function processFreePopulation(id, delta) {
   // Jeder freie Bewohner erwirtschaftet 0,001 GünniDollar pro Ingame-Sekunde.
   body.freePopulationCash += body.freePopulation * 0.001 * delta;
 
-  // Keine Gebäude, Lager oder Versorgungsproduktion: nur die festgelegte Wachstumstabelle.
-  // Ungeeignete Lebensbedingungen pausieren das Wachstum, nicht die Bevölkerung oder Einnahmen.
-  if (!freePopulationConditionsMet(id)) return;
+  // Die Erde ist ausgenommen. Andere Planeten verbrauchen ausschließlich das
+  // separate Versorgungslager der freien Bevölkerung – niemals direkt das Firmenlager.
+  let supplied = true;
+  if (id !== 'earth') {
+    const reserve = body.freePopulationStorage || (body.freePopulationStorage = { food: 0, water: 0 });
+    const foodNeed = body.freePopulation * (FREE_POPULATION_FOOD_PER_PERSON_DAY / 86400) * delta;
+    const waterNeed = body.freePopulation * (FREE_POPULATION_WATER_PER_PERSON_DAY / 86400) * delta;
+    const foodAvailable = Math.max(0, Number(reserve.food) || 0);
+    const waterAvailable = Math.max(0, Number(reserve.water) || 0);
+    supplied = foodAvailable + 1e-12 >= foodNeed && waterAvailable + 1e-9 >= waterNeed;
+    reserve.food = Math.max(0, foodAvailable - Math.min(foodAvailable, foodNeed));
+    reserve.water = Math.max(0, waterAvailable - Math.min(waterAvailable, waterNeed));
+  }
+
+  // Lebensbedingungen und vollständige Versorgung sind Voraussetzung für Wachstum.
+  // Einwohnerzahl und Einnahmen sinken bei Versorgungsengpässen niemals.
+  if (!supplied || !freePopulationConditionsMet(id)) {
+    body.freePopulationLastGrowthPaused = !supplied ? 'Versorgung fehlt' : 'Lebensbedingungen ungeeignet';
+    refreshFreePopulationCard(id);
+    return;
+  }
+  body.freePopulationLastGrowthPaused = '';
   body.freePopulationGrowthAccumulator += delta;
   while (body.freePopulationGrowthAccumulator >= FREE_POPULATION_GROWTH_INTERVAL_SECONDS) {
     body.freePopulation += freePopulationGrowthPerInterval(body.freePopulation);
     body.freePopulationGrowthAccumulator -= FREE_POPULATION_GROWTH_INTERVAL_SECONDS;
   }
+  refreshFreePopulationCard(id);
+}
+
+function refreshFreePopulationCard(id) {
+  const panel = document.querySelector('#free-population-panel');
+  if (!panel || panel.hidden) return;
+  const card = panel.querySelector(`[data-free-population-planet="${id}"]`);
+  if (!card) return;
+  const body = ensureFreePopulationData(id);
+  const pop = Number(body?.freePopulation || 0);
+  const supply = freePopulationSupplyStatus(id);
+  const conditions = freePopulationConditionsMet(id);
+  const status = supply.exempt ? 'Erde: keine Versorgung erforderlich' :
+    !supply.supplied ? 'Versorgung unzureichend · Wachstum pausiert' :
+    !conditions ? 'Lebensbedingungen ungeeignet · Wachstum pausiert' : 'Versorgung vorhanden · Wachstum aktiv';
+  const set = (key, value) => { const el = card.querySelector(`[data-free-population-${key}]`); if (el) el.textContent = value; };
+  set('count', `${pop.toLocaleString('de-DE')} freie Bevölkerung`);
+  set('status', status);
+  set('food-stock', `${supply.food.toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
+  set('water-stock', `${supply.water.toLocaleString('de-DE',{maximumFractionDigits:2})} L`);
+  set('surface-food', `${supply.surfaceFood.toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
+  set('surface-water', `${supply.surfaceWater.toLocaleString('de-DE',{maximumFractionDigits:2})} L`);
+  set('request', supply.exempt ? 'Keine Anforderung' : (supply.food < supply.foodNeedDay * 2 || supply.water < supply.waterNeedDay * 2) ? 'Nachschub angefordert: Vorrat unter 2 Tagesbedarfen' : 'Kein Nachschub erforderlich');
+  set('food-need', supply.exempt ? 'Keine Anforderung' : `${supply.foodNeedDay.toLocaleString('de-DE',{maximumFractionDigits:4})} t / Ingame-Tag`);
+  set('water-need', supply.exempt ? 'Keine Anforderung' : `${supply.waterNeedDay.toLocaleString('de-DE',{maximumFractionDigits:2})} L / Ingame-Tag`);
 }
 function renderFreePopulationPanel() {
   const content = document.querySelector('#free-population-content');
@@ -294,20 +385,53 @@ function renderFreePopulationPanel() {
   </div>
   <details class="free-population-info">
     <summary>ℹ️ Informationen zur freien Bevölkerung</summary>
-    <p class="hint">Die Erde startet mit 10.000 freien Einwohnern. Auf anderen geeigneten festen Planeten beginnt die freie Bevölkerung bei 0 und muss vom Spieler zunächst durch Freigabe von Kolonisten aufgebaut werden. Sie benötigt weder Wasser noch Lebensmittel, keine eigenen Gebäude und keine Lager. Sie wächst ausschließlich anhand ihrer aktuellen Einwohnerzahl gemäß der festgelegten Wachstumstabelle, sofern Temperatur (−10 bis +50 °C), Luftdruck (0,8–2 bar) und Sauerstoffanteil (15–25 %) stimmen. Jeder Bewohner erzeugt 0,001 GünniDollar pro Ingame-Sekunde. Das Wachstum folgt der festgelegten Tabelle: 1 Bewohner je 20 Ingame-Minuten, ab 500: 2, ab 1.000: 3, ab 5.000: 4, ab 8.000: 5, ab 12.000: 6 und ab 15.000: 7 Bewohner je 20 Ingame-Minuten. Bei ungeeigneter Temperatur, Druck oder Sauerstoff pausiert nur das Wachstum. Jeder Planet besitzt weiterhin ein eigenes Geldkonto.</p>
+    <p class="hint">Die Erde ist von der Versorgungspflicht ausgenommen. Auf allen anderen Planeten benötigt jeder freie Einwohner pro Ingame-Tag 0,001 t Nahrung und 2 Liter Wasser. Die Bevölkerung fordert diese Mengen über den angezeigten Bedarf an; geliefert wird über ein separates Bevölkerungs-Versorgungslager. Ressourcen können direkt aus dem Unternehmenslager übernommen werden. Lieferungen von anderen Planeten kommen per Rakete im Oberflächenlager an und werden anschließend in das Versorgungslager übernommen. Nur dieses Versorgungslager wird automatisch verbraucht. Fehlt Nahrung oder Wasser, pausiert ausschließlich das Bevölkerungswachstum – die Einwohnerzahl sinkt niemals. Zusätzlich müssen Temperatur (−10 bis +50 °C), Luftdruck (0,8–2 bar) und Sauerstoffanteil (15–25 %) stimmen. Jeder Bewohner erzeugt weiterhin 0,001 GünniDollar pro Ingame-Sekunde. Das Wachstum folgt der bestehenden Wachstumstabelle. Jeder Planet besitzt ein eigenes Geldkonto.</p>
   </details>
   <div class="colonists-planet-list">${ids.map(id => {
     const pop = freePopulationOnPlanet(id);
     const body = ensureFreePopulationData(id);
-    const status = freePopulationConditionsMet(id) ? 'Lebensbedingungen geeignet · Wachstum aktiv' : 'Lebensbedingungen ungeeignet · Wachstum pausiert';
+    const supply = freePopulationSupplyStatus(id);
+    const conditions = freePopulationConditionsMet(id);
+    const status = supply.exempt ? 'Erde: keine Versorgung erforderlich' :
+      !supply.supplied ? 'Versorgung unzureichend · Wachstum pausiert' :
+      !conditions ? 'Lebensbedingungen ungeeignet · Wachstum pausiert' : 'Versorgung vorhanden · Wachstum aktiv';
     const cash = Number(body.freePopulationCash || 0).toLocaleString('de-DE',{maximumFractionDigits:2});
     const income = (pop * 0.001).toLocaleString('de-DE',{maximumFractionDigits:3});
-    return `<article class="colonists-planet-card">
-      <div class="colonists-planet-head"><h3>${bodies[id].name}</h3><strong>${pop.toLocaleString('de-DE')} freie Bevölkerung</strong></div>
-      <p class="hint">${status}</p>
+    return `<article class="colonists-planet-card" data-free-population-planet="${id}">
+      <div class="colonists-planet-head"><h3>${bodies[id].name}</h3><strong data-free-population-count>${pop.toLocaleString('de-DE')} freie Bevölkerung</strong></div>
+      <p class="hint" data-free-population-status>${status}</p>
+      ${supply.exempt ? `<div class="stat"><span>Versorgung</span><strong>Keine Nahrung oder Wasser erforderlich</strong></div>` : `
+      <div class="stat"><span>🍲 Angeforderte Nahrung</span><strong data-free-population-food-need>${supply.foodNeedDay.toLocaleString('de-DE',{maximumFractionDigits:4})} t / Ingame-Tag</strong></div>
+      <div class="stat"><span>💧 Angefordertes Wasser</span><strong data-free-population-water-need>${supply.waterNeedDay.toLocaleString('de-DE',{maximumFractionDigits:2})} L / Ingame-Tag</strong></div>
+      <div class="stat"><span>🍲 Nahrung im Bevölkerungs-Vorrat</span><strong data-free-population-food-stock>${supply.food.toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
+      <div class="stat"><span>💧 Wasser im Bevölkerungs-Vorrat</span><strong data-free-population-water-stock>${supply.water.toLocaleString('de-DE',{maximumFractionDigits:2})} L</strong></div>
+      <div class="stat"><span>Nahrung im Unternehmenslager</span><strong data-free-population-surface-food>${supply.surfaceFood.toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
+      <div class="stat"><span>Wasser im Unternehmenslager</span><strong data-free-population-surface-water>${supply.surfaceWater.toLocaleString('de-DE',{maximumFractionDigits:2})} L</strong></div>
+      <div class="stat"><span>Nachschubstatus</span><strong data-free-population-request>${(supply.food < supply.foodNeedDay * 2 || supply.water < supply.waterNeedDay * 2) ? 'Nachschub angefordert: Vorrat unter 2 Tagesbedarfen' : 'Kein Nachschub erforderlich'}</strong></div>
+      <div class="free-population-stock-controls">
+        <label>Nahrung aus Unternehmenslager übernehmen (t)
+          <input type="number" min="0" step="0.001" value="0" data-free-population-transfer-food="${id}">
+        </label>
+        <button type="button" data-free-population-stock-food="${id}">Nahrung bereitstellen</button>
+        <label>Wasser aus Unternehmenslager übernehmen (Liter)
+          <input type="number" min="0" step="1" value="0" data-free-population-transfer-water="${id}">
+        </label>
+        <button type="button" data-free-population-stock-water="${id}">Wasser bereitstellen</button>
+        <p class="hint">Direkt auf diesem Planeten: aus dem Unternehmenslager übernehmen. Für Lieferungen von anderen Planeten zuerst wie gewohnt per Rakete anliefern; die Fracht kommt im Oberflächenlager an und kann anschließend hier bereitgestellt werden.</p>
+      </div>`}
       <div class="stat"><span>🏦 Eigenes Konto</span><strong>${cash} GünniDollar</strong></div>
       <div class="stat"><span>💰 Einnahmen</span><strong>${income} GünniDollar/s</strong></div>
       <div class="stat"><span>📈 Wachstum</span><strong>${FREE_POPULATION_GROWTH_INTERVAL_SECONDS / 60} Ingame-Minuten je Wachstumsschritt</strong></div>
     </article>`;
   }).join('')}</div>`;
+  content.querySelectorAll('[data-free-population-stock-food], [data-free-population-stock-water]').forEach(button => {
+    button.addEventListener('click', () => {
+      const id = button.dataset.freePopulationStockFood || button.dataset.freePopulationStockWater;
+      const resource = button.dataset.freePopulationStockFood ? 'food' : 'water';
+      const input = content.querySelector(`[data-free-population-transfer-${resource}="${id}"]`);
+      const amount = Number(input?.value || 0);
+      if (!Number.isFinite(amount) || amount <= 0) { alert('Bitte eine Menge größer als 0 eingeben.'); return; }
+      if (stockFreePopulationSupplies(id, resource, amount) && input) input.value = '0';
+    });
+  });
 }

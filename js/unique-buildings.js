@@ -191,6 +191,7 @@
     center.storedExploration -= moved;
     target.explorationLastTickAt = gameNow();
     saveGame(false);
+    if (typeof taskProgressUpdate === 'function') taskProgressUpdate();
     renderSatelliteCenterWindow();
     if (typeof renderInfo === 'function' && state.selected === planetId) renderInfo();
     notify(`${moved} Entdeckungssatellit${moved === 1 ? '' : 'en'} zu ${target.name} stationiert.`);
@@ -502,12 +503,14 @@
     const hq = ensureHQ();
     const center = ensureSatelliteCenter();
     let changed = false;
+    let taskMilestoneChanged = false;
 
     if (!center.built && center.constructionCompletesAt > 0 && center.constructionCompletesAt <= now) {
       center.built = true;
       center.constructionStartedAt = 0;
       center.constructionCompletesAt = 0;
       changed = true;
+      taskMilestoneChanged = true;
       notify('Satellitenzentrum wurde fertiggestellt.');
     }
     if (center.productionCompletesAt > 0 && center.productionCompletesAt <= now) {
@@ -522,6 +525,7 @@
       center.explorationProductionStartedAt = 0;
       center.explorationProductionCompletesAt = 0;
       changed = true;
+      taskMilestoneChanged = true;
       notify('Entdeckungssatellit fertiggestellt und im Satellitenlager eingelagert.');
     }
     for (const { body } of satelliteBodies()) {
@@ -611,6 +615,7 @@
       saveGame(false);
       renderAll();
     }
+    if (taskMilestoneChanged && typeof taskProgressUpdate === 'function') taskProgressUpdate();
   }
 
   function renderUniqueBuildings() {

@@ -501,6 +501,17 @@ function renderEconomy() {
   const rows = resources.map(([key, icon, name]) => {
     const amount = key === 'liquidFuel' ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + liquidFuelAmount(id,'surface') + liquidFuelAmount(id,'orbit'), 0) : key === 'trees' ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(bodies[id].resources?.trees || 0), 0) : ['ice','co2','cocoaBeans','chocolate','wood','biomass','ionium','graphite','goldOre','gold'].includes(key) ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getPlanetStorage(id)[key] || 0) + Number(getOrbitStorage(id)[key] || 0), 0) : getPlayerResourceAmount(key, 'earth');
     let production = 0, consumption = 0;
+    if (key === 'coal') {
+      // Kohleproduktion der Kohleminen auf allen Planeten erfassen.
+      // Eine Mine fördert laut buildingTypes 0,5 t/s; bei erschöpftem Vorkommen stoppt die Förderung.
+      production = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => {
+        const mineCount = Math.max(0, Number(getOperationalBuildingsOnPlanet(id).coalMine || 0));
+        const coalDeposit = Math.max(0, Number(bodies[id]?.resources?.coal || 0));
+        return sum + (coalDeposit > 0 ? mineCount * 0.5 * newBuildingPowerFactor(id) : 0);
+      }, 0);
+      consumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) =>
+        sum + coalPowerUse(id), 0);
+    }
     if (key === 'ice') {
       production = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getOperationalBuildingsOnPlanet(id).iceMine || 0) * 0.2, 0);
       consumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getOperationalBuildingsOnPlanet(id).iceProcessingPlant || 0) * 0.1, 0);
@@ -600,7 +611,7 @@ function renderEconomy() {
     const balanceClass = Math.abs(balance) < 0.000001 ? 'balanced' : balance > 0 ? 'surplus' : 'shortage';
     const liquidResource = ['crudeOil','water','liquidFuel'].includes(key);
     const unit = liquidResource ? 'L/s' : 't/s';
-    return `<div class="stat economy-resource-row ${balanceClass}" data-economy-resource="${key}"><span class="economy-resource-name">${icon} ${name}</span><strong class="economy-stock">${liquidResource ? amount.toLocaleString('de-DE', {maximumFractionDigits:2}) + ' L' : key === 'co2' ? formatLargeTons(amount) : formatTons(amount)}</strong><span class="economy-flow-value"><small>Produktion</small><strong>${production.toFixed(liquidResource ? 2 : 4)} ${unit}</strong></span><span class="economy-flow-value"><small>Verbrauch</small><strong>${consumption.toFixed(liquidResource ? 2 : 4)} ${unit}</strong></span></div>`;
+    return `<div class="stat economy-resource-row ${balanceClass}" data-economy-resource="${key}"><span class="economy-resource-name">${icon} ${name}</span><strong class="economy-stock">${liquidResource ? amount.toLocaleString('de-DE', {maximumFractionDigits:2}) + ' L' : key === 'co2' ? formatLargeTons(amount) : formatTons(amount)}</strong><span class="economy-flow-value"><small>Produktion</small><strong>${production.toFixed(liquidResource ? 2 : 4)} ${unit}</strong></span><span class="economy-flow-value"><small>Verbrauch</small><strong>${consumption.toFixed(liquidResource ? 2 : 4)} ${unit}</strong></span><span class="economy-flow-value economy-balance-value"><small>Saldo</small><strong>${balance > 0 ? '+' : ''}${balance.toFixed(liquidResource ? 2 : 4)} ${unit}</strong></span></div>`;
   }).join('');
   const totalLithiumBatteryStock = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + Number(getPlanetStorage(id).lithiumBatteries || 0) + Number(getOrbitStorage(id).lithiumBatteries || 0), 0);
   const totalVehicleStock = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getPlanetStorage(id).vehicles || 0) + Number(getOrbitStorage(id).vehicles || 0), 0);
@@ -720,8 +731,7 @@ function renderEconomy() {
         <div class="economy-quick-card"><span>Gebäude im Sonnensystem</span><strong>${total}</strong></div>
         <div class="economy-quick-card"><span>💵 GünniDollar</span><strong>${formatGunniDollar(gunniDollarBalance)}</strong><small>${gunniDollarIncome.toLocaleString('de-DE', { maximumFractionDigits: 2 })} GünniDollar/s Einnahmen</small></div>
       </div>
-      <details class="economy-section"><summary>📦 Rohstoffe & Lager <span>Bestände aller Rohstoffe</span></summary><div class="economy-section-content">${stockRows}</div></details>
-      <details class="economy-section"><summary>🏭 Produktion & Verbrauch <span>Förderung und Materialflüsse</span></summary><div class="economy-section-content">${productionRows}</div></details>
+      <details class="economy-section"><summary>📦 Rohstoffwirtschaft <span>Lager · Produktion · Verbrauch · Saldo</span></summary><div class="economy-section-content"><div class="economy-resource-legend"><span>Rohstoff</span><span>Lagerbestand</span><span>Produktion</span><span>Verbrauch</span><span>Saldo</span></div>${stockRows}</div></details>
       <details class="economy-section"><summary>💎 Luxusgüter <span>Fahrzeuge im Oberflächen- und Orbitlager</span></summary><div class="economy-section-content">${luxuryRows}</div></details>
       <details class="economy-section"><summary>🏢 Gebäude im Sonnensystem <span>${total} Gebäude</span></summary><div class="economy-section-content">${buildingRows}</div></details>
       <details class="economy-section"><summary>🚀 Raketen & Transport <span>Transportübersicht</span></summary><div class="economy-section-content"><p class="hint">Öffne die Raketen- und Orbitansicht für Flüge, Fracht und Raketenbestände.</p></div></details>

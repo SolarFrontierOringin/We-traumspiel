@@ -194,8 +194,30 @@ function updateAICompanies(now = gameNow()) {
 const AI_EXCHANGE_RESOURCES = ['iron','steel','stone','buildingMaterials','glass','electronics','silicon','chips','batteries','machines','copper'];
 const AI_EXCHANGE_TICK_MS = 5 * 60 * 1000;
 const AI_EXCHANGE_NAMES = {iron:'Eisen',steel:'Stahl',stone:'Stein',buildingMaterials:'Baustoffe',glass:'Glas',electronics:'Elektronik',silicon:'Silizium',chips:'Chips',batteries:'Batterien',machines:'Maschinen',copper:'Kupfer'};
-const FREE_EXCHANGE_PLANETS = [{id:'luna',name:'Freie Bevölkerung – Luna'},{id:'mars',name:'Freie Bevölkerung – Mars'},{id:'venus',name:'Freie Bevölkerung – Venus'}];
+const FREE_EXCHANGE_PLANETS = [...FREE_POPULATION_PLANETS]
+  .filter(id => id !== 'sun')
+  .map(id => ({ id, name: bodies[id]?.name || id }));
+function ensurePlanetPopulationCompanies() {
+  FREE_EXCHANGE_PLANETS.forEach(({ id, name }) => {
+    const body = ensureFreePopulationData(id);
+    if (!body || freePopulationOnPlanet(id) < 1) return;
+    if (body.freePopulationCompanyFounded !== true) {
+      body.freePopulationCompanyFounded = true;
+      body.freePopulationCompanyId = `planet-population-${id}`;
+      body.freePopulationCompanyName = `Bevölkerung auf ${name}`;
+      body.freePopulationCash = 50000;
+      body.freePopulationCompanyFoundedAt = gameNow();
+    } else {
+      if (!body.freePopulationCompanyId) body.freePopulationCompanyId = `planet-population-${id}`;
+      if (!String(body.freePopulationCompanyName || '').trim()) {
+        body.freePopulationCompanyName = `Bevölkerung auf ${name}`;
+      }
+      body.freePopulationCash = Math.max(0, Number(body.freePopulationCash) || 0);
+    }
+  });
+}
 function ensureAIExchange(){
+  ensurePlanetPopulationCompanies();
   state.aiExchange = state.aiExchange && typeof state.aiExchange==='object' ? state.aiExchange : {};
   const ex=state.aiExchange;
   if(!Array.isArray(ex.orders))ex.orders=[];
@@ -214,7 +236,7 @@ function exchangeParticipant(id){
   if(cfg){const c=ensureAICompanies()[id];return {id,name:cfg.name,cash:c.cash,inventory:c.inventory,virtual:false,company:c};}
   const planet=FREE_EXCHANGE_PLANETS.find(x=>x.id===id); if(!planet)return null;
   const body=ensureFreePopulationData(id); const stocks=ensureAIExchange().virtualStocks[id];
-  return {id,name:planet.name,cash:Number(body?.freePopulationCash)||0,inventory:stocks,virtual:true,body};
+  return {id,name:String(body?.freePopulationCompanyName || `Bevölkerung auf ${planet.name}`),cash:Number(body?.freePopulationCash)||0,inventory:stocks,virtual:true,body};
 }
 function exchangeSetCash(participant,value){if(participant.virtual)participant.body.freePopulationCash=Math.max(0,value);else participant.company.cash=Math.max(0,value);}
 function exchangeAddOrder(owner,side,key,amount,price){
@@ -245,6 +267,62 @@ function exchangeExecute(buyOrder,sellOrder,amount){
   if(!seller.virtual)seller.company.totalTrades=(Number(seller.company.totalTrades)||0)+1;
   return true;
 }
+
+function planetCompanyMarket1Trade(participant) {
+  if (!participant?.virtual || !participant.body || freePopulationOnPlanet(participant.id) < 1) return;
+  if (typeof market === 'undefined' || !market?.resources) return;
+  AI_EXCHANGE_RESOURCES.forEach((key, index) => {
+    const config = MARKET_RESOURCES[key], marketItem = market.resources[key];
+    if (!config || !marketItem) return;
+    const stock = Math.max(0, Number(participant.inventory[key]) || 0);
+    const base = Number(config.base) || 1;
+    const buyPrice = marketPrice(key, 'buy');
+    const sellPrice = marketPrice(key, 'sell');
+
+    // Markt 1: niedrige Bestände werden aufgefüllt, hohe Bestände verkauft.
+    if (stock < 90 && participant.cash >= buyPrice * 25 && Number(marketItem.stock) > 0) {
+      const quantity = Math.min(60, 180 - stock, Number(marketItem.stock), participant.cash / buyPrice);
+      if (quantity > 0) {
+        const total = quantity * buyPrice;
+        participant.inventory[key] = stock + quantity;
+        participant.body.freePopulationCash = Math.max(0, participant.cash - total);
+        marketItem.stock = Math.max(0, Number(marketItem.stock) - quantity);
+        marketItem.demand = Number(marketItem.demand || 0) + quantity / Math.max(1, config.capacity * .01);
+        market.budget = Number(market.budget || 0) + total;
+        recordMarketTrade('buy', key, quantity, buyPrice, total);
+      }
+    } else if (stock > 900 && Number(market.budget) > sellPrice) {
+      const quantity = Math.min(100, stock - 700, Number(market.budget) / sellPrice);
+      if (quantity > 0) {
+        const total = quantity * sellPrice;
+        participant.inventory[key] = stock - quantity;
+        participant.body.freePopulationCash = participant.cash + total;
+        marketItem.soldStock = Number(marketItem.soldStock || 0) + quantity;
+        marketItem.supply = Number(marketItem.supply || 0) + quantity / Math.max(1, config.capacity * .01);
+        market.budget = Math.max(0, Number(market.budget) - total);
+        recordMarketTrade('sell', key, quantity, sellPrice, total);
+      }
+    }
+  });
+}
+window.renamePlanetAICompany = function(id) {
+  const participant = exchangeParticipant(String(id));
+  if (!participant?.virtual || !participant.body) return;
+  const planet = FREE_EXCHANGE_PLANETS.find(item => item.id === String(id));
+  const suggested = `Bevölkerung auf ${planet?.name || id}`;
+  const entered = window.prompt(`Name des KI-Unternehmens auf ${planet?.name || id}:`, participant.name || suggested);
+  if (entered === null) return;
+  const name = entered.trim().slice(0, 48);
+  if (!name) {
+    showMarketToast('Der Unternehmensname darf nicht leer sein.');
+    return;
+  }
+  participant.body.freePopulationCompanyName = name;
+  saveGame(false);
+  renderAIExchange();
+  showMarketToast(`KI-Unternehmen heißt jetzt „${name}“.`);
+};
+
 function runAIExchange(now=gameNow()){
   const ex=ensureAIExchange();
   if(now-ex.lastTick<AI_EXCHANGE_TICK_MS)return;
@@ -258,11 +336,14 @@ function runAIExchange(now=gameNow()){
     else if(stock>900) exchangeAddOrder(cfg.id,'sell',key,Math.min(300,stock-650),base*(.96+(i%4)*.01));
   });});
   // Freie Bevölkerung handelt mit rein virtuellen Waren und dem jeweiligen Planetenkonto.
-  FREE_EXCHANGE_PLANETS.forEach(({id})=>{const p=exchangeParticipant(id);if(!p||freePopulationOnPlanet(id)<=0)return;AI_EXCHANGE_RESOURCES.forEach((key,i)=>{
-    const stock=Number(p.inventory[key])||0,base=Number(MARKET_RESOURCES[key]?.base)||100;
-    if(stock<120 && p.cash>base*30)exchangeAddOrder(id,'buy',key,Math.min(120,180-stock),base*(1.04+(i%2)*.01));
-    else if(stock>900)exchangeAddOrder(id,'sell',key,Math.min(150,stock-700),base*(.94+(i%3)*.01));
-  });});
+  FREE_EXCHANGE_PLANETS.forEach(({id})=>{const p=exchangeParticipant(id);if(!p||freePopulationOnPlanet(id)<1)return;
+    planetCompanyMarket1Trade(p);
+    AI_EXCHANGE_RESOURCES.forEach((key,i)=>{
+      const stock=Number(p.inventory[key])||0,base=Number(MARKET_RESOURCES[key]?.base)||100;
+      if(stock<120 && p.cash>base*30)exchangeAddOrder(id,'buy',key,Math.min(120,180-stock),base*(1.04+(i%2)*.01));
+      else if(stock>900)exchangeAddOrder(id,'sell',key,Math.min(150,stock-700),base*(.94+(i%3)*.01));
+    });
+  });
   // Gegenseitige Annahme: kompatible Kauf- und Verkaufsanträge werden automatisch ausgeführt.
   const buys=ex.orders.filter(o=>o.status==='offen'&&o.side==='buy'&&o.expires>now).sort((a,b)=>b.price-a.price);
   const sells=ex.orders.filter(o=>o.status==='offen'&&o.side==='sell'&&o.expires>now).sort((a,b)=>a.price-b.price);
@@ -298,9 +379,19 @@ function renderAIExchange(){
   const open=ex.orders.filter(o=>o.status==='offen');
   const rows=open.map(o=>`<div class="ai-exchange-order"><span><b>${o.side==='buy'?'🟢 Kaufgesuch':'🔴 Verkaufsangebot'}</b><br>${o.ownerName}<br><small>${o.playerDecision==='angenommen'?'✓ Von dir angenommen':'Wartet auf deine Entscheidung'}</small></span><span>${AI_EXCHANGE_NAMES[o.key]||o.key}<br><b>${fmt(o.remaining)} t</b></span><span>${fmt(o.price)} GD/t<br><small>bis ${new Date(GAME_EPOCH_UTC+o.expires).toISOString().slice(0,16).replace('T',' ')}</small><br><button type="button" class="ai-exchange-accept" onclick="acceptAIExchangeOrder('${String(o.id).replace(/'/g, '')}')">Annehmen</button> <button type="button" class="ai-exchange-reject" onclick="rejectAIExchangeOrder('${String(o.id).replace(/'/g, '')}')">Ablehnen</button></span></div>`).join('')||'<p class="hint">Noch keine offenen Anträge. Die Teilnehmer stellen mit der Zeit eigene Angebote ein.</p>';
   const history=ex.history.slice(0,30).map(h=>`<div class="market-history-row"><span>${h.seller} → ${h.buyer} · ${AI_EXCHANGE_NAMES[h.key]||h.key}</span><strong>${fmt(h.amount)} t</strong><small>${fmt(h.price)} GD/t · Gesamt ${fmt(h.total)} GD</small></div>`).join('')||'<p class="hint">Noch keine abgeschlossenen Geschäfte.</p>';
-  const participantList=[...AI_COMPANY_CONFIG.map(c=>({id:c.id,name:c.name,kind:'KI-Unternehmen'})),...FREE_EXCHANGE_PLANETS.filter(p=>freePopulationOnPlanet(p.id)>0).map(p=>({id:p.id,name:p.name,kind:'Virtueller Handel'}))];
-  const participants=participantList.map(x=>{const p=exchangeParticipant(x.id);return `<div class="ai-exchange-participant"><b>${x.name}</b><span>${x.kind}</span><strong>${fmt(p?.cash)} GD</strong></div>`;}).join('');
-  panel.innerHTML=`<div class="market-summary"><div><span>📑 Offene Anträge</span><strong>${open.length}</strong></div><div><span>🤝 Abgeschlossene Geschäfte</span><strong>${ex.history.length}</strong></div><div><span>👥 Teilnehmer</span><strong>${participantList.length}</strong></div></div><p class="hint">Hier handeln alle sieben KI-Unternehmen und die freie Bevölkerung auf Luna, Mars und Venus. Kauf- und Verkaufsanträge werden automatisch geprüft und bei passenden Preisen angenommen. Die Waren der freien Bevölkerung sind rein virtuell und verändern keine echten Spielerlager.</p><h3>📋 Offene Kauf- und Verkaufsanträge</h3><div class="ai-exchange-orders">${rows}</div><h3>🏢 Teilnehmer und Kontostände</h3><div class="ai-exchange-participants">${participants}</div><h3>🧾 Handelschronik</h3><div class="market-history">${history}</div>`;
+  const participantList=[
+    ...AI_COMPANY_CONFIG.map(c=>({id:c.id,name:c.name,kind:'KI-Unternehmen'})),
+    ...FREE_EXCHANGE_PLANETS.filter(p=>freePopulationOnPlanet(p.id)>=1).map(p=>({id:p.id,kind:'Planetare KI'}))
+  ];
+  const participants=participantList.map(x=>{
+    const p=exchangeParticipant(x.id);
+    const name=escapeCompanyText(p?.name || x.name || x.id);
+    const rename=x.kind==='Planetare KI'
+      ? `<button type="button" class="small-button" onclick="renamePlanetAICompany('${String(x.id).replace(/[^a-zA-Z0-9_-]/g,'')}')">Name ändern</button>`
+      : '';
+    return `<div class="ai-exchange-participant"><b>${name}</b><span>${x.kind}</span><strong>${fmt(p?.cash)} GD</strong>${rename}</div>`;
+  }).join('');
+  panel.innerHTML=`<div class="market-summary"><div><span>📑 Offene Anträge</span><strong>${open.length}</strong></div><div><span>🤝 Abgeschlossene Geschäfte</span><strong>${ex.history.length}</strong></div><div><span>👥 Teilnehmer</span><strong>${participantList.length}</strong></div></div><p class="hint">Hier handeln die sieben bestehenden KI-Unternehmen und die planetaren KI-Unternehmen der freien Bevölkerung. Pro Planet entsteht höchstens ein Unternehmen, sobald mindestens ein freier Einwohner vorhanden ist. Die planetaren Unternehmen starten mit 50.000 GD, können auf Markt 1 direkt kaufen und verkaufen und zusätzlich auf Markt 2 handeln. Die Warenbestände bleiben vom Spielerlager getrennt.</p><h3>📋 Offene Kauf- und Verkaufsanträge</h3><div class="ai-exchange-orders">${rows}</div><h3>🏢 Teilnehmer und Kontostände</h3><div class="ai-exchange-participants">${participants}</div><h3>🧾 Handelschronik</h3><div class="market-history">${history}</div>`;
 }
 
 const STOCK_COMPANY_CONFIG = {
@@ -1268,8 +1359,17 @@ function setupTopPanels() {
     }
   });
   if (researchClose && researchPanel) researchClose.addEventListener('click', () => { researchPanel.hidden = true; });
+  // Aufgabenfenster als eigenständiges Overlay: Die Spielwelt wird visuell pausiert,
+  // die zentrale Spielzeit läuft weiter (wichtig für Aufgaben-Timer).
+  const syncTasksWindowMode = () => {
+    document.body.classList.toggle('tasks-window-open', !!(tasksPanel && !tasksPanel.hidden));
+  };
+  if (tasksPanel && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncTasksWindowMode).observe(tasksPanel, { attributes: true, attributeFilter: ['hidden'] });
+  }
   if (tasksButton && tasksPanel) tasksButton.addEventListener('click', () => {
     tasksPanel.hidden = !tasksPanel.hidden;
+    syncTasksWindowMode();
     if (!tasksPanel.hidden) {
       if (newsPanel) newsPanel.hidden = true;
       if (economyPanel) economyPanel.hidden = true;
@@ -1281,7 +1381,17 @@ function setupTopPanels() {
       applyLanguage(tasksPanel);
     }
   });
-  if (tasksClose && tasksPanel) tasksClose.addEventListener('click', () => { tasksPanel.hidden = true; });
+  if (tasksClose && tasksPanel) tasksClose.addEventListener('click', () => {
+    tasksPanel.hidden = true;
+    syncTasksWindowMode();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && tasksPanel && !tasksPanel.hidden) {
+      tasksPanel.hidden = true;
+      syncTasksWindowMode();
+    }
+  });
+  syncTasksWindowMode();
 }
 
 function co2ProcessingProduction(id='earth', output='carbon') {

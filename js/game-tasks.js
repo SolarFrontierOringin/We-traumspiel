@@ -12,6 +12,43 @@ const taskTypes = {
     getProgress: () => state.tasks?.completed?.luna_introduction ? 1 : 0,
     isComplete: () => !!state.tasks?.completed?.luna_introduction
   },
+  exploration_unknown_terrain: {
+    group: 'newHome',
+    name: 'Erforschung unbekannten Terrains',
+    description: 'Meister, wir sollten anfangen, unser Sonnensystem zu erforschen.<br>Als Start fangen wir mit unserem Mond Luna an.<br>Mit den erhaltenen Details und Informationen sollten wir bald mit der Luna-Mission starten.',
+    target: 3,
+    unit: 'Aufgaben',
+    getProgress: () => {
+      const centerBuilt = Boolean(state.uniqueBuildings?.satelliteCenter?.built);
+      const center = state.uniqueBuildings?.satelliteCenter || {};
+      const hasBuiltExplorationSatellite = Number(center.storedExploration || 0) > 0 ||
+        Object.values(bodies).some(body => Array.isArray(body?.orbitSatellites) &&
+          body.orbitSatellites.some(satellite => satellite?.type === 'explorationSatellite'));
+      const lunaHasExplorationSatellite = Array.isArray(bodies.luna?.orbitSatellites) &&
+        bodies.luna.orbitSatellites.some(satellite => satellite?.type === 'explorationSatellite');
+      return Number(centerBuilt) + Number(hasBuiltExplorationSatellite) + Number(lunaHasExplorationSatellite);
+    },
+    getDetails: () => {
+      const centerBuilt = Boolean(state.uniqueBuildings?.satelliteCenter?.built);
+      const center = state.uniqueBuildings?.satelliteCenter || {};
+      const hasBuiltExplorationSatellite = Number(center.storedExploration || 0) > 0 ||
+        Object.values(bodies).some(body => Array.isArray(body?.orbitSatellites) &&
+          body.orbitSatellites.some(satellite => satellite?.type === 'explorationSatellite'));
+      const lunaHasExplorationSatellite = Array.isArray(bodies.luna?.orbitSatellites) &&
+        bodies.luna.orbitSatellites.some(satellite => satellite?.type === 'explorationSatellite');
+      return `${centerBuilt ? '✓' : '○'} Satellitenzentrum bauen<br>${hasBuiltExplorationSatellite ? '✓' : '○'} Erkundungssatellit bauen<br>${lunaHasExplorationSatellite ? '✓' : '○'} Mindestens 1 Erkundungssatellit zu Luna schicken`;
+    },
+    isComplete: () => {
+      const centerBuilt = Boolean(state.uniqueBuildings?.satelliteCenter?.built);
+      const center = state.uniqueBuildings?.satelliteCenter || {};
+      const hasBuiltExplorationSatellite = Number(center.storedExploration || 0) > 0 ||
+        Object.values(bodies).some(body => Array.isArray(body?.orbitSatellites) &&
+          body.orbitSatellites.some(satellite => satellite?.type === 'explorationSatellite'));
+      const lunaHasExplorationSatellite = Array.isArray(bodies.luna?.orbitSatellites) &&
+        bodies.luna.orbitSatellites.some(satellite => satellite?.type === 'explorationSatellite');
+      return centerBuilt && hasBuiltExplorationSatellite && lunaHasExplorationSatellite;
+    }
+  },
   luna_start: {
     group: 'newHome',
     name: 'Der Start',
@@ -31,6 +68,45 @@ const taskTypes = {
     getProgress: () => Math.min(15, Number(getBuildingsOnPlanet('earth').steelworks || 0)) + Math.min(15, Number(getBuildingsOnPlanet('earth').buildingMaterialsFactory || 0)),
     getDetails: () => `Stahlwerke: ${Math.min(15, Number(getBuildingsOnPlanet('earth').steelworks || 0))} / 15 · Baustoffwerke: ${Math.min(15, Number(getBuildingsOnPlanet('earth').buildingMaterialsFactory || 0))} / 15`,
     isComplete: () => Number(getBuildingsOnPlanet('earth').steelworks || 0) >= 15 && Number(getBuildingsOnPlanet('earth').buildingMaterialsFactory || 0) >= 15
+  },
+  moon_spaceport: {
+    group: 'moon',
+    name: 'Weltraumhafen',
+    description: 'Wir sollten jetzt anfangen, eine Raketenfabrik zu bauen, damit wir beginnen können, die Raumfahrt zu organisieren. Über die Raketenfabrik schaffen wir es dann, neue Meilensteine zu erreichen.<br><br><strong>Aufgabe:</strong> Baue eine Raketenfabrik auf der Erde.',
+    target: 1,
+    unit: 'Bedingung erfüllt',
+    reward: 10000,
+    getProgress: () => Number(getBuildingsOnPlanet('earth').rocketFactory || 0) >= 1 ? 1 : 0,
+    getDetails: () => Number(getBuildingsOnPlanet('earth').rocketFactory || 0) >= 1
+      ? '✓ Raketenfabrik auf der Erde vollständig gebaut'
+      : '○ Raketenfabrik auf der Erde noch nicht fertiggestellt',
+    isComplete: () => Number(getBuildingsOnPlanet('earth').rocketFactory || 0) >= 1
+  },
+  moon_power: {
+    group: 'moon',
+    name: 'Strom',
+    description: 'Es wird Zeit, dass unser Unternehmen anfängt, Strom zu produzieren. Mit diesem Strom ist es möglich, unsere Projekte voranzutreiben.<br><br><strong>AUFGABE:</strong><br>Baue eine Kohlemine auf der Erde und ein Kohlekraftwerk auf der Erde.',
+    target: 2,
+    unit: 'Gebäude',
+    reward: 5000,
+    getProgress: () => Math.min(1, Number(getBuildingsOnPlanet('earth').coalMine || 0)) +
+      Math.min(1, Number(getBuildingsOnPlanet('earth').coalPowerPlant || 0)),
+    getDetails: () => `Kohlemine: ${Math.min(1, Number(getBuildingsOnPlanet('earth').coalMine || 0))} / 1 · Kohlekraftwerk: ${Math.min(1, Number(getBuildingsOnPlanet('earth').coalPowerPlant || 0))} / 1`,
+    isComplete: () => Number(getBuildingsOnPlanet('earth').coalMine || 0) >= 1 &&
+      Number(getBuildingsOnPlanet('earth').coalPowerPlant || 0) >= 1
+  },
+  moon_power: {
+    group: 'moon',
+    name: 'Strom',
+    description: 'Es wird Zeit, dass unser Unternehmen anfängt, Strom zu produzieren. Mit diesem Strom ist es möglich, unsere Projekte voranzutreiben.<br><br><strong>AUFGABE:</strong><br>Baue eine Kohlemine auf der Erde und ein Kohlekraftwerk auf der Erde.',
+    target: 2,
+    unit: 'Gebäude',
+    reward: 5000,
+    getProgress: () => Math.min(1, Number(getBuildingsOnPlanet('earth').coalMine || 0)) +
+      Math.min(1, Number(getBuildingsOnPlanet('earth').coalPowerPlant || 0)),
+    getDetails: () => `Kohlemine: ${Math.min(1, Number(getBuildingsOnPlanet('earth').coalMine || 0))} / 1 · Kohlekraftwerk: ${Math.min(1, Number(getBuildingsOnPlanet('earth').coalPowerPlant || 0))} / 1`,
+    isComplete: () => Number(getBuildingsOnPlanet('earth').coalMine || 0) >= 1 &&
+      Number(getBuildingsOnPlanet('earth').coalPowerPlant || 0) >= 1
   },
   atom_decision: {
     group: 'atom',
@@ -100,6 +176,22 @@ const taskTypes = {
     requiresSearchTeam: true,
     getProgress: () => state.tasks?.completed?.crazy_researcher_search ? 1 : 0,
     isComplete: () => !!state.tasks?.completed?.crazy_researcher_search
+  },
+  crazy_researcher_first_findings: {
+    group: 'crazyResearch',
+    name: 'Erste Erkenntnisse',
+    description: 'Meister! Unser Suchtrupp ist angekommen – an dem letzten bekannten Aufenthaltsort von Dr. Humpels. Leider konnte er ihn dort nicht antreffen. Das Büro war stark verwüstet. Auf dem Tisch konnten wir einige Dokumente finden.<br><br>Wir werden jetzt erst mal die Spuren sichern und uns gleich melden.',
+    target: 86400000,
+    unit: 'Ingame-Zeit',
+    manualAccept: true,
+    timedAcceptDurationMs: 86400000,
+    getProgress: () => {
+      if (state.tasks?.crazyResearcherFirstFindingsStarted !== true) return 0;
+      const startedAt = Number(state.tasks?.crazyResearcherFirstFindingsStartedAt);
+      if (!Number.isFinite(startedAt) || startedAt < 0) return 0;
+      return Math.min(86400000, Math.max(0, gameNow() - startedAt));
+    },
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_first_findings
   }
 };
 
@@ -162,6 +254,14 @@ function updateTasks() {
   state.tasks.atomReactorRunSeconds = Number(state.tasks.atomReactorRunSeconds || 0);
   state.tasks.researchPointsPaidForHumpels = Number(state.tasks.researchPointsPaidForHumpels || 0);
   let changed = false;
+  const findingsStartedAt = Number(state.tasks.crazyResearcherFirstFindingsStartedAt);
+  if (!state.tasks.completed.crazy_researcher_first_findings &&
+      state.tasks.crazyResearcherFirstFindingsStarted === true &&
+      Number.isFinite(findingsStartedAt) && findingsStartedAt >= 0 &&
+      gameNow() - findingsStartedAt >= 86400000) {
+    state.tasks.completed.crazy_researcher_first_findings = true;
+    changed = true;
+  }
   Object.keys(taskTypes).forEach(key => {
     if (!state.tasks.completed[key] && taskIsComplete(key)) {
       state.tasks.completed[key] = true;
@@ -174,6 +274,10 @@ function updateTasks() {
       if (key === 'atom_ready' && !state.tasks.atomReadyRewarded) {
         state.gunniDollar = Number(state.gunniDollar || 0) + 30000;
         state.tasks.atomReadyRewarded = true;
+      }
+      if (key === 'moon_spaceport' && !state.tasks.moonSpaceportRewarded) {
+        state.gunniDollar = Number(state.gunniDollar || 0) + 10000;
+        state.tasks.moonSpaceportRewarded = true;
       }
       changed = true;
     }
@@ -228,9 +332,15 @@ function renderTasks() {
       ? formatGameDuration(progress)
       : (t.unit === 't' ? progress.toFixed(2) : progress.toLocaleString('de-DE', { maximumFractionDigits: 0 }));
     const target = t.unit === 'Ingame-Sekunden' ? '2 Tage' : Number(t.target).toLocaleString('de-DE');
-    const progressLabel = t.unit === 'Bedingung erfüllt'
-      ? (done ? 'Bedingung erfüllt' : 'Noch nicht erfüllt')
-      : `${displayProgress} / ${target} ${t.unit}`;
+    const timedStarted = t.timedAcceptDurationMs
+      ? state.tasks?.crazyResearcherFirstFindingsStarted === true
+      : false;
+    const remaining = t.timedAcceptDurationMs ? Math.max(0, t.timedAcceptDurationMs - progress) : 0;
+    const progressLabel = t.timedAcceptDurationMs
+      ? (done ? 'Untersuchung abgeschlossen' : timedStarted ? `Verbleibend: ${formatGameDuration(remaining / 1000)}` : 'Warte auf Annahme')
+      : (t.unit === 'Bedingung erfüllt'
+        ? (done ? 'Bedingung erfüllt' : 'Noch nicht erfüllt')
+        : `${displayProgress} / ${target} ${t.unit}`);
     return `<div class="task-card ${done ? 'task-done' : 'task-pending'}">
       <div class="task-title"><strong>${done ? '✅' : '⬜'} ${t.name}</strong>${t.reward ? `<span class="task-reward">+${t.reward.toLocaleString('de-DE')} GD</span>` : ''}</div>
       <div class="hint">${t.description}</div>
@@ -238,7 +348,7 @@ function renderTasks() {
       <div class="task-progress"><i style="width:${percent}%"></i></div>
       <div class="task-progress-text"><span>${progressLabel}</span></div>
       ${t.getDetails ? `<div class="task-progress-text"><span>${t.getDetails()}</span></div>` : ''}
-      ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${done ? 'disabled' : ''}>${done ? 'Akzeptiert ✓' : 'Akzeptiert'}</button>` : ''}
+      ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${(done || (t.timedAcceptDurationMs && timedStarted)) ? 'disabled' : ''}>${done ? 'Abgeschlossen ✓' : (t.timedAcceptDurationMs && timedStarted ? 'In Bearbeitung' : 'Akzeptiert')}</button>` : ''}
       ${t.action === 'payResearch' ? `<button type="button" class="small-button" data-pay-humpels ${done ? 'disabled' : ''}>${done ? 'Forschungspunkte bezahlt' : '4.000 Forschungspunkte einzahlen'}</button>` : ''}
       ${key === 'atom_new_way' && done ? `<div class="hint">Belohnung: 50.000 GD · Kolonisten auf der Erde: ${Number(state.tasks.atomNewWayColonistsAdded || 0)} / 20${Number(state.tasks.atomNewWayColonistsPending || 0) > 0 ? ` · ${Number(state.tasks.atomNewWayColonistsPending)} warten auf freien Wohnraum` : ''}</div>` : ''}
     </div>`;
@@ -284,6 +394,18 @@ function renderTasks() {
     const key = button.dataset.acceptTask;
     const task = taskTypes[key];
     if (!task || !task.manualAccept || taskIsComplete(key)) return;
+    if (task.timedAcceptDurationMs) {
+      if (!state.tasks) state.tasks = {};
+      if (state.tasks.crazyResearcherFirstFindingsStarted === true) return;
+      state.tasks.crazyResearcherFirstFindingsStartedAt = gameNow();
+      state.tasks.crazyResearcherFirstFindingsStarted = true;
+      saveGame(false);
+      renderTasks();
+      if (typeof showMarketToast === 'function') {
+        showMarketToast('Die Spuren werden gesichert. Die Untersuchung dauert einen Ingame-Tag.', true);
+      }
+      return;
+    }
     if (task.requiresSearchTeam) {
       const hq = state.uniqueBuildings?.researchHQ;
       const researcherCount = Math.max(0, Math.floor(Number(hq?.researchers) || 0));
