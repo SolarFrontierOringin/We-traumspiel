@@ -1124,7 +1124,7 @@ body > .planet-build-menu {
 /* Wirtschafts-Dashboard: Produktions-/Verbrauchsbilanz je Ressource */
 .economy-resource-row{
   display:grid;
-  grid-template-columns:minmax(0,1.2fr) minmax(65px,.65fr) minmax(82px,1fr) minmax(82px,1fr);
+  grid-template-columns:minmax(0,1.15fr) minmax(65px,.7fr) repeat(3,minmax(78px,1fr));
   gap:8px;
   align-items:center;
   padding:10px;
@@ -1134,6 +1134,10 @@ body > .planet-build-menu {
   border-bottom:1px solid #263754;
   background:#102033;
 }
+.economy-resource-legend{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(65px,.7fr) repeat(3,minmax(78px,1fr));gap:8px;padding:4px 10px;color:#aebfd5;font-size:11px;font-weight:700}
+.economy-balance-value strong{color:#d5e5f8}
+.economy-resource-row.surplus .economy-balance-value strong{color:#75e09b}
+.economy-resource-row.shortage .economy-balance-value strong{color:#ff8585}
 .economy-resource-row.surplus{background:linear-gradient(110deg,rgba(20,105,65,.35),rgba(9,17,31,.96));border-color:#27875a}
 .economy-resource-row.shortage{background:linear-gradient(110deg,rgba(135,38,48,.38),rgba(9,17,31,.96));border-color:#a84450}
 .economy-resource-row.balanced{background:linear-gradient(110deg,rgba(30,91,150,.35),rgba(9,17,31,.96));border-color:#347fc0}
@@ -1146,7 +1150,8 @@ body > .planet-build-menu {
 .economy-resource-row.shortage .economy-flow-value:nth-child(3) strong{color:#ff8585}
 .economy-resource-row.balanced .economy-flow-value strong{color:#80c8ff}
 @media(max-width:430px){
-  .economy-resource-row{grid-template-columns:minmax(0,1fr) minmax(55px,.7fr);gap:6px;padding:8px}
+   .economy-resource-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}
+  .economy-resource-legend{display:none}
   .economy-resource-name{font-size:13px}
   .economy-stock,.economy-flow-value strong{font-size:11px}
   .economy-flow-value{padding-top:4px;border-top:1px solid rgba(150,180,220,.18)}
@@ -5278,7 +5283,57 @@ body > .planet-build-menu:not([hidden]) .planet-build-header {
 }
 
 
-/* Version 1.1.10: unentdeckte Planeten bleiben auf der Karte sichtbar, sind aber klar gesperrt. */
+/* Version 1.2.1: unentdeckte Planeten bleiben auf der Karte sichtbar, sind aber klar gesperrt. */
 .body.planet-undiscovered { filter: grayscale(.82) brightness(.72); opacity: .78; }
 .body.planet-undiscovered::after { content: '🔒'; position: absolute; right: -7px; top: -9px; font-size: 11px; line-height: 1; filter: none; }
 .planet-locked-message { padding: 10px 12px; border: 1px solid rgba(255,190,90,.35); border-radius: 10px; background: rgba(130,85,25,.13); color: #ffd58a; }
+
+
+/* Aufgabenfenster: eigenständiges, festes Overlay wie das separate Baumenü.
+   Die Spielsimulation bleibt aktiv; nur die aufwendige Spielwelt-Darstellung pausiert. */
+body.tasks-window-open .game-layout,
+body.tasks-window-open #construction-queue-panel,
+body.tasks-window-open #open-build-menu-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.tasks-window-open .solar-system,
+body.tasks-window-open .solar-system *,
+body.tasks-window-open .solar-system-viewport,
+body.tasks-window-open .planet,
+body.tasks-window-open .orbit {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+.tasks-panel:not([hidden]) {
+  position: fixed !important;
+  inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+         max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+  z-index: 2147483000 !important;
+  width: auto !important;
+  max-width: 980px;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: auto !important;
+  border: 1px solid #385071 !important;
+  border-radius: 16px !important;
+  background: #09111f !important;
+  box-shadow: 0 0 0 100vmax rgba(2, 6, 14, .88), 0 18px 60px rgba(0,0,0,.65) !important;
+}
+.tasks-panel:not([hidden]) .tasks-head {
+  position: sticky;
+  top: -14px;
+  z-index: 5;
+  padding: 4px 0 10px;
+  background: #09111f;
+}
+@media (max-width: 600px) {
+  .tasks-panel:not([hidden]) {
+    inset: max(7px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-right))
+           max(7px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left)) !important;
+    padding: 12px !important;
+    border-radius: 13px !important;
+  }
+}
