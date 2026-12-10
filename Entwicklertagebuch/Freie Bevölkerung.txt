@@ -1,1 +1,9 @@
+Freie Bevölkerung 
+
+Freie Bevölkerung benötigt 2 L wasser und 0,001 Nahrung pro Tag.
+
+
+die Freie Bevölkerung benötigt wasser Und Nahrung. Die Freie Bevölkerung kann durch den spieler versorgt werden. Oder stellt Anträge.
+wenn die Nahrung für 2 Ingae nicht reicht stellen sie einen Antrag.
+Ist die Essen Wasserversorgung bei 0 sterben die Bevölkerung nicht. 
 
