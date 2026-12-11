@@ -171,10 +171,10 @@ function sfoMigrateSaveData(data) {
     delete data.bodies.venus.resources.co2;
   }
   if (data.state && typeof data.state === 'object') {
-    for (const key of ['gas','helium','argon','methane','carbonMonoxide','sulfurDioxide','sodium','potassium']) delete data.state[key];
+    for (const key of ['helium','argon','methane','carbonMonoxide','sulfurDioxide','sodium','potassium']) delete data.state[key];
   }
   if (data.market && typeof data.market === 'object') {
-    for (const key of ['gas','helium','argon','methane','carbonMonoxide','sulfurDioxide','sodium','potassium']) delete data.market[key];
+    for (const key of ['helium','argon','methane','carbonMonoxide','sulfurDioxide','sodium','potassium']) delete data.market[key];
   }
   if (!data.market || typeof data.market !== 'object') data.market = {};
   if (!data.rockets || !Array.isArray(data.rockets)) data.rockets = [];

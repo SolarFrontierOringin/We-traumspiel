@@ -1028,11 +1028,11 @@ function getPlanetStorage(id) {
   // zum Absturz bringen. Ein fehlender Planet besitzt kein Spielerlager.
   if (!id || !bodies[id] || typeof bodies[id] !== 'object') return {};
   if (id === 'earth') {
-    delete state.potassium; delete state.sodium; delete state.sulfurDioxide; delete state.helium; delete state.argon; delete state.methane; delete state.carbonMonoxide; delete state.gas;
+    delete state.potassium; delete state.sodium; delete state.sulfurDioxide; delete state.helium; delete state.argon; delete state.methane; delete state.carbonMonoxide;
     return state;
   }
   if (!bodies[id].storage) bodies[id].storage = {};
-  delete bodies[id].storage.potassium; delete bodies[id].storage.sodium; delete bodies[id].storage.sulfurDioxide; delete bodies[id].storage.helium; delete bodies[id].storage.argon; delete bodies[id].storage.methane; delete bodies[id].storage.carbonMonoxide; delete bodies[id].storage.gas;
+  delete bodies[id].storage.potassium; delete bodies[id].storage.sodium; delete bodies[id].storage.sulfurDioxide; delete bodies[id].storage.helium; delete bodies[id].storage.argon; delete bodies[id].storage.methane; delete bodies[id].storage.carbonMonoxide;
   if (bodies[id].storage.glass === undefined) bodies[id].storage.glass = 0;
   if (bodies[id].storage.wood === undefined) bodies[id].storage.wood = 0;
   if (bodies[id].storage.biomass === undefined) bodies[id].storage.biomass = 0;
@@ -1042,7 +1042,7 @@ function getPlanetStorage(id) {
 function getOrbitStorage(id) {
   if (!bodies[id]) return {};
   if (!bodies[id].orbitStorage) bodies[id].orbitStorage = {};
-  delete bodies[id].orbitStorage.potassium; delete bodies[id].orbitStorage.sodium; delete bodies[id].orbitStorage.sulfurDioxide; delete bodies[id].orbitStorage.helium; delete bodies[id].orbitStorage.argon; delete bodies[id].orbitStorage.methane; delete bodies[id].orbitStorage.carbonMonoxide; delete bodies[id].orbitStorage.gas;
+  delete bodies[id].orbitStorage.potassium; delete bodies[id].orbitStorage.sodium; delete bodies[id].orbitStorage.sulfurDioxide; delete bodies[id].orbitStorage.helium; delete bodies[id].orbitStorage.argon; delete bodies[id].orbitStorage.methane; delete bodies[id].orbitStorage.carbonMonoxide;
   if (bodies[id].orbitStorage.glass === undefined) bodies[id].orbitStorage.glass = 0;
   if (bodies[id].orbitStorage.wood === undefined) bodies[id].orbitStorage.wood = 0;
   if (bodies[id].orbitStorage.biomass === undefined) bodies[id].orbitStorage.biomass = 0;
@@ -2958,16 +2958,13 @@ function renderSystem() {
       event.preventDefault();
       event.stopPropagation();
       if (state.selected === 'sun') return;
-      // Vorgerendertes separates Fenster öffnen. Das Sonnensystem wird dabei
-      // ausdrücklich nicht neu aufgebaut.
+      // Vor dem Öffnen das Baumenü mit dem aktuellen Lagerbestand neu aufbauen.
+      // Das zuvor gespeicherte Menü kann veraltete disabled-Zustände enthalten,
+      // weil es beim bloßen Ein-/Ausblenden nicht erneut berechnet wird.
+      // renderSystem erhält den gespeicherten Menü-/Scrollzustand und erstellt
+      // die Gebäudekarten mit den aktuellen Lagerwerten neu.
       state.buildMenuOpen = true;
-      const openedMenu = document.querySelector('body > .planet-build-menu');
-      if (openedMenu) {
-        openedMenu.hidden = false;
-        openedMenu.style.display = 'block';
-        openedMenu.style.visibility = 'visible';
-        openedMenu.style.opacity = '1';
-      }
+      renderSystem();
     };
   }
   applyLanguage();
