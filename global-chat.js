@@ -1,0 +1,202 @@
+/* Solar Frontier: Origins – globaler Chat mit 24-Stunden-Speicherung über Supabase.
+ * Nachrichten werden in public.global_chat_messages gespeichert und nach 24 Stunden gelöscht.
+ */
+(function (global) {
+  'use strict';
+  const CHANNEL_NAME = 'sfo-global-player-chat-v1';
+  const TABLE = 'global_chat_messages';
+  const MAX_MESSAGES = 80;
+  const MAX_LENGTH = 280;
+  const SEND_COOLDOWN_MS = 2000;
+  const RETENTION_MS = 24 * 60 * 60 * 1000;
+  const REFRESH_MS = 15000;
+  let client = null;
+  let channel = null;
+  let connected = false;
+  let lastSentAt = 0;
+  let unread = 0;
+  let chatOpen = false;
+  let reconnecting = false;
+  let refreshTimer = null;
+  const seenIds = new Set();
+  const $ = id => document.getElementById(id);
+
+  function companyLabel() {
+    try {
+      if (typeof state !== 'undefined' && state && state.companyName) return String(state.companyName).trim().slice(0, 48);
+    } catch (_) {}
+    return 'Unbekanntes Unternehmen';
+  }
+  function setStatus(message, isError) {
+    const el = $('global-chat-status');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.toggle('is-error', !!isError);
+  }
+  function updateUnread() {
+    const badge = $('global-chat-unread');
+    if (!badge) return;
+    badge.hidden = unread < 1 || chatOpen;
+    badge.textContent = unread > 99 ? '99+' : String(unread);
+  }
+  function appendMessage(payload, own, id) {
+    const list = $('global-chat-messages');
+    if (!list || !payload || typeof payload.text !== 'string') return;
+    if (id && seenIds.has(id)) return;
+    if (id) {
+      seenIds.add(id);
+      if (seenIds.size > 500) seenIds.delete(seenIds.values().next().value);
+    }
+    const text = payload.text.trim().slice(0, MAX_LENGTH);
+    const sender = String(payload.company || 'Unbekanntes Unternehmen').slice(0, 48);
+    if (!text) return;
+    const empty = list.querySelector('.global-chat-empty');
+    if (empty) empty.remove();
+    const item = document.createElement('article');
+    item.className = 'global-chat-message' + (own ? ' is-own' : '');
+    const meta = document.createElement('div');
+    meta.className = 'global-chat-message-meta';
+    const name = document.createElement('strong');
+    name.textContent = sender;
+    const time = document.createElement('time');
+    const date = payload.sentAt ? new Date(payload.sentAt) : new Date();
+    time.dateTime = Number.isNaN(date.getTime()) ? '' : date.toISOString();
+    time.textContent = Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    meta.append(name, time);
+    const body = document.createElement('p');
+    body.textContent = text;
+    item.append(meta, body);
+    list.append(item);
+    while (list.children.length > MAX_MESSAGES) list.firstElementChild.remove();
+    list.scrollTop = list.scrollHeight;
+    if (!own && !chatOpen) { unread++; updateUnread(); }
+  }
+  function setOpen(open) {
+    chatOpen = !!open;
+    const panel = $('global-chat-panel');
+    const toggle = $('global-chat-toggle');
+    if (panel) panel.hidden = !chatOpen;
+    if (toggle) toggle.setAttribute('aria-expanded', String(chatOpen));
+    if (chatOpen) {
+      unread = 0;
+      updateUnread();
+      const input = $('global-chat-input');
+      if (input) input.focus();
+      const list = $('global-chat-messages');
+      if (list) list.scrollTop = list.scrollHeight;
+    }
+  }
+  async function deleteExpired() {
+    const cutoff = new Date(Date.now() - RETENTION_MS).toISOString();
+    const { error } = await client.from(TABLE).delete().lt('sent_at', cutoff);
+    if (error) console.warn('SFO Chat: Abgelaufene Nachrichten konnten nicht gelöscht werden.', error);
+  }
+  async function loadRecentMessages() {
+    const cutoff = new Date(Date.now() - RETENTION_MS).toISOString();
+    const { data, error } = await client.from(TABLE)
+      .select('id, company, message, sent_at')
+      .gte('sent_at', cutoff)
+      .order('sent_at', { ascending: true })
+      .limit(MAX_MESSAGES);
+    if (error) throw error;
+    const list = $('global-chat-messages');
+    if (list) list.innerHTML = '';
+    seenIds.clear();
+    (data || []).forEach(row => appendMessage({
+      company: row.company, text: row.message, sentAt: row.sent_at
+    }, false, String(row.id)));
+    if (!data || !data.length) {
+      if (list) {
+        const empty = document.createElement('p');
+        empty.className = 'global-chat-empty';
+        empty.textContent = 'Noch keine Nachrichten. Starte die Unterhaltung!';
+        list.append(empty);
+      }
+    }
+  }
+  async function refreshMessages() {
+    if (!client || !connected) return;
+    try { await loadRecentMessages(); }
+    catch (error) { console.warn('SFO Chat: Nachrichten konnten nicht aktualisiert werden.', error); }
+  }
+  async function connect() {
+    if (reconnecting || channel) return;
+    reconnecting = true;
+    try {
+      if (!global.SFOCloud || typeof global.SFOCloud.getRealtimeClient !== 'function') throw new Error('Supabase-Client nicht verfügbar');
+      client = global.SFOCloud.getRealtimeClient();
+      await deleteExpired();
+      await loadRecentMessages();
+      connected = true;
+      setStatus('Verbunden · Nachrichten bleiben 24 Stunden gespeichert', false);
+      if (refreshTimer) global.clearInterval(refreshTimer);
+      refreshTimer = global.setInterval(refreshMessages, REFRESH_MS);
+      // Broadcast informiert verbundene Spieler sofort; Datenbank bleibt die dauerhafte Quelle.
+      const next = client.channel(CHANNEL_NAME, { config: { broadcast: { self: false } } });
+      next.on('broadcast', { event: 'chat-message' }, ({ payload }) => {
+        if (payload && payload.id) appendMessage({
+          company: payload.company, text: payload.text, sentAt: payload.sentAt
+        }, false, String(payload.id));
+      });
+      channel = next;
+      next.subscribe(status => {
+        if (status === 'SUBSCRIBED') {
+          connected = true;
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          connected = false;
+          channel = null;
+          setStatus('Verbindung unterbrochen – erneuter Verbindungsversuch …', true);
+          if (status !== 'CLOSED') global.setTimeout(connect, 4000);
+        }
+      });
+    } catch (error) {
+      connected = false;
+      channel = null;
+      setStatus('Chat nicht erreichbar. Bitte Datenbankeinrichtung prüfen.', true);
+      console.warn('SFO Global-Chat:', error);
+      global.setTimeout(connect, 5000);
+    } finally { reconnecting = false; }
+  }
+  async function sendMessage(event) {
+    event.preventDefault();
+    const input = $('global-chat-input');
+    if (!input) return;
+    const text = input.value.trim().slice(0, MAX_LENGTH);
+    if (!text) return;
+    if (!connected || !client) { setStatus('Noch nicht verbunden. Bitte kurz warten.', true); return; }
+    const now = Date.now();
+    if (now - lastSentAt < SEND_COOLDOWN_MS) { setStatus('Bitte kurz warten, bevor du erneut schreibst.', true); return; }
+    lastSentAt = now;
+    const sentAt = new Date().toISOString();
+    try {
+      const { data, error } = await client.from(TABLE).insert({
+        company: companyLabel(), message: text, sent_at: sentAt
+      }).select('id, company, message, sent_at').single();
+      if (error) throw error;
+      const payload = { id: String(data.id), company: data.company, text: data.message, sentAt: data.sent_at };
+      appendMessage(payload, true, payload.id);
+      if (channel) {
+        channel.send({ type: 'broadcast', event: 'chat-message', payload }).catch(() => {});
+      }
+      input.value = '';
+      setStatus('Verbunden · Nachrichten bleiben 24 Stunden gespeichert', false);
+    } catch (error) {
+      setStatus('Nachricht konnte nicht gespeichert werden.', true);
+      console.warn('SFO Chat-Nachricht fehlgeschlagen:', error);
+    }
+  }
+  function boot() {
+    $('global-chat-toggle')?.addEventListener('click', () => setOpen(!chatOpen));
+    $('global-chat-close')?.addEventListener('click', () => setOpen(false));
+    $('global-chat-form')?.addEventListener('submit', sendMessage);
+    global.addEventListener('online', connect);
+    global.addEventListener('offline', () => { connected = false; setStatus('Keine Internetverbindung.', true); });
+    global.addEventListener('pagehide', () => {
+      if (refreshTimer) global.clearInterval(refreshTimer);
+      if (channel && client) { try { client.removeChannel(channel); } catch (_) {} channel = null; }
+    });
+    connect();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+})(window);
