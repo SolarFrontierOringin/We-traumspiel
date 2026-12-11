@@ -5283,7 +5283,7 @@ body > .planet-build-menu:not([hidden]) .planet-build-header {
 }
 
 
-/* Version 1.2.1: unentdeckte Planeten bleiben auf der Karte sichtbar, sind aber klar gesperrt. */
+/* Version 1.2.2: unentdeckte Planeten bleiben auf der Karte sichtbar, sind aber klar gesperrt. */
 .body.planet-undiscovered { filter: grayscale(.82) brightness(.72); opacity: .78; }
 .body.planet-undiscovered::after { content: '🔒'; position: absolute; right: -7px; top: -9px; font-size: 11px; line-height: 1; filter: none; }
 .planet-locked-message { padding: 10px 12px; border: 1px solid rgba(255,190,90,.35); border-radius: 10px; background: rgba(130,85,25,.13); color: #ffd58a; }
@@ -5386,4 +5386,49 @@ body.research-window-open .orbit {
     padding: 12px !important;
     border-radius: 13px !important;
   }
+}
+
+
+/* Kompakte Anzeige der aktuell verbundenen Spieler */
+.online-player-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 54px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #285b45;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #10271f, #0b1c18);
+  color: #e6fff1;
+  font: inherit;
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, .08);
+  cursor: default;
+  opacity: 1;
+}
+.online-player-indicator:disabled { opacity: .8; }
+.online-player-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: #8b929b;
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, .12);
+}
+.online-player-indicator.is-online .online-player-dot {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, .16), 0 0 9px rgba(34, 197, 94, .55);
+}
+.online-player-indicator.is-offline .online-player-dot { background: #8b929b; }
+.online-player-indicator.is-connecting .online-player-dot {
+  background: #eab308;
+  box-shadow: 0 0 0 3px rgba(234, 179, 8, .14);
+}
+@media(max-width:520px) {
+  .online-player-indicator { min-width: 46px; min-height: 40px; padding: 7px 9px; }
 }
