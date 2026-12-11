@@ -5337,3 +5337,53 @@ body.tasks-window-open .orbit {
     border-radius: 13px !important;
   }
 }
+
+
+/* Forschungsfenster: eigenständiges Overlay wie das Aufgabenfenster.
+   Aufgaben- und Baumenü-Regeln bleiben davon unberührt. */
+body.research-window-open .game-layout,
+body.research-window-open #construction-queue-panel,
+body.research-window-open #open-build-menu-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.research-window-open .solar-system,
+body.research-window-open .solar-system *,
+body.research-window-open .solar-system-viewport,
+body.research-window-open .planet,
+body.research-window-open .orbit {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+#research-panel.research-panel:not([hidden]) {
+  position: fixed !important;
+  inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+         max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+  z-index: 2147483000 !important;
+  width: auto !important;
+  max-width: 980px;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: auto !important;
+  border: 1px solid #385071 !important;
+  border-radius: 16px !important;
+  background: #09111f !important;
+  box-shadow: 0 0 0 100vmax rgba(2, 6, 14, .88), 0 18px 60px rgba(0,0,0,.65) !important;
+}
+#research-panel.research-panel:not([hidden]) .research-head {
+  position: sticky;
+  top: -26px;
+  z-index: 5;
+  padding: 4px 0 10px;
+  background: #09111f;
+}
+@media (max-width: 600px) {
+  #research-panel.research-panel:not([hidden]) {
+    inset: max(7px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-right))
+           max(7px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left)) !important;
+    padding: 12px !important;
+    border-radius: 13px !important;
+  }
+}
