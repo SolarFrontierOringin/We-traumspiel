@@ -94,7 +94,7 @@
   async function loadRecentMessages() {
     const cutoff = new Date(Date.now() - RETENTION_MS).toISOString();
     const { data, error } = await client.from(TABLE)
-      .select('id, company, message, sent_at')
+      .select('id, username, message, sent_at')
       .gte('sent_at', cutoff)
       .order('sent_at', { ascending: true })
       .limit(MAX_MESSAGES);
@@ -103,7 +103,7 @@
     if (list) list.innerHTML = '';
     seenIds.clear();
     (data || []).forEach(row => appendMessage({
-      company: row.company, text: row.message, sentAt: row.sent_at
+      company: row.username, text: row.message, sentAt: row.sent_at
     }, false, String(row.id)));
     if (!data || !data.length) {
       if (list) {
@@ -170,10 +170,10 @@
     const sentAt = new Date().toISOString();
     try {
       const { data, error } = await client.from(TABLE).insert({
-        company: companyLabel(), message: text, sent_at: sentAt
-      }).select('id, company, message, sent_at').single();
+        username: companyLabel(), message: text, sent_at: sentAt
+      }).select('id, username, message, sent_at').single();
       if (error) throw error;
-      const payload = { id: String(data.id), company: data.company, text: data.message, sentAt: data.sent_at };
+      const payload = { id: String(data.id), company: data.username, text: data.message, sentAt: data.sent_at };
       appendMessage(payload, true, payload.id);
       if (channel) {
         channel.send({ type: 'broadcast', event: 'chat-message', payload }).catch(() => {});
