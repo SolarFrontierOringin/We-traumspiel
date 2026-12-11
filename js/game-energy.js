@@ -64,7 +64,7 @@
 
   // Lokale Stromerzeugung je Planet.
   window.SF_ENERGY_GENERATORS = Object.freeze([
-    { key: 'gasPowerPlant', name: 'Gaskraftwerk', icon: '🔥', perBuilding: 200 },
+    { key: 'gasPowerPlant', name: 'Gaskraftwerk', icon: '🔥', perBuilding: 200, fuel: 'gas', fuelPerGameSecond: 0.05 },
     { key: 'coalPowerPlant', name: 'Kohlekraftwerk', icon: '🏭', perBuilding: 20 },
     { key: 'solarPlant', name: 'Solaranlage', icon: '☀️', perBuilding: 20 },
     { key: 'fusionReactor', name: 'Fusionsreaktor', icon: '☢️', perBuilding: 50 },

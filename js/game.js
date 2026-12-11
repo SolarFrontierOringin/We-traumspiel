@@ -221,7 +221,7 @@ function gameNow() {
   // Mobile-Browser pausieren die Spielwelt im Hintergrund, statt beim Zurückkehren
   // einen großen Zeitsprung und einen unkontrollierten Verbrauchsschub auszulösen.
   if (typeof document !== 'undefined' && !document.hidden) {
-    gameClockElapsedMs += realDelta * gameSpeed;
+    gameClockElapsedMs += realDelta * 2 * gameSpeed;
   }
   gameClockLastReal = realNow;
   return gameClockElapsedMs;
@@ -243,7 +243,7 @@ function updateGameClockDisplay(now = gameNow()) {
     const pad = n => String(n).padStart(2, '0');
     clock.textContent = `${pad(date.getUTCDate())}.${pad(date.getUTCMonth()+1)}.${date.getUTCFullYear()} · ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
   }
-  if (speedLabel) speedLabel.textContent = `x${gameSpeed}`;
+  if (speedLabel) speedLabel.textContent = `x${gameSpeed} · ${2 * gameSpeed} Spielsek./Sek.`;
   document.querySelectorAll('[data-game-speed]').forEach(button => {
     const active = Number(button.dataset.gameSpeed) === gameSpeed;
     button.classList.toggle('active', active);
@@ -1461,6 +1461,30 @@ function newBuildingPowerFactor(id = state.selected) {
   if (demand <= 0) return 1;
   return Math.max(0, Math.min(1, electricityProduction(id) / demand));
 }
+function updateGeneratorFuelConsumption(id, buildings, storage, deltaGameSeconds) {
+  const planet = bodies[id];
+  if (!planet) return;
+  if (!planet.generatorFuelFactors || typeof planet.generatorFuelFactors !== 'object') planet.generatorFuelFactors = {};
+  const generators = window.SF_ENERGY_GENERATORS || [];
+  generators.forEach(source => {
+    if (!source.fuel || !(Number(source.fuelPerGameSecond) > 0)) return;
+    const count = Math.max(0, Number(buildings[source.key]) || 0);
+    if (!count) {
+      planet.generatorFuelFactors[source.key] = 1;
+      return;
+    }
+    const requested = count * Number(source.fuelPerGameSecond) * Math.max(0, Number(deltaGameSeconds) || 0);
+    const available = Math.max(0, Number(storage[source.fuel]) || 0);
+    if (requested <= 0) {
+      planet.generatorFuelFactors[source.key] = available > 0 ? 1 : 0;
+      return;
+    }
+    const consumed = Math.min(available, requested);
+    storage[source.fuel] = Math.max(0, available - consumed);
+    // Bei einem fast leeren Lager wird die Leistung für diesen Tick anteilig reduziert.
+    planet.generatorFuelFactors[source.key] = Math.max(0, Math.min(1, consumed / requested));
+  });
+}
 function baseElectricityProduction(id = state.selected) {
   // Lokales Stromnetz: Kraftwerke dieses Planeten versorgen nur diesen Planeten.
   const b = getOperationalBuildingsOnPlanet(id);
@@ -1471,7 +1495,13 @@ function baseElectricityProduction(id = state.selected) {
     { key:'nuclearReactor', perBuilding:1000 },
     { key:'nuclearReactorII', perBuilding:900 }
   ];
-  return generators.reduce((sum, source) => sum + Number(b[source.key] || 0) * source.perBuilding, 0);
+  return generators.reduce((sum, source) => {
+    const count = Math.max(0, Number(b[source.key]) || 0);
+    const fuelFactor = source.fuel
+      ? Math.max(0, Math.min(1, Number(bodies[id]?.generatorFuelFactors?.[source.key] ?? (Number(getPlanetStorage(id)[source.fuel] || 0) > 0 ? 1 : 0))))
+      : 1;
+    return sum + count * source.perBuilding * fuelFactor;
+  }, 0);
 }
 function batteryDischargePower(id = state.selected) {
   const count = Math.max(0, Number(getBuildingsOnPlanet(id).batteryStorage) || 0);
@@ -1495,7 +1525,9 @@ function electricityProductionBreakdown(id = state.selected) {
     key: source.key,
     name: source.name,
     icon: source.icon || '⚡',
-    mw: Number(b[source.key] || 0) * source.perBuilding
+    mw: Number(b[source.key] || 0) * source.perBuilding * (source.fuel
+      ? Math.max(0, Math.min(1, Number(bodies[id]?.generatorFuelFactors?.[source.key] ?? (Number(getPlanetStorage(id)[source.fuel] || 0) > 0 ? 1 : 0))))
+      : 1)
   })).concat([
     { key: 'batteryStorage', name: 'Batteriespeicher (Entladung)', icon: '🔋', mw: batteryDischargePower(id) }
   ]).filter(source => source.mw > 0);
@@ -4168,13 +4200,15 @@ function isPlanetDiscovered(planetId) {
 
 function renderPlanetExplorationPanel(planetId, body) {
   if (!body || planetId === 'earth' || planetId === 'sun') return '';
-  const satellites = Array.isArray(body.orbitSatellites) ? body.orbitSatellites.filter(s => s?.type === 'explorationSatellite').length : 0;
+  const orbitSatellites = Array.isArray(body.orbitSatellites) ? body.orbitSatellites : [];
+  const totalSatellites = orbitSatellites.length;
+  const satellites = orbitSatellites.filter(s => s?.type === 'explorationSatellite').length;
   const progress = Math.max(0, Math.min(100, Number(body.explorationProgress) || 0));
   const unlocked = Boolean(body.explorationUnlocked || progress >= 100);
   return `<section class="planet-exploration-panel">
     <div class="planet-exploration-heading"><strong>🛰️ Planetenentdeckung</strong><span data-exploration-value>${progress.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %</span></div>
     <div class="planet-exploration-track"><span data-exploration-bar style="width:${progress}%"></span></div>
-    <p class="hint">${satellites} Erkundungssatellit${satellites === 1 ? '' : 'en'} im Orbit · 1 % je Satellit / 30 Ingame-Minuten</p>
+    <p class="hint">🛰️ ${totalSatellites} Satellit${totalSatellites === 1 ? '' : 'en'} insgesamt im Orbit · davon ${satellites} Erkundungssatellit${satellites === 1 ? '' : 'en'} · 1 % je Erkundungssatellit / 30 Ingame-Minuten</p>
     <strong class="planet-exploration-status" data-exploration-status>${unlocked ? 'Planet vollständig erforscht · freigeschaltet' : 'Planet noch nicht freigeschaltet'}</strong>
     ${satellites ? `<button type="button" class="secondary-button" data-destroy-exploration-satellite="${planetId}">Erkundungssatellit zerstören</button>` : ''}
   </section>`;
@@ -6046,6 +6080,8 @@ function updateResources() {
     // CO₂-Verwaltung bleibt als leeres Fenster erhalten; Gebäudeemissionen sind deaktiviert.
     enforceCO2StorageCapacity(id);
     const storage = getPlanetStorage(id);
+    // Kraftwerksbrennstoff wird pro Ingame-Sekunde aus dem lokalen Lager entnommen.
+    updateGeneratorFuelConsumption(id, bld, storage, delta);
     updateBatteryStorage(id, delta);
     updateAtmosphereRegulators(id, storage, bld, delta);
     // Gasentfernungsanlage: entzieht bis zu 0,7 t/s aus der Atmosphäre,

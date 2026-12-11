@@ -95,6 +95,19 @@ const taskTypes = {
     }, 0) >= 2 && Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) =>
       sum + Number(getBuildingsOnPlanet(id).lithiumRefinery || 0), 0) >= 1
   },
+  research_concept_intro: {
+    group: 'researchConcept',
+    name: 'Forschung und Forschungsaufträge',
+    description: 'Meister!!! Wir haben <strong>einen Wissenschaftsbereich</strong>. Dort haben wir die <strong>Chance</strong>, neue Forschungen und <strong>neue</strong> Wege <strong>freizuschalten</strong>.<br><br>Wir sollten es jetzt gleich <strong>ausprobieren</strong>.',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    getProgress: () => state.tasks?.completed?.research_concept_intro ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.research_concept_intro
+      ? '✓ Forschungsbereich und Forschungsaufträge kennengelernt'
+      : '○ Aufgabe noch nicht akzeptiert',
+    isComplete: () => !!state.tasks?.completed?.research_concept_intro
+  },
   research_concept_first_research: {
     group: 'researchConcept',
     name: 'Beginn der Forschung',

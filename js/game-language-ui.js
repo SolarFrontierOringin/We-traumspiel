@@ -160,7 +160,7 @@ const updatePopup = document.querySelector('#update-popup');
 
 // Jede veröffentlichte Update-Ausgabe wird beim ersten Öffnen einmal automatisch gezeigt.
 // Für eine neue Ausgabe muss nur diese Versionskennung geändert werden.
-const STARTUP_UPDATE_VERSION = '2026-12-10-v1.2.1';
+const STARTUP_UPDATE_VERSION = '2026-12-11-v1.2.2';
 const STARTUP_UPDATE_SEEN_KEY = `solarFrontierStartupUpdateSeen_${STARTUP_UPDATE_VERSION}`;
 function openStartupUpdate() {
   if (!updatePopup) return;
