@@ -69,6 +69,44 @@ const taskTypes = {
     getDetails: () => `Stahlwerke: ${Math.min(15, Number(getBuildingsOnPlanet('earth').steelworks || 0))} / 15 · Baustoffwerke: ${Math.min(15, Number(getBuildingsOnPlanet('earth').buildingMaterialsFactory || 0))} / 15`,
     isComplete: () => Number(getBuildingsOnPlanet('earth').steelworks || 0) >= 15 && Number(getBuildingsOnPlanet('earth').buildingMaterialsFactory || 0) >= 15
   },
+  moon_battery_technology: {
+    group: 'moon',
+    name: 'Batterien Technik',
+    description: 'Es ist an der Zeit, neue Rohstoffe abzubauen. Sie werden uns helfen, die Schwerindustrie in Gang zu bekommen.<br><br><strong>AUFGABE:</strong><br>Baue 2 Lithiummminen und 1 Lithiumraffinerie.',
+    target: 3,
+    unit: 'Gebäude',
+    getProgress: () => Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => {
+      const buildings = getBuildingsOnPlanet(id);
+      return sum + Math.min(2, Number(buildings.lithiumMine || 0)) +
+        Math.min(1, Number(buildings.lithiumRefinery || 0));
+    }, 0),
+    getDetails: () => {
+      const totals = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => {
+        const buildings = getBuildingsOnPlanet(id);
+        sum.lithiumMine += Number(buildings.lithiumMine || 0);
+        sum.lithiumRefinery += Number(buildings.lithiumRefinery || 0);
+        return sum;
+      }, { lithiumMine: 0, lithiumRefinery: 0 });
+      return `Lithiummminen: ${Math.min(2, totals.lithiumMine)} / 2 · Lithiumraffinerie: ${Math.min(1, totals.lithiumRefinery)} / 1`;
+    },
+    isComplete: () => Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => {
+      const buildings = getBuildingsOnPlanet(id);
+      return sum + Number(buildings.lithiumMine || 0);
+    }, 0) >= 2 && Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) =>
+      sum + Number(getBuildingsOnPlanet(id).lithiumRefinery || 0), 0) >= 1
+  },
+  research_concept_first_research: {
+    group: 'researchConcept',
+    name: 'Beginn der Forschung',
+    description: 'Wir sollten anfangen, die erste Forschung zu absolvieren.',
+    target: 1,
+    unit: 'Forschungen',
+    getProgress: () => Object.values(state.research?.completed || {}).some(Boolean) ? 1 : 0,
+    getDetails: () => Object.values(state.research?.completed || {}).some(Boolean)
+      ? '✓ Erste Forschung erfolgreich abgeschlossen'
+      : '○ Noch keine Forschung abgeschlossen',
+    isComplete: () => Object.values(state.research?.completed || {}).some(Boolean)
+  },
   moon_spaceport: {
     group: 'moon',
     name: 'Weltraumhafen',
@@ -350,6 +388,7 @@ function renderTasks() {
       ${t.getDetails ? `<div class="task-progress-text"><span>${t.getDetails()}</span></div>` : ''}
       ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${(done || (t.timedAcceptDurationMs && timedStarted)) ? 'disabled' : ''}>${done ? 'Abgeschlossen ✓' : (t.timedAcceptDurationMs && timedStarted ? 'In Bearbeitung' : 'Akzeptiert')}</button>` : ''}
       ${t.action === 'payResearch' ? `<button type="button" class="small-button" data-pay-humpels ${done ? 'disabled' : ''}>${done ? 'Forschungspunkte bezahlt' : '4.000 Forschungspunkte einzahlen'}</button>` : ''}
+      ${key === 'research_concept_first_research' ? `<button type="button" class="small-button" data-open-research>🔬 Forschung</button>` : ''}
       ${key === 'atom_new_way' && done ? `<div class="hint">Belohnung: 50.000 GD · Kolonisten auf der Erde: ${Number(state.tasks.atomNewWayColonistsAdded || 0)} / 20${Number(state.tasks.atomNewWayColonistsPending || 0) > 0 ? ` · ${Number(state.tasks.atomNewWayColonistsPending)} warten auf freien Wohnraum` : ''}</div>` : ''}
     </div>`;
   };
@@ -390,6 +429,21 @@ function renderTasks() {
     renderTasks();
   }));
   panel.querySelector('[data-pay-humpels]')?.addEventListener('click', payHumpelsResearchPoints);
+  panel.querySelector('[data-open-research]')?.addEventListener('click', () => {
+    const tasksPanel = document.querySelector('#tasks-panel');
+    if (tasksPanel) tasksPanel.hidden = true;
+    document.body.classList.remove('tasks-window-open');
+    const researchButton = document.querySelector('#research-button');
+    if (researchButton) {
+      researchButton.click();
+    } else {
+      const researchPanel = document.querySelector('#research-panel');
+      if (researchPanel) {
+        researchPanel.hidden = false;
+        renderResearch();
+      }
+    }
+  });
   panel.querySelectorAll('[data-accept-task]').forEach(button => button.addEventListener('click', () => {
     const key = button.dataset.acceptTask;
     const task = taskTypes[key];

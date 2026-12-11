@@ -87,7 +87,7 @@ function sfoMigrateSaveData(data) {
     if (sfoDiameters[planetId]) body.diameterKm = sfoDiameters[planetId];
     for (const storage of [body.storage, body.orbitStorage]) {
       if (!storage || typeof storage !== 'object') continue;
-      for (const key of ['gas','helium','argon','methane','carbonMonoxide','sulfurDioxide','sodium','potassium']) delete storage[key];
+      for (const key of ['helium','argon','methane','carbonMonoxide','sulfurDioxide','sodium','potassium']) delete storage[key];
     }
     if (body.atmosphere && typeof body.atmosphere === 'object') {
       const old = body.atmosphere.gases && typeof body.atmosphere.gases === 'object' ? body.atmosphere.gases : {};

@@ -1346,19 +1346,33 @@ function setupTopPanels() {
     }
   });
   if (economyClose && economyPanel) economyClose.addEventListener('click', () => { economyPanel.hidden = true; });
+  // Forschungsfenster wie Aufgaben als eigenständiges Overlay anzeigen.
+  // Die Spielsimulation läuft weiter; nur die aufwendige Spielwelt-Darstellung wird ausgeblendet.
+  const syncResearchWindowMode = () => {
+    document.body.classList.toggle('research-window-open', !!(researchPanel && !researchPanel.hidden));
+  };
+  if (researchPanel && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncResearchWindowMode).observe(researchPanel, { attributes: true, attributeFilter: ['hidden'] });
+  }
   if (researchButton && researchPanel) researchButton.addEventListener('click', () => {
     researchPanel.hidden = !researchPanel.hidden;
+    syncResearchWindowMode();
     if (!researchPanel.hidden) {
       if (newsPanel) newsPanel.hidden = true;
       if (economyPanel) economyPanel.hidden = true;
       const asteroidPanel = document.querySelector('#asteroids-panel'); if (asteroidPanel) asteroidPanel.hidden = true;
+      if (tasksPanel) tasksPanel.hidden = true;
+      document.body.classList.remove('tasks-window-open');
       const introPanel=document.querySelector('#introduction-panel'), mainMenu=document.querySelector('#main-menu');
       if (introPanel) introPanel.hidden=true; if(mainMenu) mainMenu.hidden=true;
       renderResearch();
       applyLanguage(researchPanel);
     }
   });
-  if (researchClose && researchPanel) researchClose.addEventListener('click', () => { researchPanel.hidden = true; });
+  if (researchClose && researchPanel) researchClose.addEventListener('click', () => {
+    researchPanel.hidden = true;
+    syncResearchWindowMode();
+  });
   // Aufgabenfenster als eigenständiges Overlay: Die Spielwelt wird visuell pausiert,
   // die zentrale Spielzeit läuft weiter (wichtig für Aufgaben-Timer).
   const syncTasksWindowMode = () => {
