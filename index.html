@@ -71,7 +71,7 @@
         </svg>
       </div>
       <section class="update-popup-page" data-update-page-content="1">
-        <div class="update-popup-kicker">VERSION 1.2.2 · 11. DEZEMBER 2026</div>
+        <div class="update-popup-kicker">VERSION 1.2.2.1 · 11. DEZEMBER 2026</div>
         <div class="update-popup-message">
           <h3>🛰️ Planetenerkundung erweitert</h3>
           <ul class="update-checklist">
@@ -90,8 +90,15 @@
         <div class="update-popup-message">
           <h3>🛠️ Versions- und Updateanzeige</h3>
           <ul class="update-checklist">
-            <li>☑ Versionsnummer auf 1.2.2 angehoben.</li>
-            <li>☑ Dieses Updatefenster zeigt die Änderungen von Version 1.2.2.</li>
+            <li>☑ Versionsnummer auf 1.2.2.1 angehoben.</li>
+            <li>☑ Dieses Updatefenster zeigt die Änderungen von Version 1.2.2.1.</li>
+          </ul>
+        </div>
+        <div class="update-popup-message">
+          <h3>💬 Globaler Spielerchat</h3>
+          <ul class="update-checklist">
+            <li>☑ Spieler können jetzt systemübergreifend live miteinander schreiben.</li>
+            <li>☑ Der Chat öffnet sich in einem eigenen Fenster und zeigt neue Nachrichten direkt an.</li>
           </ul>
         </div>
         <div class="news-footer">
@@ -283,10 +290,11 @@
       <div>
         <h1>🚀 Solar Frontier: Origins</h1>
         <div class="hint">Sonnensystem · Rohstoffe · Aufbau · Transport</div>
-        <div class="hint version-label">Version 1.2.2</div>
+        <div class="hint version-label">Version 1.2.2.1</div>
       </div>
       <div class="header-actions">
         <button id="online-player-indicator" class="online-player-indicator is-connecting" type="button" aria-label="Online-Spieler: Verbindung wird hergestellt" title="Aktuell online" disabled><span class="online-player-dot" aria-hidden="true"></span><span id="online-player-count">–</span></button>
+        <button id="global-chat-toggle" class="global-chat-toggle" type="button" aria-expanded="false" aria-controls="global-chat-panel">💬 Chat <span id="global-chat-unread" hidden>0</span></button>
         <button id="market-button" class="market-header-button" type="button">🛒 Markt</button>
         <button id="main-menu-button" class="small-button menu-button" type="button" onclick="const m=document.getElementById('main-menu'); if(m) m.hidden=!m.hidden;">☰ Menü</button>
       </div>
@@ -397,7 +405,7 @@
       </div>
 
       <div class="dev-status">
-        <div><span>📦 Aktuelle Version</span><strong>v1.2.2</strong></div>
+        <div><span>📦 Aktuelle Version</span><strong>v1.2.2.1</strong></div>
         <div><span>🚀 Nächstes Update</span><strong>v0.9</strong></div>
         <div><span>📅 Geplant</span><strong>Noch offen</strong></div>
       </div>
@@ -685,9 +693,23 @@
       <aside id="info-panel" class="panel"></aside>
     </section>
   </main>
+  <section id="global-chat-panel" class="global-chat-panel" role="dialog" aria-label="Globaler Spielerchat" hidden>
+    <div class="global-chat-head">
+      <div><strong>🌐 Globaler Chat</strong><small>Alle Spieler · Live</small></div>
+      <button id="global-chat-close" type="button" aria-label="Chat schließen">✕</button>
+    </div>
+    <div id="global-chat-status" class="global-chat-status" role="status">Verbindung wird hergestellt …</div>
+    <div id="global-chat-messages" class="global-chat-messages" aria-live="polite"><div class="global-chat-empty">Noch keine Nachrichten. Starte die Unterhaltung!</div></div>
+    <form id="global-chat-form" class="global-chat-form">
+      <input id="global-chat-input" type="text" maxlength="280" autocomplete="off" placeholder="Nachricht schreiben …" aria-label="Chatnachricht" required>
+      <button type="submit" aria-label="Nachricht senden">➤</button>
+    </form>
+    <div class="global-chat-foot">Max. 280 Zeichen · Bitte respektvoll bleiben</div>
+  </section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/cloud-sync.js?v=cloud-restore-pagehide-fix-20261116"></script>
    <script src="js/online-status.js?v=online-presence-20261211"></script>
+  <script src="js/global-chat.js?v=global-chat-20261211-1.2.2.1"></script>
   <script src="js/game-planets.js?v=system2-orbit-satellites-1.1.8"></script>
   <script src="js/game-asteroids.js?v=asteroids-split-20261116"></script>
   <script src="js/game-atmosphere.js?v=verdantia-70bar-20261130"></script>
@@ -695,8 +717,8 @@
   <script src="js/game-buildings.js?v=gaspowerplant-20261121-v9"></script>
   <script src="js/resource-registry.js?v=resource-registry-20261115-v2"></script>
   <script src="js/building-registry.js?v=building-registry-20261115-v2"></script>
-  <script src="js/game-save.js?v=save-schema17-1.2.2"></script>
-  <script src="js/game.js?v=system2-shared-animation-speeds-1.2.2"></script>
+  <script src="js/game-save.js?v=save-schema17-1.2.2.1"></script>
+  <script src="js/game.js?v=system2-shared-animation-speeds-1.2.2.1"></script>
   <script src="js/game-tasks.js?v=first-findings-timer-20261210"></script>
   <script src="js/game-research.js?v=research-orders-split-20261122"></script>
   <script src="js/game-workforce.js?v=workforce-powerlink-20261114"></script>
@@ -704,7 +726,7 @@
 <script src="js/game-ai.js?v=tasks-overlay-window-20261210"></script>
 <script src="js/game-company.js?v=split-20261105"></script>
 <script src="js/game-orders.js?v=finance-researchers-1.1.2"></script>
-  <script src="js/unique-buildings.js?v=discovery-satellite-1.2.2"></script>
+  <script src="js/unique-buildings.js?v=discovery-satellite-1.2.2.1"></script>
 <script src="js/game-recruitment.js?v=recruitment-20261114"></script>
 <script src="js/game-language-ui.js?v=20261128-audio-unlock-fix01"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});</script>
