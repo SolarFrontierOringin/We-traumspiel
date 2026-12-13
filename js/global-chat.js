@@ -23,9 +23,10 @@
 
   function companyLabel() {
     try {
-      if (typeof state !== 'undefined' && state && state.companyName) return String(state.companyName).trim().slice(0, 48);
+      const profile = global.SFOGuestProfile && global.SFOGuestProfile.getProfile();
+      if (profile && profile.companyName) return String(profile.companyName).trim().slice(0, 48);
     } catch (_) {}
-    return 'Unbekanntes Unternehmen';
+    return '';
   }
   function setStatus(message, isError) {
     const el = $('global-chat-status');
@@ -125,7 +126,6 @@
     try {
       if (!global.SFOCloud || typeof global.SFOCloud.getRealtimeClient !== 'function') throw new Error('Supabase-Client nicht verfügbar');
       client = global.SFOCloud.getRealtimeClient();
-      await deleteExpired();
       await loadRecentMessages();
       connected = true;
       setStatus('Verbunden · Nachrichten bleiben 24 Stunden gespeichert', false);
@@ -163,6 +163,8 @@
     if (!input) return;
     const text = input.value.trim().slice(0, MAX_LENGTH);
     if (!text) return;
+    const guest = global.SFOGuestProfile && global.SFOGuestProfile.getProfile();
+    if (!guest || !guest.companyName) { setStatus('Lege zuerst im Spielerprofil deinen Unternehmensnamen fest.', true); return; }
     if (!connected || !client) { setStatus('Noch nicht verbunden. Bitte kurz warten.', true); return; }
     const now = Date.now();
     if (now - lastSentAt < SEND_COOLDOWN_MS) { setStatus('Bitte kurz warten, bevor du erneut schreibst.', true); return; }
@@ -170,7 +172,7 @@
     const sentAt = new Date().toISOString();
     try {
       const { data, error } = await client.from(TABLE).insert({
-        company: companyLabel(), message: text, sent_at: sentAt
+        player_id: guest.playerId, company: companyLabel(), message: text, sent_at: sentAt
       }).select('id, company, message, sent_at').single();
       if (error) throw error;
       const payload = { id: String(data.id), company: data.company, text: data.message, sentAt: data.sent_at };
@@ -189,6 +191,11 @@
     $('global-chat-toggle')?.addEventListener('click', () => setOpen(!chatOpen));
     $('global-chat-close')?.addEventListener('click', () => setOpen(false));
     $('global-chat-form')?.addEventListener('submit', sendMessage);
+    global.addEventListener('sfo:guest-profile-updated', event => {
+      const profile = event.detail;
+      if (profile && profile.companyName) setStatus('Unternehmen: ' + profile.companyName + ' · Chat wird vorbereitet …', false);
+      else setStatus('Bitte lege zuerst im Spielerprofil deinen Unternehmensnamen fest.', true);
+    });
     global.addEventListener('online', connect);
     global.addEventListener('offline', () => { connected = false; setStatus('Keine Internetverbindung.', true); });
     global.addEventListener('pagehide', () => {

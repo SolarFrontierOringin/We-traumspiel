@@ -341,9 +341,19 @@ function renderCompanyPanel() {
     <details class="company-subsection"><summary>📦 Vorhandene Lagerbestände mit Bewertungswert</summary><div class="company-stock-list">${resourceRows || '<p class="hint">Noch keine bewerteten Lagerbestände vorhanden.</p>'}</div></details>
   </div>`;
   setupCompanyOrderActions();
-  document.querySelector('#company-rename')?.addEventListener('click', () => {
-    const name = prompt('Neuen Firmennamen eingeben:', state.companyName || '');
-    if (name !== null && name.trim()) { state.companyName = name.trim().slice(0,60); saveGame(false); if (!document.querySelector('#company-headquarters-panel')?.hidden) renderCompanyHeadquarters(); else renderCompanyPanel(); }
+  document.querySelector('#company-rename')?.addEventListener('click', async () => {
+    const name = prompt('Neuen Unternehmensnamen eingeben (3–32 Zeichen):', state.companyName || '');
+    if (name === null || !name.trim()) return;
+    try {
+      if (window.SFOGuestProfile && typeof window.SFOGuestProfile.setCompanyName === 'function') {
+        await window.SFOGuestProfile.setCompanyName(name);
+      } else {
+        throw new Error('Das Unternehmensprofil ist noch nicht bereit.');
+      }
+      if (!document.querySelector('#company-headquarters-panel')?.hidden) renderCompanyHeadquarters(); else renderCompanyPanel();
+    } catch (error) {
+      alert(error.message || 'Der Unternehmensname konnte nicht geändert werden.');
+    }
   });
 }
 function escapeCompanyText(value) {
@@ -492,6 +502,10 @@ function setupCompany() {
 function renderEconomy() {
   const panel = document.querySelector('#economy-content');
   if (!panel) return;
+  // Offene Dashboard-Bereiche bei einer Neuberechnung beibehalten.
+  // Das Dashboard wird bei Änderungen (z. B. Gebäudebau) neu gerendert;
+  // ohne diesen Snapshot würden alle <details>-Reiter wieder zuklappen.
+  const previousDetailsState = Array.from(panel.querySelectorAll('details'), details => details.open);
   // Ressourcenliste lokal aufbauen: renderEconomy darf nicht von einer
   // außerhalb der Funktion definierten (hier nicht vorhandenen) Variable abhängen.
   const resources = Object.keys(MARKET_RESOURCES || {})
@@ -749,6 +763,11 @@ function renderEconomy() {
       </div>
       <div class="energy-planet-list">${energyPlanetCards}</div>
     </section>`;
+  // Gleiche Reihenfolge der Bereiche wiederherstellen, bevor neue Interaktionen möglich sind.
+  const refreshedDetails = panel.querySelectorAll('details');
+  refreshedDetails.forEach((details, index) => {
+    if (index < previousDetailsState.length) details.open = previousDetailsState[index];
+  });
   panel.querySelectorAll('[data-economy-tab]').forEach(button => {
     button.addEventListener('click', () => {
       const selectedTab = button.dataset.economyTab;
