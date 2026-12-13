@@ -10,7 +10,6 @@ const researchTypes = {
   iceProcessingPlant: { name: 'Eisverarbeitungsanlage', icon: '🧊', category: 'Industrielle Grundlagen', cost: 500, time: 120, text: 'Schaltet die Eisverarbeitungsanlage auf allen Planeten außer der Sonne frei. Sie benötigt 0,1 t Eis/s im lokalen Lager und erzeugt 0,2 Liter Wasser/s ohne Stromverbrauch.' },
   algaeFarm: { name: 'Algenfarm', icon: '🪴', category: 'Industrielle Grundlagen', cost: 2000, time: 300, text: 'Schaltet die Algenfarm frei. Sie verbraucht 0,05 t Wasser/s (50 L/s) aus dem lokalen Lager und erzeugt 0,2 t Algenbiomasse/s.' },
   algaeFoodProcessor: { name: 'Algenverarbeitungsanlage', icon: '🥫', category: 'Industrielle Grundlagen', cost: 3500, time: 360, text: 'Schaltet die Algenverarbeitungsanlage frei. Sie verarbeitet 0,1 t Algenbiomasse/s zu 0,12 t Lebensmitteln/s.' },
-  cocoaPlantation: { name: 'Kakao-Plantage', icon: '🌱', category: 'Kolonistenversorgung', cost: 5000, time: 1200, text: 'Schaltet die Kakao-Plantage frei. Erzeugt 0,1 t Kakaobohnen/s, verbraucht 0,2 Liter Wasser/s und benötigt 5 MW Strom.' },
   chocolateFactory: { name: 'Schokoladenfabrik', icon: '🍫', category: 'Kolonistenversorgung', cost: 5000, time: 1200, text: 'Schaltet die Schokoladenfabrik frei. Verbraucht 0,02 t Kakaobohnen/s, produziert 0,05 t Schokolade/s, benötigt 5 MW Strom und kein Wasser.' },
   luxuryFurnitureFactory: { name: 'Luxusmöbelfabrik', icon: '🛋️', category: 'Kolonistenversorgung', cost: 6000, time: 12 * 60 * 60, text: 'Schaltet die Luxusmöbelfabrik frei. Verbraucht 0,03 t Kunststoff/s und 0,006 t Bretter/s, produziert 0,02 t Luxusmöbel/s und benötigt 5 MW Strom.' },
   solarPlant: {
@@ -185,10 +184,6 @@ function renderResearch() {
   <h3>👥 Kolonistenversorgung</h3>
   <p class="hint">${ensureResearchOrders().completed.kolonistenversorgung ? 'Forschungsauftrag abgeschlossen – die Projekte können erforscht werden.' : '🔒 Erst den Forschungsauftrag „Kolonistenversorgung“ unter Forschungsaufträge abschließen. Die Projekte bleiben bis dahin sichtbar, aber gesperrt.'}</p>
   <div class="research-tree">
-    <div class="research-card ${!!completed.cocoaPlantation ? 'research-done' : ''}">
-      <div><strong>🌱 Forschung: Kakao-Plantage</strong><small>Erzeugt 0,1 t Kakaobohnen/s, verbraucht 0,2 Liter Wasser/s und benötigt 5 MW Strom.</small><small>🧪 5.000 Forschungspunkte · ⏱️ 20:00 Minuten</small>${!ensureResearchOrders().completed.kolonistenversorgung ? '<small class="warn">🔒 Voraussetzung: Forschungsauftrag „Kolonistenversorgung“</small>' : ''}</div>
-      <button class="research-button" data-research="cocoaPlantation" ${ensureResearchOrders().completed.kolonistenversorgung && researchAvailable() && !running && !completed.cocoaPlantation && Number(state.research.points || 0) >= researchTypes.cocoaPlantation.cost ? '' : 'disabled'}>${completed.cocoaPlantation ? 'Abgeschlossen' : active?.key === 'cocoaPlantation' ? 'Läuft …' : 'Forschen'}</button>
-    </div>
     <div class="research-card ${!!completed.chocolateFactory ? 'research-done' : ''}">
       <div><strong>🍫 Forschung: Schokoladenfabrik</strong><small>Verbraucht 0,02 t Kakaobohnen/s, produziert 0,05 t Schokolade/s, benötigt 5 MW Strom und kein Wasser. Schokolade ist ein Luxusgut mit +8 % Populationswachstum.</small><small>🧪 5.000 Forschungspunkte · ⏱️ 20:00 Minuten</small>${!ensureResearchOrders().completed.kolonistenversorgung ? '<small class="warn">🔒 Voraussetzung: Forschungsauftrag „Kolonistenversorgung“</small>' : ''}</div>
       <button class="research-button" data-research="chocolateFactory" ${ensureResearchOrders().completed.kolonistenversorgung && researchAvailable() && !running && !completed.chocolateFactory && Number(state.research.points || 0) >= researchTypes.chocolateFactory.cost ? '' : 'disabled'}>${completed.chocolateFactory ? 'Abgeschlossen' : active?.key === 'chocolateFactory' ? 'Läuft …' : 'Forschen'}</button>
@@ -346,7 +341,7 @@ function startResearch(key) {
   // Spezielle Freischaltbedingungen der jeweiligen Forschung.
   if (key === 'forester' && !orders.completed.regenerativeChange) return;
   if (key === 'mobileMiner' && !orders.completed.mobileMinerAsteroids) return;
-  if (['cocoaPlantation', 'chocolateFactory', 'luxuryFurnitureFactory'].includes(key) && !orders.completed.kolonistenversorgung) return;
+  if (['chocolateFactory', 'luxuryFurnitureFactory'].includes(key) && !orders.completed.kolonistenversorgung) return;
 
   const points = Math.max(0, Number(state.research.points) || 0);
   const chipCost = Math.max(0, Number(def.chipCost) || 0);
@@ -429,12 +424,12 @@ const RESEARCH_ORDER_DEFS = {
   kolonistenversorgung: {
     name: 'Kolonistenversorgung',
     icon: '👥',
-    description: 'Schaltet die Forschungsprojekte Kakao-Plantage und Schokoladenfabrik im Forschungsbaum frei.',
+    description: 'Schaltet die Forschungsprojekte Schokoladenfabrik im Forschungsbaum frei.',
     duration: 12 * 60 * 60,
     cost: 500,
     rewardPoints: 0,
     prerequisite: 'Forschungslabor auf der Erde',
-    unlock: 'Forschungsprojekte Kakao-Plantage, Schokoladenfabrik und Luxusmöbelfabrik'
+    unlock: 'Forschungsprojekte Schokoladenfabrik und Luxusmöbelfabrik'
   },
   skyObservation: {
     name: 'Himmelsbeobachtung',
@@ -552,11 +547,11 @@ function renderResearchOrders(panel) {
   <section class="research-order-card ${orders.completed.kolonistenversorgung ? 'research-done' : ''}">
     <div class="research-order-title"><strong>👥 Kolonistenversorgung</strong><span class="research-order-status">${orders.completed.kolonistenversorgung ? 'Abgeschlossen' : active?.key === 'kolonistenversorgung' ? 'Läuft' : 'Verfügbar'}</span></div>
     <p>Forschungsdauer: <strong>12 Ingame-Stunden</strong> · Forschungskosten: <strong>${RESEARCH_ORDER_DEFS.kolonistenversorgung.cost.toLocaleString('de-DE')} FP</strong></p>
-    <p class="hint">Dieser Auftrag schaltet im Forschungsbaum die beiden Projekte „Kakao-Plantage“ und „Schokoladenfabrik“ frei. Die Projekte sind vorher sichtbar, aber gesperrt.</p>
+    <p class="hint">Dieser Auftrag schaltet im Forschungsbaum das Projekt „Schokoladenfabrik“ frei. Die Projekte sind vorher sichtbar, aber gesperrt.</p>
     <div class="research-order-prereq ${Number(state.research.points || 0) >= RESEARCH_ORDER_DEFS.kolonistenversorgung.cost || orders.completed.kolonistenversorgung || active?.key === 'kolonistenversorgung' ? 'good' : 'warn'}">${orders.completed.kolonistenversorgung ? '✓ Auftrag abgeschlossen' : active?.key === 'kolonistenversorgung' ? '✓ Forschungskosten bezahlt' : `🔒 Forschungspunkte: ${Number(state.research.points || 0).toLocaleString('de-DE')} / ${RESEARCH_ORDER_DEFS.kolonistenversorgung.cost.toLocaleString('de-DE')} FP`}</div>
     ${active?.key === 'kolonistenversorgung' ? `<div class="research-active"><strong>👥 Kolonistenversorgung</strong><small>${formatResearchTime(Math.max(0, RESEARCH_ORDER_DEFS.kolonistenversorgung.duration - (gameNow() - active.started) / 1000))} verbleiben</small><div class="research-progress"><i style="width:${Math.min(100, ((gameNow() - active.started) / (RESEARCH_ORDER_DEFS.kolonistenversorgung.duration * 1000)) * 100)}%"></i></div><button type="button" class="research-cancel-order">Auftrag abbrechen (Startkosten zurückerstatten)</button></div>` : ''}
     ${!orders.completed.kolonistenversorgung && active?.key !== 'kolonistenversorgung' ? `<button type="button" class="research-start-order" data-order-start="kolonistenversorgung" ${Number(state.research.points || 0) >= RESEARCH_ORDER_DEFS.kolonistenversorgung.cost && !active && !state.research.active ? '' : 'disabled'}>Forschung starten</button>` : ''}
-    ${orders.completed.kolonistenversorgung ? '<div class="research-unlock">✓ Freigeschaltet: Kakao-Plantage und Schokoladenfabrik im Forschungsbaum</div>' : ''}
+    ${orders.completed.kolonistenversorgung ? '<div class="research-unlock">✓ Freigeschaltet: Schokoladenfabrik im Forschungsbaum</div>' : ''}
   </section>
   <section class="research-order-card ${orders.completed.systemFailure ? 'research-done' : ''}">
     <div class="research-order-title"><strong>📡 Das System wird versagen</strong><span class="research-order-status">${orders.completed.systemFailure ? 'Abgeschlossen' : active?.key === 'systemFailure' ? 'Läuft' : hasLab ? 'Verfügbar' : 'Gesperrt'}</span></div>

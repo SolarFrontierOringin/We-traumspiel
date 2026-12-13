@@ -20,7 +20,6 @@
     woodcutter: 3,
     forester: 3,
     treeNursery: 3,
-    cocoaPlantation: 3,
     syntheticGraphitePlant: 4,
     megaChipFactory: 4,
     megaNanoChipFactory: 4,
@@ -33,8 +32,8 @@
   // MW pro Gebäude. Alle Einträge werden planetarisch getrennt ausgewertet.
   window.SF_ENERGY_CONSUMERS = Object.freeze([
     { key: 'hydroelectricPlant', name: 'Wasserkraftwerk', perBuilding: 3, priority: 1 },
+    { key: 'domeFarm', name: 'Kuppelfarm', perBuilding: 0, priority: 1 },
     { key: 'greenhouse', name: 'Gewächshaus', perBuilding: 2, priority: 1 },
-    { key: 'cocoaPlantation', name: 'Kakao-Plantage', perBuilding: 5, priority: 3 },
     { key: 'chocolateFactory', name: 'Schokoladenfabrik', perBuilding: 5, priority: 5 },
     { key: 'luxuryFurnitureFactory', name: 'Luxusmöbel-Fabrik', perBuilding: 5, priority: 5 },
     { key: 'forester', name: 'Förster', perBuilding: 2, priority: 3 },
