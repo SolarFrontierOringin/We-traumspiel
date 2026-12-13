@@ -32,7 +32,7 @@ let activeSolarSystemId = 'system1';
 // ==========================================
 const AUDIO_SETTINGS_KEY = 'solarFrontierAudio_v1';
 const musicTracks = [
-  { src: 'Ruskerdax - Pondering the Cosmos.mp3', title: 'Pondering the Cosmos' },
+  { src: 'nickpanek-epic-symphonic-metal-instrumental-263322.mp3', title: 'Epic Symphonic Metal' },
   { src: 'humanstudioed-cyberpunk-techno-510219.mp3', title: 'Cyberpunk Techno' },
   { src: 'audio/psychronic-celtic-winds-439101.mp3', title: 'Celtic Winds' },
   { src: 'background-music-04.mp3', title: 'Traditional Irish Tin Whistle' },
