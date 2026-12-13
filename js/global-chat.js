@@ -183,7 +183,16 @@
       input.value = '';
       setStatus('Verbunden · Nachrichten bleiben 24 Stunden gespeichert', false);
     } catch (error) {
-      setStatus('Nachricht konnte nicht gespeichert werden.', true);
+      // Den konkreten Datenbankfehler sichtbar machen, damit RLS-, Schema-
+      // und Gastprofil-Probleme gezielt behoben werden können.
+      const details = [
+        error && error.message,
+        error && error.code ? 'Code: ' + error.code : '',
+        error && error.details ? String(error.details) : '',
+        error && error.hint ? 'Hinweis: ' + String(error.hint) : ''
+      ].filter(Boolean).join(' · ');
+      const safeDetails = details ? details.slice(0, 220) : 'Unbekannter Fehler – bitte Browser-Konsole prüfen.';
+      setStatus('Speichern fehlgeschlagen: ' + safeDetails, true);
       console.warn('SFO Chat-Nachricht fehlgeschlagen:', error);
     }
   }
