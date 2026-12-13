@@ -11,7 +11,6 @@
     hydroelectricPlant: 1,
     greenhouse: 1,
     waterElectrolysis: 1,
-    foodFactory: 2,
     crudeOilPump: 3,
     nickelMine: 3,
     goldMine: 3,
@@ -33,6 +32,7 @@
   window.SF_ENERGY_CONSUMERS = Object.freeze([
     { key: 'hydroelectricPlant', name: 'Wasserkraftwerk', perBuilding: 3, priority: 1 },
     { key: 'domeFarm', name: 'Kuppelfarm', perBuilding: 0, priority: 1 },
+    { key: 'industrialBakery', name: 'Industriebäckerei', perBuilding: 0, priority: 1 },
     { key: 'greenhouse', name: 'Gewächshaus', perBuilding: 2, priority: 1 },
     { key: 'chocolateFactory', name: 'Schokoladenfabrik', perBuilding: 5, priority: 5 },
     { key: 'luxuryFurnitureFactory', name: 'Luxusmöbel-Fabrik', perBuilding: 5, priority: 5 },
@@ -47,7 +47,6 @@
     { key: 'megaNanoChipFactory', name: 'MegaNanoChipFabrik', perBuilding: 100, priority: 4 },
     { key: 'graphiteMine', name: 'Graphitmine', perBuilding: 5, priority: 3 },
     { key: 'syntheticGraphitePlant', name: 'Synthetische Graphitproduktion', perBuilding: 10, priority: 4 },
-    { key: 'foodFactory', name: 'Lebensmittelfabrik', perBuilding: 5, priority: 2 },
     { key: 'crudeOilPump', name: 'Rohölpumpe', perBuilding: 2, priority: 3 },
     { key: 'vehicleFactory', name: 'Fahrzeugfabrik', perBuilding: 4, priority: 5, countType: 'vehicleFactory' },
     { key: 'lithiumBatteryFactory', name: 'Lithium-Batteriefabrik', perBuilding: 10, priority: 3 }

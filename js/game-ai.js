@@ -1124,7 +1124,7 @@ function renderCyclicMissionsPanel() {
   if (!panel || !content) return;
   const planetEntries = Object.entries(bodies).filter(([id]) => id !== 'sun');
   const sourceOptions = planetEntries.map(([id, body]) => `<option value="${id}" ${id === state.selected ? 'selected' : ''}>${body.name}</option>`).join('');
-  const resourceKeys = ['stone','ice','coal','gas','crudeOil','water','grain','vegetables','food','algaeBiomass','polymers','rubber','plastics','wood','biomass','vehicles','co2','carbon','oxygen','iron','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','uranium','processedUranium','nuclearFuel','steel','bauxite','aluminiumOxide','aluminium','titanium','nickelOre','graphite'];
+  const resourceKeys = ['stone','ice','coal','gas','crudeOil','water','grain','vegetables','bread','polymers','rubber','plastics','wood','biomass','vehicles','co2','carbon','oxygen','iron','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','uranium','processedUranium','nuclearFuel','steel','bauxite','aluminiumOxide','aluminium','titanium','nickelOre','graphite'];
   const resourceOptions = resourceKeys.map(key => `<option value="${key}">${resourceIcons[key] || ''} ${resourceNames[key] || key}</option>`).join('');
   const safeMissions = (Array.isArray(orbitMissions) ? orbitMissions : []).filter(m => m && typeof m === 'object' && !Array.isArray(m));
   const total = safeMissions.length;
@@ -1307,11 +1307,33 @@ function setupTopPanels() {
     applyLanguage(newsPanel);
   });
   if (newsClose && newsPanel) newsClose.addEventListener('click', () => { newsPanel.hidden = true; });
+  const syncEconomyWindowMode = () => {
+    document.body.classList.toggle('economy-window-open', !!(economyPanel && !economyPanel.hidden));
+  };
+  if (economyPanel && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncEconomyWindowMode).observe(economyPanel, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  if (economyPanel) {
+    // Keep details/summary clicks inside the dashboard; avoid accidental outer-menu handlers.
+    economyPanel.addEventListener('click', event => {
+      if (event.target && event.target.closest && event.target.closest('.economy-section > summary')) {
+        event.stopPropagation();
+      }
+    });
+  }
   if (economyButton && economyPanel) economyButton.addEventListener('click', () => {
     economyPanel.hidden = !economyPanel.hidden;
-    if (!economyPanel.hidden && newsPanel) newsPanel.hidden = true;
-    const introPanel=document.querySelector('#introduction-panel'), mainMenu=document.querySelector('#main-menu');
-    if (!economyPanel.hidden && introPanel) introPanel.hidden=true; if(mainMenu) mainMenu.hidden=true;
+    syncEconomyWindowMode();
+    if (!economyPanel.hidden) {
+      ['#news-panel','#research-panel','#tasks-panel','#colonists-panel','#introduction-panel','#settings-panel','#market-panel','#asteroids-panel','#company-panel','#company-headquarters-panel','#flight-center-panel','#cyclic-missions-panel'].forEach(sel => {
+        const el = document.querySelector(sel); if (el) el.hidden = true;
+      });
+      if (newsPanel) newsPanel.hidden = true;
+      const introPanel=document.querySelector('#introduction-panel'), mainMenu=document.querySelector('#main-menu');
+      if (introPanel) introPanel.hidden=true;
+      if (mainMenu) mainMenu.hidden=true;
+      document.body.classList.remove('research-window-open','tasks-window-open');
+    }
     try {
       renderEconomy();
       applyLanguage(economyPanel);
@@ -1338,14 +1360,17 @@ function setupTopPanels() {
         diagnostic.textContent = [
           'Fehler: ' + String(error && error.message || error || 'Unbekannter Fehler'),
           'Typ: ' + String(error && error.name || 'Unbekannt'),
-          error && error.stack ? 'Stacktrace:\n' + String(error.stack) : ''
-        ].filter(Boolean).join('\n\n');
+          error && error.stack ? 'Stacktrace:\\n' + String(error.stack) : ''
+        ].filter(Boolean).join('\\n\\n');
         details.append(summary, diagnostic);
         content.append(message, details);
       }
     }
   });
-  if (economyClose && economyPanel) economyClose.addEventListener('click', () => { economyPanel.hidden = true; });
+  if (economyClose && economyPanel) economyClose.addEventListener('click', () => {
+    economyPanel.hidden = true;
+    syncEconomyWindowMode();
+  });
   // Forschungsfenster wie Aufgaben als eigenständiges Overlay anzeigen.
   // Die Spielsimulation läuft weiter; nur die aufwendige Spielwelt-Darstellung wird ausgeblendet.
   const syncResearchWindowMode = () => {

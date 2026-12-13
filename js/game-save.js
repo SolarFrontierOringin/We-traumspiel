@@ -5,8 +5,8 @@
 
 // Spiel- und Speicherformatversion getrennt halten:
 // appVersion = veröffentlichte Spielversion, schemaVersion = Struktur des JSON-Spielstands.
-const SFO_APP_VERSION = '1.2.2.1';
-const SFO_SAVE_SCHEMA_VERSION = 17;
+const SFO_APP_VERSION = '1.2.3';
+const SFO_SAVE_SCHEMA_VERSION = 18;
 const SFO_LAST_APP_VERSION_KEY = 'sfo_last_app_version_v1';
 
 function sfoCompareVersions(a, b) {
@@ -180,6 +180,54 @@ function sfoMigrateSaveData(data) {
   if (!data.rockets || !Array.isArray(data.rockets)) data.rockets = [];
   if (!data.orbitMissions || !Array.isArray(data.orbitMissions)) data.orbitMissions = [];
   data.appVersion = String(data.appVersion || 'legacy');
+
+  // v18: Einmalige Umstellung der bisherigen Lebensmittelbestände auf Brot.
+  // Vorhandene Brotbestände bleiben erhalten; Lebensmittel werden addiert und danach entfernt.
+  if (currentSchema < 18) {
+    const convertFoodStorage = storage => {
+      if (!storage || typeof storage !== 'object') return;
+      const oldFood = Math.max(0, Number(storage.food) || 0);
+      if (oldFood > 0) storage.bread = Math.max(0, Number(storage.bread) || 0) + oldFood;
+      delete storage.food;
+      delete storage.algaeBiomass;
+    };
+    convertFoodStorage(data.state);
+    convertFoodStorage(data.state?.storage);
+    for (const body of Object.values(data.bodies)) {
+      if (!body || typeof body !== 'object') continue;
+      convertFoodStorage(body.storage);
+      convertFoodStorage(body.orbitStorage);
+      convertFoodStorage(body.resources);
+      convertFoodStorage(body.freePopulationStorage);
+      if (body.buildings) {
+        delete body.buildings.foodFactory;
+        delete body.buildings.algaeFarm;
+        delete body.buildings.algaeFoodProcessor;
+      }
+    }
+    if (data.state?.buildings) {
+      delete data.state.buildings.foodFactory;
+      delete data.state.buildings.algaeFarm;
+      delete data.state.buildings.algaeFoodProcessor;
+    }
+    const market = data.state?.market;
+    if (market?.resources) {
+      delete market.resources.food;
+      delete market.resources.algaeBiomass;
+    }
+    if (market?.priceHistory) {
+      delete market.priceHistory.food;
+      delete market.priceHistory.algaeBiomass;
+    }
+    if (Array.isArray(market?.tradeHistory)) {
+      market.tradeHistory = market.tradeHistory.filter(entry =>
+        !['food', 'algaeBiomass'].includes(entry?.resource)
+      );
+    }
+    data.schemaVersion = 18;
+    data.version = 18;
+    migrated = true;
+  }
   return { data, migrated };
 }
 
@@ -536,8 +584,7 @@ function loadGame(showMessage = true) {
     state.buildings.solarPlant = Number(state.buildings.solarPlant || 0);
     state.buildings.hydroelectricPlant = Number(state.buildings.hydroelectricPlant || 0);
     state.buildings.greenhouse = Number(state.buildings.greenhouse || 0);
-    state.water = Number(state.water || 0); state.grain = Number(state.grain || 0); state.vegetables = Number(state.vegetables || 0); state.food = Number(state.food || 0);
-    state.buildings.foodFactory = Number(state.buildings.foodFactory || 0);
+    state.water = Number(state.water || 0); state.grain = Number(state.grain || 0); state.vegetables = Number(state.vegetables || 0);
     bodies.earth.resources.water = Number(bodies.earth.resources.water ?? 1000000000);
     state.buildings.outpost = Number(state.buildings.outpost || 0);
     state.buildings.moonBase = Number(state.buildings.moonBase || 0);

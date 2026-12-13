@@ -6,7 +6,7 @@ function getColonistHourlyGrowthEstimate(id) {
   const pop = colonistsOnPlanet(id);
   const storage = getPlanetStorage(id);
   if (!body || pop <= 0 || body.colonistGrowthPercent <= 0 || housingFree(id) <= 0 ||
-      Number(storage.food || 0) <= 0 || Number(storage.water || 0) <= 0 ||
+      Number(storage.bread || 0) <= 0 || Number(storage.water || 0) <= 0 ||
       !getColonistAtmosphereStatus(id).normalHousingAllowed) return 0;
   const [count, interval] = pop >= 90000 ? [7, 60] : pop >= 50000 ? [5, 45] : pop >= 20000 ? [4, 45] : pop >= 10000 ? [2, 45] : [1, 45];
   const activeBonuses = (body.vehicleLuxuryEnabled !== false && Number(storage.vehicles || 0) > 0 ? 1 : 0) +
@@ -35,10 +35,10 @@ function renderColonistsPanel() {
       <div class="colonists-summary-card"><span>🧑‍🏭 Beschäftigt</span><strong>${Math.floor(workforceTotals.assigned).toLocaleString('de-DE')}</strong></div>
       <div class="colonists-summary-card"><span>🧑‍🚀 Frei verfügbar</span><strong>${Math.floor(workforceTotals.free).toLocaleString('de-DE')}</strong></div>
       <div class="colonists-summary-card"><span>💵 GünniDollar-Einnahmen</span><strong data-colonists-income>${(allColonists * 0.0002).toLocaleString('de-DE', {maximumFractionDigits:6})}/s</strong></div>
-      <div class="colonists-summary-card"><span>🍲 Lebensmittelbedarf</span><strong data-food-need>${foodNeed.toLocaleString('de-DE',{maximumFractionDigits:6})} t/s</strong></div>
+      <div class="colonists-summary-card"><span>🍞 Brotbedarf</span><strong data-bread-need>${foodNeed.toLocaleString('de-DE',{maximumFractionDigits:6})} t/s</strong></div>
       <div class="colonists-summary-card"><span>💧 Wasserbedarf</span><strong data-water-need>${waterNeed.toLocaleString('de-DE',{maximumFractionDigits:4})} L/s</strong></div>
     </div>
-    <p class="hint">Kolonisten starten bei 0. Die ersten ziehen nach Abschluss eines später festgelegten Auftrags ein. Bei 100 % Wachstum: bis 10.000 Kolonisten 1 je 45 Sekunden, ab 10.000: 2, ab 20.000: 4, ab 50.000: 5 je 45 Sekunden; ab 90.000: 7 je Ingame-Minute. Wohnraum, Lebensmittel und Wasser erforderlich.</p>
+    <p class="hint">Kolonisten starten bei 0. Die ersten ziehen nach Abschluss eines später festgelegten Auftrags ein. Bei 100 % Wachstum: bis 10.000 Kolonisten 1 je 45 Sekunden, ab 10.000: 2, ab 20.000: 4, ab 50.000: 5 je 45 Sekunden; ab 90.000: 7 je Ingame-Minute. Wohnraum, Brot und Wasser erforderlich.</p>
     <div class="colonists-planet-list">
       ${ids.map(id => {
         const body = ensureColonistData(id);
@@ -46,14 +46,14 @@ function renderColonistsPanel() {
         const pop = Number(body?.colonists || 0);
         const capacity = housingCapacity(id);
         const free = Math.max(0, capacity - pop);
-        const supplied = pop <= 0 || (Number(storage.food || 0) > 0 && Number(storage.water || 0) > 0);
+        const supplied = pop <= 0 || (Number(storage.bread || 0) > 0 && Number(storage.water || 0) > 0);
         const housingText = housingBuildingKeys.filter(key => Number(getBuildingsOnPlanet(id)[key] || 0) > 0).map(key => `${buildingTypes[key].name}: ${getBuildingsOnPlanet(id)[key]}`).join(' · ') || 'Keine Wohngebäude';
         return `<details class="colonists-planet-card" data-planet-id="${id}" ${openPlanetIds.has(id) ? 'open' : ''}>
           <summary class="colonists-planet-head"><h3>${body.name}</h3><span><strong data-pop="${id}">${pop.toLocaleString('de-DE')} Kolonisten</strong><span class="colonists-expand-hint"> · Details</span></span></summary>
           <div class="stat"><span>Wohnraum</span><strong data-housing="${id}">${pop} / ${capacity} · ${free} frei</strong></div>
           <div class="stat"><span>Beschäftigt</span><strong>${Math.floor(Number(window.SolarFrontierWorkforce?.getSummary?.(id, body)?.assignedWorkers || 0)).toLocaleString('de-DE')}</strong></div>
           <div class="stat"><span>Frei verfügbar</span><strong>${Math.floor(Number(window.SolarFrontierWorkforce?.getSummary?.(id, body)?.freeWorkers ?? pop)).toLocaleString('de-DE')}</strong></div>
-          <div class="stat"><span>Lebensmittel im Oberflächenlager</span><strong data-food="${id}">${Number(storage.food || 0).toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
+          <div class="stat"><span>Brot im Oberflächenlager</span><strong data-bread="${id}">${Number(storage.bread || 0).toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
           <div class="stat"><span>Wasser im Oberflächenlager</span><strong data-water="${id}">${Number(storage.water || 0).toLocaleString('de-DE',{maximumFractionDigits:2})} L</strong></div>
           <div class="stat"><span>Fahrzeuge im Oberflächenlager</span><strong data-vehicles="${id}">${formatTons(Number(storage.vehicles || 0))}</strong></div>
           <div class="luxury-controls" aria-label="Luxusgüter für ${body.name}">
@@ -61,7 +61,7 @@ function renderColonistsPanel() {
             <div class="luxury-control"><button type="button" data-toggle-chocolate-luxury="${id}" class="luxury-switch ${body.chocolateLuxuryEnabled ? 'is-on' : 'is-off'}" aria-pressed="${body.chocolateLuxuryEnabled ? 'true' : 'false'}">🍫 Schokolade<br><span>${body.chocolateLuxuryEnabled ? 'EIN' : 'AUS'}</span></button><small data-chocolate-luxury-status="${id}">${Number(storage.chocolate || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'}</small></div>
             <div class="luxury-control"><button type="button" data-toggle-furniture-luxury="${id}" class="luxury-switch ${body.furnitureLuxuryEnabled ? 'is-on' : 'is-off'}" aria-pressed="${body.furnitureLuxuryEnabled ? 'true' : 'false'}">🛋️ Luxusmöbel<br><span>${body.furnitureLuxuryEnabled ? 'EIN' : 'AUS'}</span></button><small data-furniture-luxury-status="${id}">${Number(storage.luxuryFurniture || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'}</small></div>
           </div>
-          <div class="stat"><span>Versorgungsstatus</span><strong data-supply="${id}" class="${supplied ? 'good' : 'warn'}">${pop === 0 ? 'Noch keine Kolonisten' : supplied ? 'Versorgung vorhanden' : 'Wachstum gestoppt: Nahrung oder Wasser fehlt'}</strong></div>
+          <div class="stat"><span>Versorgungsstatus</span><strong data-supply="${id}" class="${supplied ? 'good' : 'warn'}">${pop === 0 ? 'Noch keine Kolonisten' : supplied ? 'Versorgung vorhanden' : 'Wachstum gestoppt: Brot oder Wasser fehlt'}</strong></div>
           <div class="stat"><span>Wohngebäude</span><strong>${housingText}</strong></div>
           <div class="stat"><span>Zugewinn pro Stunde</span><strong data-growth-rate="${id}">${getColonistHourlyGrowthEstimate(id).toLocaleString('de-DE',{maximumFractionDigits:2})} Kolonisten</strong></div>
           <label class="colonists-growth-label" for="colonist-growth-${id}">Bevölkerungswachstum: <strong data-growth-value="${id}">${body.colonistGrowthPercent}%</strong></label>
@@ -148,15 +148,15 @@ function refreshColonistsPanelLive() {
   if (planetCount) planetCount.textContent = colonistsOnPlanet(state.selected).toLocaleString('de-DE');
   setText('[data-colonists-total]', total.toLocaleString('de-DE'));
   setText('[data-colonists-income]', `${(total * 0.0002).toLocaleString('de-DE',{maximumFractionDigits:6})}/s`);
-  setText('[data-food-need]', `${(total * (0.001 / 86400)).toLocaleString('de-DE',{maximumFractionDigits:8})} t/s`);
+  setText('[data-bread-need]', `${(total * (0.001 / 86400)).toLocaleString('de-DE',{maximumFractionDigits:8})} t/s`);
   setText('[data-water-need]', `${(total * (2 / 86400)).toLocaleString('de-DE',{maximumFractionDigits:8})} L/s`);
   for (const id of ids) {
     const pop = colonistsOnPlanet(id), capacity = housingCapacity(id), storage = getPlanetStorage(id);
-    const supplied = pop <= 0 || (Number(storage.food || 0) > 0 && Number(storage.water || 0) > 0);
+    const supplied = pop <= 0 || (Number(storage.bread || 0) > 0 && Number(storage.water || 0) > 0);
     setText(`[data-pop="${id}"]`, `${pop.toLocaleString('de-DE')} Kolonisten`);
     setText(`[data-growth-rate="${id}"]`, `${getColonistHourlyGrowthEstimate(id).toLocaleString('de-DE',{maximumFractionDigits:2})} Kolonisten`);
     setText(`[data-housing="${id}"]`, `${pop} / ${capacity} · ${Math.max(0,capacity-pop)} frei`);
-    setText(`[data-food="${id}"]`, `${Number(storage.food || 0).toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
+    setText(`[data-bread="${id}"]`, `${Number(storage.bread || 0).toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
     setText(`[data-water="${id}"]`, `${Number(storage.water || 0).toLocaleString('de-DE',{maximumFractionDigits:2})} L`);
     setText(`[data-vehicles="${id}"]`, formatTons(Number(storage.vehicles || 0)));
     const luxuryStatus = panel.querySelector(`[data-vehicle-luxury-status="${id}"]`);
@@ -191,7 +191,7 @@ function refreshColonistsPanelLive() {
     }
     const status = panel.querySelector(`[data-supply="${id}"]`);
     if (status) {
-      status.textContent = pop === 0 ? 'Noch keine Kolonisten' : supplied ? 'Versorgung vorhanden' : 'Wachstum gestoppt: Nahrung oder Wasser fehlt';
+      status.textContent = pop === 0 ? 'Noch keine Kolonisten' : supplied ? 'Versorgung vorhanden' : 'Wachstum gestoppt: Brot oder Wasser fehlt';
       status.classList.toggle('good', supplied);
       status.classList.toggle('warn', !supplied);
     }
@@ -237,9 +237,9 @@ function ensureFreePopulationData(id) {
   // Eigenständiges Versorgungslager der freien Bevölkerung (getrennt vom Unternehmenslager).
   delete body.freePopulationFacilities;
   if (!body.freePopulationStorage || typeof body.freePopulationStorage !== 'object') {
-    body.freePopulationStorage = { food: 0, water: 0 };
+    body.freePopulationStorage = { bread: 0, water: 0 };
   }
-  body.freePopulationStorage.food = Math.max(0, Number(body.freePopulationStorage.food) || 0);
+  body.freePopulationStorage.bread = Math.max(0, Number(body.freePopulationStorage.bread) || 0);
   body.freePopulationStorage.water = Math.max(0, Number(body.freePopulationStorage.water) || 0);
   if (body.freePopulationCash === undefined || !Number.isFinite(Number(body.freePopulationCash))) {
     body.freePopulationCash = FREE_POPULATION_START_CAPITAL;
@@ -268,24 +268,24 @@ function getFreePopulationReleaseStatus(id) {
 function freePopulationGrowthPerInterval(population) {
   return population >= 15000 ? 7 : population >= 12000 ? 6 : population >= 8000 ? 5 : population >= 5000 ? 4 : population >= 1000 ? 3 : population >= 500 ? 2 : 1;
 }
-const FREE_POPULATION_FOOD_PER_PERSON_DAY = 0.001; // t Nahrung je Einwohner und Ingame-Tag
+const FREE_POPULATION_BREAD_PER_PERSON_DAY = 0.001; // t Brot je Einwohner und Ingame-Tag
 const FREE_POPULATION_WATER_PER_PERSON_DAY = 2; // Liter Wasser je Einwohner und Ingame-Tag
 
 function freePopulationSupplyStatus(id) {
-  if (id === 'earth') return { exempt: true, supplied: true, foodNeedDay: 0, waterNeedDay: 0, food: 0, water: 0, surfaceFood: 0, surfaceWater: 0 };
+  if (id === 'earth') return { exempt: true, supplied: true, breadNeedDay: 0, waterNeedDay: 0, bread: 0, water: 0, surfaceBread: 0, surfaceWater: 0 };
   const population = freePopulationOnPlanet(id);
   const body = ensureFreePopulationData(id);
-  const reserve = body?.freePopulationStorage || { food: 0, water: 0 };
+  const reserve = body?.freePopulationStorage || { bread: 0, water: 0 };
   const surface = getPlanetStorage(id);
-  const foodNeedDay = population * FREE_POPULATION_FOOD_PER_PERSON_DAY;
+  const breadNeedDay = population * FREE_POPULATION_BREAD_PER_PERSON_DAY;
   const waterNeedDay = population * FREE_POPULATION_WATER_PER_PERSON_DAY;
-  const food = Math.max(0, Number(reserve.food) || 0);
+  const bread = Math.max(0, Number(reserve.bread) || 0);
   const water = Math.max(0, Number(reserve.water) || 0);
   return {
     exempt: false,
-    supplied: population <= 0 || (foodNeedDay <= 0 || food > 0) && (waterNeedDay <= 0 || water > 0),
-    foodNeedDay, waterNeedDay, food, water,
-    surfaceFood: Math.max(0, Number(surface.food) || 0),
+    supplied: population <= 0 || (breadNeedDay <= 0 || bread > 0) && (waterNeedDay <= 0 || water > 0),
+    breadNeedDay, waterNeedDay, bread, water,
+    surfaceBread: Math.max(0, Number(surface.bread) || 0),
     surfaceWater: Math.max(0, Number(surface.water) || 0)
   };
 }
@@ -293,14 +293,14 @@ function freePopulationSupplyStatus(id) {
 // Übernimmt Vorräte aus dem Oberflächenlager in das separate Versorgungslager.
 // Raketenlieferungen landen wie bisher im Oberflächenlager und können danach hier übernommen werden.
 function stockFreePopulationSupplies(id, resource, amount) {
-  if (id === 'earth' || !FREE_POPULATION_PLANETS.has(id) || !['food', 'water'].includes(resource)) return false;
+  if (id === 'earth' || !FREE_POPULATION_PLANETS.has(id) || !['bread', 'water'].includes(resource)) return false;
   const quantity = Number(amount);
   if (!Number.isFinite(quantity) || quantity <= 0) return false;
   const body = ensureFreePopulationData(id);
   const source = getPlanetStorage(id);
   const available = Math.max(0, Number(source[resource]) || 0);
   if (quantity > available + 1e-9) {
-    alert(`Im Oberflächenlager sind nur ${available.toLocaleString('de-DE')} ${resource === 'food' ? 't Nahrung' : 'Liter Wasser'} verfügbar.`);
+    alert(`Im Oberflächenlager sind nur ${available.toLocaleString('de-DE')} ${resource === 'bread' ? 't Brot' : 'Liter Wasser'} verfügbar.`);
     return false;
   }
   source[resource] = Math.max(0, available - quantity);
@@ -322,13 +322,13 @@ function processFreePopulation(id, delta) {
   // separate Versorgungslager der freien Bevölkerung – niemals direkt das Firmenlager.
   let supplied = true;
   if (id !== 'earth') {
-    const reserve = body.freePopulationStorage || (body.freePopulationStorage = { food: 0, water: 0 });
-    const foodNeed = body.freePopulation * (FREE_POPULATION_FOOD_PER_PERSON_DAY / 86400) * delta;
+    const reserve = body.freePopulationStorage || (body.freePopulationStorage = { bread: 0, water: 0 });
+    const foodNeed = body.freePopulation * (FREE_POPULATION_BREAD_PER_PERSON_DAY / 86400) * delta;
     const waterNeed = body.freePopulation * (FREE_POPULATION_WATER_PER_PERSON_DAY / 86400) * delta;
-    const foodAvailable = Math.max(0, Number(reserve.food) || 0);
+    const foodAvailable = Math.max(0, Number(reserve.bread) || 0);
     const waterAvailable = Math.max(0, Number(reserve.water) || 0);
     supplied = foodAvailable + 1e-12 >= foodNeed && waterAvailable + 1e-9 >= waterNeed;
-    reserve.food = Math.max(0, foodAvailable - Math.min(foodAvailable, foodNeed));
+    reserve.bread = Math.max(0, foodAvailable - Math.min(foodAvailable, foodNeed));
     reserve.water = Math.max(0, waterAvailable - Math.min(waterAvailable, waterNeed));
   }
 
@@ -363,12 +363,12 @@ function refreshFreePopulationCard(id) {
   const set = (key, value) => { const el = card.querySelector(`[data-free-population-${key}]`); if (el) el.textContent = value; };
   set('count', `${pop.toLocaleString('de-DE')} freie Bevölkerung`);
   set('status', status);
-  set('food-stock', `${supply.food.toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
+  set('bread-stock', `${supply.bread.toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
   set('water-stock', `${supply.water.toLocaleString('de-DE',{maximumFractionDigits:2})} L`);
-  set('surface-food', `${supply.surfaceFood.toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
+  set('surface-bread', `${supply.surfaceBread.toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
   set('surface-water', `${supply.surfaceWater.toLocaleString('de-DE',{maximumFractionDigits:2})} L`);
-  set('request', supply.exempt ? 'Keine Anforderung' : (supply.food < supply.foodNeedDay * 2 || supply.water < supply.waterNeedDay * 2) ? 'Nachschub angefordert: Vorrat unter 2 Tagesbedarfen' : 'Kein Nachschub erforderlich');
-  set('food-need', supply.exempt ? 'Keine Anforderung' : `${supply.foodNeedDay.toLocaleString('de-DE',{maximumFractionDigits:4})} t / Ingame-Tag`);
+  set('request', supply.exempt ? 'Keine Anforderung' : (supply.bread < supply.breadNeedDay * 2 || supply.water < supply.waterNeedDay * 2) ? 'Nachschub angefordert: Vorrat unter 2 Tagesbedarfen' : 'Kein Nachschub erforderlich');
+  set('bread-need', supply.exempt ? 'Keine Anforderung' : `${supply.breadNeedDay.toLocaleString('de-DE',{maximumFractionDigits:4})} t / Ingame-Tag`);
   set('water-need', supply.exempt ? 'Keine Anforderung' : `${supply.waterNeedDay.toLocaleString('de-DE',{maximumFractionDigits:2})} L / Ingame-Tag`);
 }
 function renderFreePopulationPanel() {
@@ -385,7 +385,7 @@ function renderFreePopulationPanel() {
   </div>
   <details class="free-population-info">
     <summary>ℹ️ Informationen zur freien Bevölkerung</summary>
-    <p class="hint">Die Erde ist von der Versorgungspflicht ausgenommen. Auf allen anderen Planeten benötigt jeder freie Einwohner pro Ingame-Tag 0,001 t Nahrung und 2 Liter Wasser. Die Bevölkerung fordert diese Mengen über den angezeigten Bedarf an; geliefert wird über ein separates Bevölkerungs-Versorgungslager. Ressourcen können direkt aus dem Unternehmenslager übernommen werden. Lieferungen von anderen Planeten kommen per Rakete im Oberflächenlager an und werden anschließend in das Versorgungslager übernommen. Nur dieses Versorgungslager wird automatisch verbraucht. Fehlt Nahrung oder Wasser, pausiert ausschließlich das Bevölkerungswachstum – die Einwohnerzahl sinkt niemals. Zusätzlich müssen Temperatur (−10 bis +50 °C), Luftdruck (0,8–2 bar) und Sauerstoffanteil (15–25 %) stimmen. Jeder Bewohner erzeugt weiterhin 0,001 GünniDollar pro Ingame-Sekunde. Das Wachstum folgt der bestehenden Wachstumstabelle. Jeder Planet besitzt ein eigenes Geldkonto.</p>
+    <p class="hint">Die Erde ist von der Versorgungspflicht ausgenommen. Auf allen anderen Planeten benötigt jeder freie Einwohner pro Ingame-Tag 0,001 t Brot und 2 Liter Wasser. Die Bevölkerung fordert diese Mengen über den angezeigten Bedarf an; geliefert wird über ein separates Bevölkerungs-Versorgungslager. Ressourcen können direkt aus dem Unternehmenslager übernommen werden. Lieferungen von anderen Planeten kommen per Rakete im Oberflächenlager an und werden anschließend in das Versorgungslager übernommen. Nur dieses Versorgungslager wird automatisch verbraucht. Fehlt Brot oder Wasser, pausiert ausschließlich das Bevölkerungswachstum – die Einwohnerzahl sinkt niemals. Zusätzlich müssen Temperatur (−10 bis +50 °C), Luftdruck (0,8–2 bar) und Sauerstoffanteil (15–25 %) stimmen. Jeder Bewohner erzeugt weiterhin 0,001 GünniDollar pro Ingame-Sekunde. Das Wachstum folgt der bestehenden Wachstumstabelle. Jeder Planet besitzt ein eigenes Geldkonto.</p>
   </details>
   <div class="colonists-planet-list">${ids.map(id => {
     const pop = freePopulationOnPlanet(id);
@@ -400,19 +400,19 @@ function renderFreePopulationPanel() {
     return `<article class="colonists-planet-card" data-free-population-planet="${id}">
       <div class="colonists-planet-head"><h3>${bodies[id].name}</h3><strong data-free-population-count>${pop.toLocaleString('de-DE')} freie Bevölkerung</strong></div>
       <p class="hint" data-free-population-status>${status}</p>
-      ${supply.exempt ? `<div class="stat"><span>Versorgung</span><strong>Keine Nahrung oder Wasser erforderlich</strong></div>` : `
-      <div class="stat"><span>🍲 Angeforderte Nahrung</span><strong data-free-population-food-need>${supply.foodNeedDay.toLocaleString('de-DE',{maximumFractionDigits:4})} t / Ingame-Tag</strong></div>
+      ${supply.exempt ? `<div class="stat"><span>Versorgung</span><strong>Keine Brot oder Wasser erforderlich</strong></div>` : `
+      <div class="stat"><span>🍞 Angeforderte Brot</span><strong data-free-population-bread-need>${supply.breadNeedDay.toLocaleString('de-DE',{maximumFractionDigits:4})} t / Ingame-Tag</strong></div>
       <div class="stat"><span>💧 Angefordertes Wasser</span><strong data-free-population-water-need>${supply.waterNeedDay.toLocaleString('de-DE',{maximumFractionDigits:2})} L / Ingame-Tag</strong></div>
-      <div class="stat"><span>🍲 Nahrung im Bevölkerungs-Vorrat</span><strong data-free-population-food-stock>${supply.food.toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
+      <div class="stat"><span>🍞 Brot im Bevölkerungs-Vorrat</span><strong data-free-population-bread-stock>${supply.bread.toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
       <div class="stat"><span>💧 Wasser im Bevölkerungs-Vorrat</span><strong data-free-population-water-stock>${supply.water.toLocaleString('de-DE',{maximumFractionDigits:2})} L</strong></div>
-      <div class="stat"><span>Nahrung im Unternehmenslager</span><strong data-free-population-surface-food>${supply.surfaceFood.toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
+      <div class="stat"><span>Brot im Unternehmenslager</span><strong data-free-population-surface-bread>${supply.surfaceBread.toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
       <div class="stat"><span>Wasser im Unternehmenslager</span><strong data-free-population-surface-water>${supply.surfaceWater.toLocaleString('de-DE',{maximumFractionDigits:2})} L</strong></div>
-      <div class="stat"><span>Nachschubstatus</span><strong data-free-population-request>${(supply.food < supply.foodNeedDay * 2 || supply.water < supply.waterNeedDay * 2) ? 'Nachschub angefordert: Vorrat unter 2 Tagesbedarfen' : 'Kein Nachschub erforderlich'}</strong></div>
+      <div class="stat"><span>Nachschubstatus</span><strong data-free-population-request>${(supply.bread < supply.breadNeedDay * 2 || supply.water < supply.waterNeedDay * 2) ? 'Nachschub angefordert: Vorrat unter 2 Tagesbedarfen' : 'Kein Nachschub erforderlich'}</strong></div>
       <div class="free-population-stock-controls">
-        <label>Nahrung aus Unternehmenslager übernehmen (t)
-          <input type="number" min="0" step="0.001" value="0" data-free-population-transfer-food="${id}">
+        <label>Brot aus Unternehmenslager übernehmen (t)
+          <input type="number" min="0" step="0.001" value="0" data-free-population-transfer-bread="${id}">
         </label>
-        <button type="button" data-free-population-stock-food="${id}">Nahrung bereitstellen</button>
+        <button type="button" data-free-population-stock-bread="${id}">Brot bereitstellen</button>
         <label>Wasser aus Unternehmenslager übernehmen (Liter)
           <input type="number" min="0" step="1" value="0" data-free-population-transfer-water="${id}">
         </label>
@@ -424,10 +424,10 @@ function renderFreePopulationPanel() {
       <div class="stat"><span>📈 Wachstum</span><strong>${FREE_POPULATION_GROWTH_INTERVAL_SECONDS / 60} Ingame-Minuten je Wachstumsschritt</strong></div>
     </article>`;
   }).join('')}</div>`;
-  content.querySelectorAll('[data-free-population-stock-food], [data-free-population-stock-water]').forEach(button => {
+  content.querySelectorAll('[data-free-population-stock-bread], [data-free-population-stock-water]').forEach(button => {
     button.addEventListener('click', () => {
       const id = button.dataset.freePopulationStockFood || button.dataset.freePopulationStockWater;
-      const resource = button.dataset.freePopulationStockFood ? 'food' : 'water';
+      const resource = button.dataset.freePopulationStockFood ? 'bread' : 'water';
       const input = content.querySelector(`[data-free-population-transfer-${resource}="${id}"]`);
       const amount = Number(input?.value || 0);
       if (!Number.isFinite(amount) || amount <= 0) { alert('Bitte eine Menge größer als 0 eingeben.'); return; }

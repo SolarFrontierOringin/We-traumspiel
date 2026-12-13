@@ -492,12 +492,16 @@ function setupCompany() {
 function renderEconomy() {
   const panel = document.querySelector('#economy-content');
   if (!panel) return;
+  // Ressourcenliste lokal aufbauen: renderEconomy darf nicht von einer
+  // außerhalb der Funktion definierten (hier nicht vorhandenen) Variable abhängen.
+  const resources = Object.keys(MARKET_RESOURCES || {})
+    .filter(key => resourceNames[key])
+    .map(key => [key, resourceIcons?.[key] || '📦', resourceNames[key]]);
   // Kolonisten erzeugen 0,0002 GünniDollar pro Kopf und Ingame-Sekunde.
   const colonistCount = totalColonists();
   const gunniDollarIncome = colonistCount * 0.0002;
   const gunniDollarBalance = Math.max(0, Number(state.gunniDollar || 0));
   const formatGunniDollar = value => `${Number(value || 0).toLocaleString('de-DE', { maximumFractionDigits: 2 })} GünniDollar`;
-  const resources = [['stone','🪨','Stein'],['ice','🧊','Eis'],['coal','⚫','Kohle'],['gas','🔥','Gas'],['co2','🌫️','CO₂'],['carbon','⚫','Kohlenstoff'],['oxygen','🫧','Sauerstoff'],['hydrogen','💧','Wasserstoff'],['helium','🎈','Helium'],['crudeOil','🛢️','Rohöl'],['liquidFuel','⛽','Treibstoff'],['polymers','🧬','Polymere'],['rubber','⚫','Gummi'],['plastics','🧴','Kunststoff'],['wood','🪵','Bretter'],['biomass','🌿','Biomasse'],['trees','🌳','Baumbestand'],['iron','🧲','Eisen'],['goldOre','🟨','Golderz'],['gold','🪙','Gold'],['steel','🔩','Stahl'],['silicon','🔷','Silizium'],['lithium','🔋','Lithium'],['copperOre','🟠','Kupfererz'],['copper','🟤','Kupfer'],['batteries','🔋','Batterien'],['buildingMaterials','🧱','Baustoffe'],['machines','⚙️','Maschinen'],['glass','🪟','Glas'],['electronics','💻','Elektronik'],['uranium','☢️','Uran'],['processedUranium','🧪','Aufbereitetes Uran'],['nuclearFuel','⚛️','Kernbrennstoff'],['ionium','☢️','Ionium'],['chips','💾','Chips'],['helium3','🧪','Helium-3'],['bauxite','🪨','Bauxit'],['aluminiumOxide','⚗️','Aluminiumoxid'],['aluminium','🥈','Aluminium'],['water','💧','Wasser'],['grain','🌾','Getreide'],['vegetables','🥦','Gemüse'],['food','🥫','Lebensmittel'],['algaeBiomass','🪴','Algenbiomasse'],['cocoaBeans','🫘','Kakaobohnen'],['chocolate','🍫','Schokolade'],['graphite','⚫','Graphit'],['titanOre','🪨','Titanerz'],['processedTitan','⚗️','Aufbereitetes Titan'],['titanium','🥈','Titan'],['vehicles','🚗','Fahrzeuge'],['luxuryFurniture','🛋️','Luxusmöbel']];
   const rows = resources.map(([key, icon, name]) => {
     const amount = key === 'liquidFuel' ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + liquidFuelAmount(id,'surface') + liquidFuelAmount(id,'orbit'), 0) : key === 'trees' ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(bodies[id].resources?.trees || 0), 0) : ['ice','co2','cocoaBeans','chocolate','wood','biomass','ionium','graphite','goldOre','gold'].includes(key) ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getPlanetStorage(id)[key] || 0) + Number(getOrbitStorage(id)[key] || 0), 0) : getPlayerResourceAmount(key, 'earth');
     let production = 0, consumption = 0;
@@ -568,7 +572,7 @@ function renderEconomy() {
     if (key === 'aluminium') production = Number(getOperationalBuildingsOnPlanet('earth').aluminiumSmelter || 0) * 0.125;
     if (key === 'bauxite') consumption = Number(getOperationalBuildingsOnPlanet('earth').aluminiumOxideRefinery || 0) * 0.5;
     if (key === 'coal') consumption = coalPowerUse('earth');
-    if (key === 'water') { production = hydroelectricWaterProduction('earth') * newBuildingPowerFactor('earth'); consumption = greenhouseWaterUse('earth') + foodFactoryWaterUse('earth') * newBuildingPowerFactor('earth') + Number(getOperationalBuildingsOnPlanet('earth').cocoaPlantation || 0) * 0.2; }
+    if (key === 'water') { production = hydroelectricWaterProduction('earth') * newBuildingPowerFactor('earth'); consumption = greenhouseWaterUse('earth') + Number(getOperationalBuildingsOnPlanet('earth').cocoaPlantation || 0) * 0.2; }
     if (key === 'cocoaBeans') {
       production = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => {
         const count = Number(getOperationalBuildingsOnPlanet(id).cocoaPlantation || 0);
@@ -590,9 +594,7 @@ function renderEconomy() {
       consumption = 0;
     }
     if (key === 'grain' || key === 'vegetables') production = greenhouseCropProduction('earth') * newBuildingPowerFactor('earth');
-    if (key === 'grain') consumption = foodFactoryGrainUse('earth') * newBuildingPowerFactor('earth');
-    if (key === 'food') production = foodFactoryProduction('earth') * newBuildingPowerFactor('earth');
-    if (key === 'steel') consumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + vehicleFactorySteelUse(id), 0);
+            if (key === 'steel') consumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + vehicleFactorySteelUse(id), 0);
     if (key === 'silicon') consumption = 0;
     if (key === 'lithiumBatteries') {
       production = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + Number(getOperationalBuildingsOnPlanet(id).lithiumBatteryFactory || 0) * 0.005 * getBuildingPowerFactor(id, 'lithiumBatteryFactory'), 0);
@@ -605,9 +607,7 @@ function renderEconomy() {
     if (key === 'luxuryFurniture') {
       production = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + luxuryFurnitureFactoryProduction(id), 0);
       consumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => { const body = ensureColonistData(id); return sum + (body?.furnitureLuxuryEnabled !== false && Number(getPlanetStorage(id).luxuryFurniture || 0) > 1e-12 ? colonistsOnPlanet(id) * 0.00002 : 0); }, 0);
-    }
-    if (key === 'algaeBiomass') production = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + Number(getOperationalBuildingsOnPlanet(id).algaeFarm || 0) * 0.1, 0);
-    const balance = production - consumption;
+    }    const balance = production - consumption;
     const balanceClass = Math.abs(balance) < 0.000001 ? 'balanced' : balance > 0 ? 'surplus' : 'shortage';
     const liquidResource = ['crudeOil','water','liquidFuel'].includes(key);
     const unit = liquidResource ? 'L/s' : 't/s';
