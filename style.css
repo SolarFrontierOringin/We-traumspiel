@@ -5471,3 +5471,57 @@ body.research-window-open .orbit {
   .global-chat-panel { right:8px; bottom:8px; width:calc(100vw - 16px); height:min(68dvh,520px); }
   .global-chat-toggle { padding:8px 9px; font-size:13px; }
 }
+
+
+/* Wirtschafts-Dashboard als eigenständiges Fenster: Spielwelt bleibt im Hintergrund ungeladen/unsichtbar. */
+body.economy-window-open .game-layout,
+body.economy-window-open #construction-queue-panel,
+body.economy-window-open #open-build-menu-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+body.economy-window-open .solar-system,
+body.economy-window-open .solar-system *,
+body.economy-window-open .solar-system-viewport,
+body.economy-window-open .planet,
+body.economy-window-open .orbit {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+#economy-panel.economy-panel:not([hidden]) {
+  position: fixed !important;
+  inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+         max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+  z-index: 2147483000 !important;
+  width: auto !important;
+  max-width: 1080px;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: auto !important;
+  border: 1px solid #385071 !important;
+  border-radius: 16px !important;
+  background: #09111f !important;
+  box-shadow: 0 0 0 100vmax rgba(2, 6, 14, .88), 0 18px 60px rgba(0,0,0,.65) !important;
+}
+#economy-panel.economy-panel:not([hidden]) .economy-head {
+  position: sticky;
+  top: -14px;
+  z-index: 5;
+  padding: 4px 0 10px;
+  background: #09111f;
+}
+#economy-panel .economy-section > summary {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 600px) {
+  #economy-panel.economy-panel:not([hidden]) {
+    inset: max(7px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-right))
+           max(7px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left)) !important;
+    padding: 12px !important;
+    border-radius: 13px !important;
+  }
+}
