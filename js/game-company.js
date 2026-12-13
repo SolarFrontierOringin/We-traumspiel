@@ -15,7 +15,7 @@ const COMPANY_RESOURCE_NAMES = {
   stone:'Stein', iron:'Eisen', coal:'Kohle', gas:'Gas', bauxite:'Bauxit', titanOre:'Titanerz',
   steel:'Stahl', silicon:'Silizium', copper:'Kupfer', aluminiumOxide:'Aluminiumoxid', aluminium:'Aluminium',
   titanium:'Titan', buildingMaterials:'Baustoffe', glass:'Glas', polymers:'Polymere',
-  rubber:'Gummi', plastics:'Kunststoff', electronics:'Elektronik', chips:'Chips', batteries:'Batterien',
+  rubber:'Gummi', plastics:'Kunststoff', electronics:'Elektronik', computers:'Computer', computers:'Computer', computers:'Computer', chips:'Chips', batteries:'Batterien',
   machines:'Maschinen', vehicles:'Fahrzeuge', water:'Wasser', bread:'Brot', grain:'Getreide',
   vegetables:'Gemüse', oxygen:'Sauerstoff', hydrogen:'Wasserstoff',
   helium:'Helium', helium3:'Helium-3', uranium:'Uran', processedUranium:'Aufbereitetes Uran',

@@ -5,8 +5,8 @@
 
 // Spiel- und Speicherformatversion getrennt halten:
 // appVersion = veröffentlichte Spielversion, schemaVersion = Struktur des JSON-Spielstands.
-const SFO_APP_VERSION = '1.2.3';
-const SFO_SAVE_SCHEMA_VERSION = 18;
+const SFO_APP_VERSION = '1.2.4';
+const SFO_SAVE_SCHEMA_VERSION = 19;
 const SFO_LAST_APP_VERSION_KEY = 'sfo_last_app_version_v1';
 
 function sfoCompareVersions(a, b) {
@@ -52,6 +52,7 @@ function sfoMigrateSaveData(data) {
   // v5-v11 ergänzen Register, Planeten, 4t-Atmosphärenregel, erlaubte Gase,
   // Gasplaneten-Atmosphären, Gaskraftwerk, Elyndras Nickelvorkommen und einzigartige Gebäude.
   // v12 vereinheitlicht die gespeicherten Bahnradii von Sonnensystem 1.
+  // v19 übernimmt die neuen planetenbezogenen Versorgungsschalter für Wein und Computer.
   if (currentSchema < SFO_SAVE_SCHEMA_VERSION) {
     data.schemaVersion = SFO_SAVE_SCHEMA_VERSION;
     data.version = SFO_SAVE_SCHEMA_VERSION;

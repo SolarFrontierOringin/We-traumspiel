@@ -1,18 +1,37 @@
 // ==========================================
 // NEUIGKEITEN & WIRTSCHAFT – Buttons
 // ==========================================
+function getColonistSatisfaction(id) {
+  const storage = getPlanetStorage(id);
+  const water = Number(storage.water || 0) > 1e-12;
+  const bread = Number(storage.bread || 0) > 1e-12;
+  const body = ensureColonistData(id);
+  const wine = body?.wineSupplyEnabled !== false && Number(storage.wine || 0) > 1e-12;
+  const computers = body?.computerSupplyEnabled !== false && Number(storage.computers || 0) > 1e-12;
+  if (!water) return 0;
+  const baseSatisfaction = !bread ? 50 : (wine ? 125 : 100);
+  // Wein und Computer sind Zusatzversorgung: beide Boni setzen Wasser und Brot voraus.
+  return Math.min(200, baseSatisfaction + (bread && computers ? 25 : 0));
+}
+
+function getColonistGrowthStep(id) {
+  const satisfaction = getColonistSatisfaction(id);
+  if (satisfaction >= 200) return [2, 60];
+  if (satisfaction >= 175) return [2, 70];
+  if (satisfaction >= 150) return [1, 60];
+  if (satisfaction >= 125) return [1, 90];
+  if (satisfaction >= 100) return [1, 110];
+  if (satisfaction >= 50) return [1, 120];
+  return [0, 0];
+}
+
 function getColonistHourlyGrowthEstimate(id) {
   const body = ensureColonistData(id);
   const pop = colonistsOnPlanet(id);
-  const storage = getPlanetStorage(id);
   if (!body || pop <= 0 || body.colonistGrowthPercent <= 0 || housingFree(id) <= 0 ||
-      Number(storage.bread || 0) <= 0 || Number(storage.water || 0) <= 0 ||
-      !getColonistAtmosphereStatus(id).normalHousingAllowed) return 0;
-  const [count, interval] = pop >= 90000 ? [7, 60] : pop >= 50000 ? [5, 45] : pop >= 20000 ? [4, 45] : pop >= 10000 ? [2, 45] : [1, 45];
-  const activeBonuses = (body.vehicleLuxuryEnabled !== false && Number(storage.vehicles || 0) > 0 ? 1 : 0) +
-    (body.chocolateLuxuryEnabled !== false && Number(storage.chocolate || 0) > 0 ? 1 : 0) +
-    (body.furnitureLuxuryEnabled !== false && Number(storage.luxuryFurniture || 0) > 0 ? 1 : 0);
-  return count / interval * (body.colonistGrowthPercent / 100) * 3600 * (1 + activeBonuses * 0.1);
+      getColonistSatisfaction(id) < 50 || !getColonistAtmosphereStatus(id).normalHousingAllowed) return 0;
+  const [count, interval] = getColonistGrowthStep(id);
+  return interval > 0 ? count / interval * (body.colonistGrowthPercent / 100) * 3600 : 0;
 }
 
 function renderColonistsPanel() {
@@ -38,7 +57,7 @@ function renderColonistsPanel() {
       <div class="colonists-summary-card"><span>🍞 Brotbedarf</span><strong data-bread-need>${foodNeed.toLocaleString('de-DE',{maximumFractionDigits:6})} t/s</strong></div>
       <div class="colonists-summary-card"><span>💧 Wasserbedarf</span><strong data-water-need>${waterNeed.toLocaleString('de-DE',{maximumFractionDigits:4})} L/s</strong></div>
     </div>
-    <p class="hint">Kolonisten starten bei 0. Die ersten ziehen nach Abschluss eines später festgelegten Auftrags ein. Bei 100 % Wachstum: bis 10.000 Kolonisten 1 je 45 Sekunden, ab 10.000: 2, ab 20.000: 4, ab 50.000: 5 je 45 Sekunden; ab 90.000: 7 je Ingame-Minute. Wohnraum, Brot und Wasser erforderlich.</p>
+    <p class="hint">Die Zufriedenheit wird für jeden Planeten einzeln berechnet: Wasser = 50 %, Wasser und Brot = 100 %, Wasser, Brot und Wein = 125 %. Computer geben zusätzlich 25 Prozentpunkte Zufriedenheit, sofern Wasser vorhanden ist. Die Zufriedenheit bestimmt das Kolonistenwachstum. Wasser ist Grundversorgung; ohne Wasser gibt es kein Wachstum. Freier Wohnraum und geeignete Atmosphärenbedingungen sind ebenfalls erforderlich.</p>
     <div class="colonists-planet-list">
       ${ids.map(id => {
         const body = ensureColonistData(id);
@@ -46,7 +65,10 @@ function renderColonistsPanel() {
         const pop = Number(body?.colonists || 0);
         const capacity = housingCapacity(id);
         const free = Math.max(0, capacity - pop);
-        const supplied = pop <= 0 || (Number(storage.bread || 0) > 0 && Number(storage.water || 0) > 0);
+        const supplied = pop <= 0 || Number(storage.water || 0) > 0;
+        const satisfaction = getColonistSatisfaction(id);
+        const [growthBatch, growthInterval] = getColonistGrowthStep(id);
+        const satisfactionLabel = satisfaction >= 150 ? 'Wasser, Brot, Wein und Computer' : satisfaction >= 125 ? 'Wasser, Brot und Wein' : satisfaction >= 100 ? 'Wasser und Brot' : satisfaction >= 75 ? 'Wasser und Computer' : satisfaction >= 50 ? 'Nur Wasser' : 'Wasser fehlt';
         const housingText = housingBuildingKeys.filter(key => Number(getBuildingsOnPlanet(id)[key] || 0) > 0).map(key => `${buildingTypes[key].name}: ${getBuildingsOnPlanet(id)[key]}`).join(' · ') || 'Keine Wohngebäude';
         return `<details class="colonists-planet-card" data-planet-id="${id}" ${openPlanetIds.has(id) ? 'open' : ''}>
           <summary class="colonists-planet-head"><h3>${body.name}</h3><span><strong data-pop="${id}">${pop.toLocaleString('de-DE')} Kolonisten</strong><span class="colonists-expand-hint"> · Details</span></span></summary>
@@ -55,14 +77,24 @@ function renderColonistsPanel() {
           <div class="stat"><span>Frei verfügbar</span><strong>${Math.floor(Number(window.SolarFrontierWorkforce?.getSummary?.(id, body)?.freeWorkers ?? pop)).toLocaleString('de-DE')}</strong></div>
           <div class="stat"><span>Brot im Oberflächenlager</span><strong data-bread="${id}">${Number(storage.bread || 0).toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
           <div class="stat"><span>Wasser im Oberflächenlager</span><strong data-water="${id}">${Number(storage.water || 0).toLocaleString('de-DE',{maximumFractionDigits:2})} L</strong></div>
+          <div class="stat"><span>Wein im Oberflächenlager</span><strong data-wine="${id}">${Number(storage.wine || 0).toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
+          <div class="stat"><span>Computer im Oberflächenlager</span><strong data-computers="${id}">${Number(storage.computers || 0).toLocaleString('de-DE',{maximumFractionDigits:4})} t</strong></div>
+          <div class="colonist-satisfaction" data-satisfaction-card="${id}">
+            <div class="colonist-satisfaction-head"><span>Kolonistenzufriedenheit</span><strong data-satisfaction-value="${id}">${satisfaction} %</strong></div>
+            <div class="colonist-satisfaction-track"><div class="colonist-satisfaction-fill" data-satisfaction-fill="${id}" style="width:${Math.min(100,satisfaction/1.25)}%"></div></div>
+            <small data-satisfaction-label="${id}">${satisfactionLabel}</small>
+          </div>
           <div class="stat"><span>Fahrzeuge im Oberflächenlager</span><strong data-vehicles="${id}">${formatTons(Number(storage.vehicles || 0))}</strong></div>
           <div class="luxury-controls" aria-label="Luxusgüter für ${body.name}">
             <div class="luxury-control"><button type="button" data-toggle-vehicle-luxury="${id}" class="luxury-switch ${body.vehicleLuxuryEnabled ? 'is-on' : 'is-off'}" aria-pressed="${body.vehicleLuxuryEnabled ? 'true' : 'false'}">🚗 Fahrzeuge<br><span>${body.vehicleLuxuryEnabled ? 'EIN' : 'AUS'}</span></button><small data-vehicle-luxury-status="${id}">${Number(storage.vehicles || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'}</small></div>
             <div class="luxury-control"><button type="button" data-toggle-chocolate-luxury="${id}" class="luxury-switch ${body.chocolateLuxuryEnabled ? 'is-on' : 'is-off'}" aria-pressed="${body.chocolateLuxuryEnabled ? 'true' : 'false'}">🍫 Schokolade<br><span>${body.chocolateLuxuryEnabled ? 'EIN' : 'AUS'}</span></button><small data-chocolate-luxury-status="${id}">${Number(storage.chocolate || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'}</small></div>
             <div class="luxury-control"><button type="button" data-toggle-furniture-luxury="${id}" class="luxury-switch ${body.furnitureLuxuryEnabled ? 'is-on' : 'is-off'}" aria-pressed="${body.furnitureLuxuryEnabled ? 'true' : 'false'}">🛋️ Luxusmöbel<br><span>${body.furnitureLuxuryEnabled ? 'EIN' : 'AUS'}</span></button><small data-furniture-luxury-status="${id}">${Number(storage.luxuryFurniture || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'}</small></div>
+            <div class="luxury-control"><button type="button" data-toggle-wine-supply="${id}" class="luxury-switch ${body.wineSupplyEnabled !== false ? 'is-on' : 'is-off'}" aria-pressed="${body.wineSupplyEnabled !== false ? 'true' : 'false'}">🍷 Wein<br><span>${body.wineSupplyEnabled !== false ? 'EIN' : 'AUS'}</span></button><small data-wine-supply-status="${id}">${Number(storage.wine || 0) > 1e-12 ? 'Lager: vorhanden · +25 %' : 'Lager: leer · kein Bonus'}</small></div>
+            <div class="luxury-control"><button type="button" data-toggle-computer-supply="${id}" class="luxury-switch ${body.computerSupplyEnabled !== false ? 'is-on' : 'is-off'}" aria-pressed="${body.computerSupplyEnabled !== false ? 'true' : 'false'}">💻 Computer<br><span>${body.computerSupplyEnabled !== false ? 'EIN' : 'AUS'}</span></button><small data-computer-supply-status="${id}">${Number(storage.computers || 0) > 1e-12 ? 'Lager: vorhanden · +25 %' : 'Lager: leer · kein Bonus'}</small></div>
           </div>
-          <div class="stat"><span>Versorgungsstatus</span><strong data-supply="${id}" class="${supplied ? 'good' : 'warn'}">${pop === 0 ? 'Noch keine Kolonisten' : supplied ? 'Versorgung vorhanden' : 'Wachstum gestoppt: Brot oder Wasser fehlt'}</strong></div>
+          <div class="stat"><span>Versorgungsstatus</span><strong data-supply="${id}" class="${supplied ? 'good' : 'warn'}">${pop === 0 ? 'Noch keine Kolonisten' : supplied ? 'Versorgung vorhanden' : 'Wachstum gestoppt: Wasser fehlt'}</strong></div>
           <div class="stat"><span>Wohngebäude</span><strong>${housingText}</strong></div>
+          <div class="stat"><span>Wachstumsschritt</span><strong data-growth-step="${id}">${growthBatch > 0 ? `${growthBatch} Kolonist${growthBatch > 1 ? 'en' : ''} alle ${growthInterval} Sekunden` : 'Pausiert'}</strong></div>
           <div class="stat"><span>Zugewinn pro Stunde</span><strong data-growth-rate="${id}">${getColonistHourlyGrowthEstimate(id).toLocaleString('de-DE',{maximumFractionDigits:2})} Kolonisten</strong></div>
           <label class="colonists-growth-label" for="colonist-growth-${id}">Bevölkerungswachstum: <strong data-growth-value="${id}">${body.colonistGrowthPercent}%</strong></label>
           <input id="colonist-growth-${id}" class="colonist-growth-slider" type="range" min="0" max="100" step="1" value="${body.colonistGrowthPercent}" data-growth-planet="${id}">
@@ -96,6 +128,18 @@ function renderColonistsPanel() {
     const id = button.dataset.toggleChocolateLuxury;
     const body = ensureColonistData(id);
     body.chocolateLuxuryEnabled = body.chocolateLuxuryEnabled === false;
+    saveGame(false);
+    renderColonistsPanel();
+  }));
+  panel.querySelectorAll('[data-toggle-wine-supply]').forEach(button => button.addEventListener('click', () => {
+    const body = ensureColonistData(button.dataset.toggleWineSupply);
+    body.wineSupplyEnabled = body.wineSupplyEnabled === false;
+    saveGame(false);
+    renderColonistsPanel();
+  }));
+  panel.querySelectorAll('[data-toggle-computer-supply]').forEach(button => button.addEventListener('click', () => {
+    const body = ensureColonistData(button.dataset.toggleComputerSupply);
+    body.computerSupplyEnabled = body.computerSupplyEnabled === false;
     saveGame(false);
     renderColonistsPanel();
   }));
@@ -152,12 +196,22 @@ function refreshColonistsPanelLive() {
   setText('[data-water-need]', `${(total * (2 / 86400)).toLocaleString('de-DE',{maximumFractionDigits:8})} L/s`);
   for (const id of ids) {
     const pop = colonistsOnPlanet(id), capacity = housingCapacity(id), storage = getPlanetStorage(id);
-    const supplied = pop <= 0 || (Number(storage.bread || 0) > 0 && Number(storage.water || 0) > 0);
+    const supplied = pop <= 0 || Number(storage.water || 0) > 0;
     setText(`[data-pop="${id}"]`, `${pop.toLocaleString('de-DE')} Kolonisten`);
     setText(`[data-growth-rate="${id}"]`, `${getColonistHourlyGrowthEstimate(id).toLocaleString('de-DE',{maximumFractionDigits:2})} Kolonisten`);
     setText(`[data-housing="${id}"]`, `${pop} / ${capacity} · ${Math.max(0,capacity-pop)} frei`);
     setText(`[data-bread="${id}"]`, `${Number(storage.bread || 0).toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
     setText(`[data-water="${id}"]`, `${Number(storage.water || 0).toLocaleString('de-DE',{maximumFractionDigits:2})} L`);
+    setText(`[data-wine="${id}"]`, `${Number(storage.wine || 0).toLocaleString('de-DE',{maximumFractionDigits:4})} t`);
+    const satisfaction = getColonistSatisfaction(id);
+    const satisfactionValue = panel.querySelector(`[data-satisfaction-value="${id}"]`);
+    const satisfactionFill = panel.querySelector(`[data-satisfaction-fill="${id}"]`);
+    const satisfactionLabel = panel.querySelector(`[data-satisfaction-label="${id}"]`);
+    if (satisfactionValue) satisfactionValue.textContent = `${satisfaction} %`;
+    if (satisfactionFill) satisfactionFill.style.width = `${Math.min(100,satisfaction/1.25)}%`;
+    if (satisfactionLabel) satisfactionLabel.textContent = satisfaction >= 150 ? 'Wasser, Brot, Wein und Computer' : satisfaction >= 125 ? 'Wasser, Brot und Wein' : satisfaction >= 100 ? 'Wasser und Brot' : satisfaction >= 50 ? 'Nur Wasser' : 'Wasser fehlt';
+    const [growthBatch, growthInterval] = getColonistGrowthStep(id);
+    setText(`[data-growth-step="${id}"]`, growthBatch > 0 ? `${growthBatch} Kolonist${growthBatch > 1 ? 'en' : ''} alle ${growthInterval} Sekunden` : 'Pausiert');
     setText(`[data-vehicles="${id}"]`, formatTons(Number(storage.vehicles || 0)));
     const luxuryStatus = panel.querySelector(`[data-vehicle-luxury-status="${id}"]`);
     if (luxuryStatus) { luxuryStatus.textContent = Number(storage.vehicles || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'; luxuryStatus.classList.toggle('good', ensureColonistData(id).vehicleLuxuryEnabled && Number(storage.vehicles || 0) > 1e-12); luxuryStatus.classList.toggle('warn', !ensureColonistData(id).vehicleLuxuryEnabled || Number(storage.vehicles || 0) <= 1e-12); }
@@ -189,9 +243,39 @@ function refreshColonistsPanelLive() {
       furnitureToggle.innerHTML = `🛋️ Luxusmöbel<br><span>${furnitureEnabled ? 'EIN' : 'AUS'}</span>`;
       furnitureToggle.classList.toggle('is-on', furnitureEnabled); furnitureToggle.classList.toggle('is-off', !furnitureEnabled); furnitureToggle.setAttribute('aria-pressed', String(furnitureEnabled));
     }
+    const wineSupplyEnabled = ensureColonistData(id).wineSupplyEnabled !== false;
+    const wineAvailable = Number(storage.wine || 0) > 1e-12;
+    const wineSupplyStatus = panel.querySelector(`[data-wine-supply-status="${id}"]`);
+    if (wineSupplyStatus) {
+      wineSupplyStatus.textContent = wineAvailable ? 'Lager: vorhanden · +25 %' : 'Lager: leer · kein Bonus';
+      wineSupplyStatus.classList.toggle('good', wineSupplyEnabled && wineAvailable);
+      wineSupplyStatus.classList.toggle('warn', !wineSupplyEnabled || !wineAvailable);
+    }
+    const wineSupplyToggle = panel.querySelector(`[data-toggle-wine-supply="${id}"]`);
+    if (wineSupplyToggle) {
+      wineSupplyToggle.innerHTML = `🍷 Wein<br><span>${wineSupplyEnabled ? 'EIN' : 'AUS'}</span>`;
+      wineSupplyToggle.classList.toggle('is-on', wineSupplyEnabled);
+      wineSupplyToggle.classList.toggle('is-off', !wineSupplyEnabled);
+      wineSupplyToggle.setAttribute('aria-pressed', String(wineSupplyEnabled));
+    }
+    const computerSupplyEnabled = ensureColonistData(id).computerSupplyEnabled !== false;
+    const computerAvailable = Number(storage.computers || 0) > 1e-12;
+    const computerSupplyStatus = panel.querySelector(`[data-computer-supply-status="${id}"]`);
+    if (computerSupplyStatus) {
+      computerSupplyStatus.textContent = computerAvailable ? 'Lager: vorhanden · +25 %' : 'Lager: leer · kein Bonus';
+      computerSupplyStatus.classList.toggle('good', computerSupplyEnabled && computerAvailable);
+      computerSupplyStatus.classList.toggle('warn', !computerSupplyEnabled || !computerAvailable);
+    }
+    const computerSupplyToggle = panel.querySelector(`[data-toggle-computer-supply="${id}"]`);
+    if (computerSupplyToggle) {
+      computerSupplyToggle.innerHTML = `💻 Computer<br><span>${computerSupplyEnabled ? 'EIN' : 'AUS'}</span>`;
+      computerSupplyToggle.classList.toggle('is-on', computerSupplyEnabled);
+      computerSupplyToggle.classList.toggle('is-off', !computerSupplyEnabled);
+      computerSupplyToggle.setAttribute('aria-pressed', String(computerSupplyEnabled));
+    }
     const status = panel.querySelector(`[data-supply="${id}"]`);
     if (status) {
-      status.textContent = pop === 0 ? 'Noch keine Kolonisten' : supplied ? 'Versorgung vorhanden' : 'Wachstum gestoppt: Brot oder Wasser fehlt';
+      status.textContent = pop === 0 ? 'Noch keine Kolonisten' : supplied ? 'Wasser-Grundversorgung vorhanden' : 'Wachstum gestoppt: Wasser fehlt';
       status.classList.toggle('good', supplied);
       status.classList.toggle('warn', !supplied);
     }

@@ -15,7 +15,7 @@ const AI_COMPANY_CONFIG = [
 const AI_TICK_INTERVAL_MS = 5 * 60 * 1000; // fünf Spielminuten zwischen strategischen Entscheidungen
 const AI_RESOURCE_NAMES = {
   iron: 'Eisen', steel: 'Stahl', stone: 'Stein', buildingMaterials: 'Baustoffe',
-  glass: 'Glas', electronics: 'Elektronik', silicon: 'Silizium', chips: 'Chips',
+  glass: 'Glas', electronics: 'Elektronik', computers: 'Computer', computers: 'Computer', silicon: 'Silizium', chips: 'Chips',
   batteries: 'Batterien', machines: 'Maschinen', nickelOre: 'Nickelerz',
   graphite: 'Graphit', crudeOil: 'Rohöl', polymers: 'Polymere', copper: 'Kupfer'
 };
@@ -193,7 +193,7 @@ function updateAICompanies(now = gameNow()) {
 // ==========================================
 const AI_EXCHANGE_RESOURCES = ['iron','steel','stone','buildingMaterials','glass','electronics','silicon','chips','batteries','machines','copper'];
 const AI_EXCHANGE_TICK_MS = 5 * 60 * 1000;
-const AI_EXCHANGE_NAMES = {iron:'Eisen',steel:'Stahl',stone:'Stein',buildingMaterials:'Baustoffe',glass:'Glas',electronics:'Elektronik',silicon:'Silizium',chips:'Chips',batteries:'Batterien',machines:'Maschinen',copper:'Kupfer'};
+const AI_EXCHANGE_NAMES = {iron:'Eisen',steel:'Stahl',stone:'Stein',buildingMaterials:'Baustoffe',glass:'Glas',electronics:'Elektronik', computers:'Computer', computers:'Computer',silicon:'Silizium',chips:'Chips',batteries:'Batterien',machines:'Maschinen',copper:'Kupfer'};
 const FREE_EXCHANGE_PLANETS = [...FREE_POPULATION_PLANETS]
   .filter(id => id !== 'sun')
   .map(id => ({ id, name: bodies[id]?.name || id }));
