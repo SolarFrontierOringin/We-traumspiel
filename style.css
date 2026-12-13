@@ -5525,3 +5525,30 @@ body.economy-window-open .orbit {
     border-radius: 13px !important;
   }
 }
+
+
+/* Eigenständiges Spielerprofil-Fenster */
+.player-profile-panel{border:1px solid #385071;border-radius:16px;background:#09111f;color:#e8eef8;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#player-profile-panel.player-profile-panel:not([hidden]){position:fixed!important;inset:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;z-index:2147483000!important;width:auto!important;max-width:760px;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:auto!important;box-shadow:0 0 0 100vmax rgba(2,6,14,.88),0 18px 60px rgba(0,0,0,.65)!important}
+.player-profile-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:sticky;top:-14px;z-index:2;padding:4px 0 12px;background:#09111f;border-bottom:1px solid #263754}
+.player-profile-head h2{margin:0 0 4px}.player-profile-identity{display:flex;align-items:center;gap:14px;padding:18px 4px;border-bottom:1px solid #263754}.player-profile-avatar{width:64px;height:64px;display:grid;place-items:center;border:1px solid #385071;border-radius:14px;background:#14243a;font-size:30px;flex:none}.player-profile-identity strong,.player-profile-identity small{display:block}.player-profile-identity strong{font-size:19px;overflow-wrap:anywhere}.player-profile-identity small{color:#aab8ce;margin-top:5px}.player-profile-value{display:grid;gap:7px;margin:16px 0;padding:16px;border:1px solid #31547a;border-radius:13px;background:#0c1b2e}.player-profile-value span,.player-profile-details span{color:#aab8ce;font-size:13px}.player-profile-value strong{font-size:clamp(23px,5vw,32px);color:#75e09b;overflow-wrap:anywhere}.player-profile-details{display:grid;gap:0;border:1px solid #263754;border-radius:12px;overflow:hidden}.player-profile-details>div{display:grid;gap:5px;padding:12px;border-bottom:1px solid #263754}.player-profile-details>div:last-child{border-bottom:0}.player-profile-details strong{font-size:14px;overflow-wrap:anywhere}.player-profile-note{color:#aab8ce;font-size:13px;line-height:1.5;margin:14px 2px 2px}
+body.player-profile-window-open .game-layout,body.player-profile-window-open .construction-queue-panel,body.player-profile-window-open .open-build-menu-button{visibility:hidden!important;pointer-events:none!important}
+body.player-profile-window-open .solar-system,body.player-profile-window-open .solar-system *,body.player-profile-window-open .planet,body.player-profile-window-open .orbit{animation-play-state:paused!important;transition:none!important}
+
+/* Kennzahlen-Kacheln im Spielerprofil */
+.player-profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.player-profile-stat{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:94px;padding:14px;border:1px solid #31547a;border-radius:13px;background:#0c1b2e}
+.player-profile-stat span{color:#aab8ce;font-size:13px;line-height:1.35}
+.player-profile-stat strong{font-size:clamp(25px,5vw,34px);line-height:1.1;color:#75c5ff;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.player-profile-stats{grid-template-columns:1fr}}
+
+/* Gast-Unternehmensprofil */
+.player-profile-name-editor{display:grid;gap:8px;margin:14px 0;padding:14px;border:1px solid #31547a;border-radius:12px;background:#0c1b2e}
+.player-profile-name-editor>label{font-weight:700;color:#e8eef8}
+.player-profile-name-row{display:flex;gap:8px;align-items:stretch}
+.player-profile-name-row input{min-width:0;flex:1;padding:11px 12px;border:1px solid #49617f;border-radius:9px;background:#07101d;color:#e8eef8;font:inherit}
+.player-profile-name-row button{flex:none}
+#player-profile-name-status{margin:0;line-height:1.4}
+#player-profile-name-status.is-error{color:#ff8585}
+#player-profile-company-id{font-size:11px;overflow-wrap:anywhere;user-select:all}
+@media(max-width:420px){.player-profile-name-row{flex-direction:column}.player-profile-name-row button{width:100%}}

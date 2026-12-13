@@ -348,6 +348,7 @@
       </div>
       <div class="main-menu-items">
         <button id="economy-button" class="menu-item">📊 <span>Wirtschaft</span></button>
+        <button id="player-profile-button" class="menu-item" type="button">👤 <span>Spielerprofil</span></button>
         <button id="company-headquarters-button" class="menu-item" hidden>🏢 <span>Unternehmen</span></button>
         <button id="colonists-button" class="menu-item">👥 <span>Bevölkerungszentrale</span></button>
         <button id="unique-buildings-button" class="menu-item">🏛️ <span>Einzigartige Gebäude</span></button>
@@ -604,6 +605,34 @@
       <div id="economy-content"></div>
     </section>
 
+    <section id="player-profile-panel" class="player-profile-panel" hidden aria-label="Spielerprofil">
+      <div class="player-profile-head">
+        <div><h2>👤 Spielerprofil</h2><div class="hint">Dein Unternehmen in Solar Frontier: Origins</div></div>
+        <button id="player-profile-close" class="icon-button" type="button" aria-label="Profil schließen">✕</button>
+      </div>
+      <div id="player-profile-content" class="player-profile-content">
+        <div class="player-profile-identity">
+          <div class="player-profile-avatar" aria-hidden="true">🏢</div>
+          <div><strong id="player-profile-company-name">Noch kein Online-Unternehmen</strong><small>Unternehmensprofil</small></div>
+        </div>
+        <div class="player-profile-value"><span>Unternehmenswert</span><strong id="player-profile-company-value">Wird berechnet …</strong></div>
+        <div class="player-profile-stats">
+          <div class="player-profile-stat"><span>Gebäude auf allen Planeten</span><strong id="player-profile-building-count">0</strong></div>
+          <div class="player-profile-stat"><span>Einzigartige Gebäude</span><strong id="player-profile-unique-building-count">0</strong></div>
+        </div>
+        <div class="player-profile-name-editor">
+          <label for="player-profile-company-input">Unternehmensnamen festlegen</label>
+          <div class="player-profile-name-row"><input id="player-profile-company-input" type="text" minlength="3" maxlength="32" autocomplete="organization" placeholder="z. B. Galactic Industries"><button id="player-profile-company-save" type="button" class="small-button">Speichern</button></div>
+          <p id="player-profile-name-status" class="hint" role="status">Wähle deinen Unternehmensnamen. Er muss weltweit einzigartig sein.</p>
+        </div>
+        <div class="player-profile-details">
+          <div><span>Gast-Unternehmens-ID</span><strong id="player-profile-company-id">Wird erstellt …</strong></div>
+          <div><span>Gründungsdatum</span><strong>Wird bei der ersten Namensreservierung festgelegt</strong></div>
+        </div>
+        <p class="player-profile-note">Du spielst zunächst ohne Online-Anmeldung. Deine Gast-ID und dein Unternehmensname bleiben auf diesem Gerät gespeichert. Später können wir dieses Profil mit einem Spielerkonto verbinden.</p>
+      </div>
+    </section>
+
     <section id="top-resources" class="top-resources" aria-label="Rohstoffübersicht"></section>
 
     <section id="save-menu" class="save-menu" hidden>
@@ -709,7 +738,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/cloud-sync.js?v=cloud-restore-pagehide-fix-20261116"></script>
    <script src="js/online-status.js?v=online-presence-20261211"></script>
-  <script src="js/global-chat.js?v=global-chat-20261213-1.2.3"></script>
+  <script src="js/guest-profile.js?v=guest-profile-20261213-1.2.3"></script>
+  <script src="js/global-chat.js?v=guest-chat-20261213-1.2.3"></script>
   <script src="js/game-planets.js?v=system2-orbit-satellites-1.1.8"></script>
   <script src="js/game-asteroids.js?v=asteroids-split-20261116"></script>
   <script src="js/game-atmosphere.js?v=verdantia-70bar-20261130"></script>
@@ -754,5 +784,67 @@
 })();
 </script>
 
+<script>
+/* Eigenständiges Spielerprofil – nutzt die bestehende Unternehmenswert-Berechnung. */
+(function(){
+  const button=document.getElementById('player-profile-button');
+  const panel=document.getElementById('player-profile-panel');
+  const close=document.getElementById('player-profile-close');
+  const menu=document.getElementById('main-menu');
+  if(!button||!panel||!close)return;
+  const otherPanels=['#news-panel','#economy-panel','#research-panel','#tasks-panel','#introduction-panel','#colonists-panel','#settings-panel','#market-panel','#company-panel','#company-headquarters-panel','#flight-center-panel','#cyclic-missions-panel','#asteroids-panel'];
+  function formatValue(value){
+    const n=Number(value)||0;
+    return `${n.toLocaleString('de-DE',{maximumFractionDigits:2})} GünniDollar`;
+  }
+  function renderProfile(){
+    const value=document.getElementById('player-profile-company-value');
+    if(!value)return;
+    try{
+      if(typeof calculateCompanyValue==='function'){
+        const result=calculateCompanyValue();
+        value.textContent=formatValue(result&&result.total);
+      }else value.textContent='Noch nicht verfügbar';
+    }catch(error){
+      console.warn('Unternehmenswert im Spielerprofil konnte nicht berechnet werden:',error);
+      value.textContent='Derzeit nicht verfügbar';
+    }
+    try{
+      let buildingCount=0;
+      if(typeof bodies==='object' && typeof getBuildingsOnPlanet==='function'){
+        for(const planetId of Object.keys(bodies)){
+          if(planetId==='sun')continue;
+          const counts=getBuildingsOnPlanet(planetId)||{};
+          for(const amount of Object.values(counts)) buildingCount+=Math.max(0,Math.floor(Number(amount)||0));
+        }
+      }
+      const buildingNode=document.getElementById('player-profile-building-count');
+      if(buildingNode)buildingNode.textContent=buildingCount.toLocaleString('de-DE');
+      const unique=state?.uniqueBuildings||{};
+      const uniqueCount=['researchHQ','rocketSilo','satelliteCenter'].filter(key=>Boolean(unique[key]?.built)).length;
+      const uniqueNode=document.getElementById('player-profile-unique-building-count');
+      if(uniqueNode)uniqueNode.textContent=uniqueCount.toLocaleString('de-DE');
+    }catch(error){
+      console.warn('Gebäudezahlen im Spielerprofil konnten nicht berechnet werden:',error);
+      const buildingNode=document.getElementById('player-profile-building-count');
+      const uniqueNode=document.getElementById('player-profile-unique-building-count');
+      if(buildingNode)buildingNode.textContent='–';
+      if(uniqueNode)uniqueNode.textContent='–';
+    }
+  }
+  button.addEventListener('click',()=>{
+    panel.hidden=false;
+    otherPanels.forEach(selector=>{const el=document.querySelector(selector);if(el)el.hidden=true;});
+    if(menu)menu.hidden=true;
+    document.body.classList.add('player-profile-window-open');
+    renderProfile();
+  });
+  function closeProfile(){panel.hidden=true;document.body.classList.remove('player-profile-window-open');}
+  close.addEventListener('click',closeProfile);
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden)closeProfile();});
+  const observer=new MutationObserver(()=>{if(panel.hidden)document.body.classList.remove('player-profile-window-open');});
+  observer.observe(panel,{attributes:true,attributeFilter:['hidden']});
+})();
+</script>
 </body>
 </html>
