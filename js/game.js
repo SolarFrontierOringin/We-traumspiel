@@ -35,7 +35,8 @@ const musicTracks = [
   { src: 'Ruskerdax - Pondering the Cosmos.mp3', title: 'Pondering the Cosmos' },
   { src: 'humanstudioed-cyberpunk-techno-510219.mp3', title: 'Cyberpunk Techno' },
   { src: 'audio/psychronic-celtic-winds-439101.mp3', title: 'Celtic Winds' },
-  { src: 'background-music-04.mp3', title: 'Traditional Irish Tin Whistle' }
+  { src: 'background-music-04.mp3', title: 'Traditional Irish Tin Whistle' },
+  { src: 'alanajordan-how-do-we-fix-this-345216.mp3', title: 'How Do We Fix This' }
 ];
 let currentMusicTrack = 0;
 let audioSettings = (() => {
