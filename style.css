@@ -5552,3 +5552,11 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
 #player-profile-name-status.is-error{color:#ff8585}
 #player-profile-company-id{font-size:11px;overflow-wrap:anywhere;user-select:all}
 @media(max-width:420px){.player-profile-name-row{flex-direction:column}.player-profile-name-row button{width:100%}}
+
+/* Planetare Kolonistenzufriedenheit */
+.colonist-satisfaction{display:grid;gap:6px;margin:10px 12px;padding:10px 11px;border:1px solid #31506e;border-radius:10px;background:#0a1a2a}
+.colonist-satisfaction-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.colonist-satisfaction-head strong{font-size:18px;color:#8ce6b0;font-variant-numeric:tabular-nums}
+.colonist-satisfaction-track{height:10px;border-radius:99px;overflow:hidden;background:#26384d}
+.colonist-satisfaction-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#d69e36,#16a36a);transition:width .2s ease}
+.colonist-satisfaction small{color:#aab8ce;font-size:12px}
