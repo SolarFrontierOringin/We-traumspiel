@@ -27,6 +27,8 @@ Weinberg mit Kuppel
 
 
 Füge führ alle Gebäude eine Gebäudekarte  hinzu. Die neuen Gebäude kommen in den Reiter Landwirtscahft und Versorgung ab den gebäude Industrie bäckerei. 
+Füge alle 3 Gebäude der Strom.js und arbeiter.js und co2.js hinzu.
+Aktuell benötigen sie kein strom keine arbeotwskraft erzeugt kein co2
 
 
 
