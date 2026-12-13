@@ -172,7 +172,7 @@
     const sentAt = new Date().toISOString();
     try {
       const { data, error } = await client.from(TABLE).insert({
-        player_id: guest.playerId, company: companyLabel(), message: text, sent_at: sentAt
+        player_id: guest.playerId, username: companyLabel(), company: companyLabel(), message: text, sent_at: sentAt
       }).select('id, company, message, sent_at').single();
       if (error) throw error;
       const payload = { id: String(data.id), company: data.company, text: data.message, sentAt: data.sent_at };
