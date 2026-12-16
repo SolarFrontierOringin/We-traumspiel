@@ -45,6 +45,73 @@
   const SATELLITE_STORAGE_CAPACITY = 100;
   const SATELLITE_ORBIT_CAPACITY = 20;
 
+  const INTERSTELLAR_WERFT_COSTS = {
+    steel: 20000,
+    buildingMaterials: 20000,
+    glass: 10000,
+    chips: 5000,
+    microchip: 3000
+  };
+  const INTERSTELLAR_WERFT_BUILD_MS = 2 * 60 * 60 * 1000;
+
+  function ensureInterstellarWerft() {
+    if (!state.uniqueBuildings || typeof state.uniqueBuildings !== 'object') state.uniqueBuildings = {};
+    let werft = state.uniqueBuildings.interstellarWerft;
+    if (!werft || typeof werft !== 'object') werft = state.uniqueBuildings.interstellarWerft = {};
+    werft.built = Boolean(werft.built);
+    werft.everBuilt = Boolean(werft.everBuilt || werft.built);
+    werft.constructionStartedAt = Math.max(0, Number(werft.constructionStartedAt) || 0);
+    werft.constructionCompletesAt = Math.max(0, Number(werft.constructionCompletesAt) || 0);
+
+    // Fertigstellung läuft ausschließlich über die bestehende lokale Spieluhr.
+    if (!werft.built && werft.constructionCompletesAt > 0 && gameNow() >= werft.constructionCompletesAt) {
+      werft.built = true;
+      werft.everBuilt = true;
+      werft.constructionStartedAt = 0;
+      werft.constructionCompletesAt = 0;
+      saveGame(false);
+      notify('Die Interstellare Werft auf Nivaris ist fertiggestellt.');
+    }
+    return werft;
+  }
+
+  function buildInterstellarWerft() {
+    const werft = ensureInterstellarWerft();
+    if (werft.built || werft.everBuilt || werft.constructionCompletesAt > 0) {
+      return notify('Die Interstellare Werft kann pro Spielstand nur einmal errichtet werden.', false);
+    }
+    if (!bodies.nivaris) return notify('Nivaris wurde in diesem Spielstand nicht gefunden.', false);
+
+    const storage = getPlanetStorage('nivaris');
+    const resourceNames = {
+      steel: 'Stahl',
+      buildingMaterials: 'Baustoffe',
+      glass: 'Glas',
+      chips: 'Chips',
+      microchip: 'MikroChips'
+    };
+    const missing = Object.entries(INTERSTELLAR_WERFT_COSTS)
+      .filter(([key, amount]) => Number(storage[key] || 0) < amount);
+    if (missing.length) {
+      return notify(
+        `Auf Nivaris fehlen Bauressourcen: ${missing.map(([key, amount]) =>
+          `${fmt(amount - Number(storage[key] || 0))} t ${resourceNames[key]}`).join(', ')}.`,
+        false
+      );
+    }
+
+    for (const [key, amount] of Object.entries(INTERSTELLAR_WERFT_COSTS)) {
+      storage[key] = Number(storage[key] || 0) - amount;
+    }
+    const now = gameNow();
+    werft.constructionStartedAt = now;
+    werft.constructionCompletesAt = now + INTERSTELLAR_WERFT_BUILD_MS;
+    werft.everBuilt = true;
+    saveGame(false);
+    renderUniqueBuildings();
+    notify('Bau der Interstellaren Werft auf Nivaris gestartet. Bauzeit: 2 Ingame-Stunden.');
+  }
+
   function ensureSilo() {
     if (!state.uniqueBuildings || typeof state.uniqueBuildings !== 'object') state.uniqueBuildings = {};
     let silo = state.uniqueBuildings.rocketSilo;
@@ -693,6 +760,34 @@
         ${ensureSatelliteCenter().constructionCompletesAt > gameNow() ? `<p class="unique-building-note">Fertigstellung in ${formatGameDuration(ensureSatelliteCenter().constructionCompletesAt - gameNow())}.</p>` : ''}
         ${ensureSatelliteCenter().built ? `<div class="unique-building-summary"><div><span>Forschungssatelliten</span><strong>${ensureSatelliteCenter().stored} / 100</strong></div><div><span>Entdeckungssatelliten</span><strong>${ensureSatelliteCenter().storedExploration} / 100</strong></div><div><span>Produktion</span><strong>${ensureSatelliteCenter().productionCompletesAt > gameNow() || ensureSatelliteCenter().explorationProductionCompletesAt > gameNow() ? 'Läuft' : 'Bereit'}</strong></div></div><button type="button" class="primary-button unique-open-hq" data-open-satellite-center>Satellitenverwaltung öffnen</button>` : '<p class="unique-building-note">Nach Fertigstellung können Forschungs- und Entdeckungssatelliten produziert, gelagert und auf die Planetenorbits verteilt werden.</p>'}
       </section>
+      <section class="unique-building-card interstellar-werft-card">
+        <div class="unique-building-card-head">
+          <div><span class="unique-building-kicker">EINZIGARTIGES GEBÄUDE · NIVARIS</span><h3>🚀 Interstellare Werft</h3>
+          <p class="hint">Spezialisierte Werft zur Vorbereitung des interstellaren Raketenbaus.</p></div>
+          <div class="unique-building-actions">${ensureInterstellarWerft().built
+            ? `<span class="unique-building-status is-built">Fertiggestellt</span>`
+            : ensureInterstellarWerft().constructionCompletesAt > gameNow()
+              ? `<span class="unique-building-status">Im Bau</span>`
+              : ensureInterstellarWerft().everBuilt
+                ? `<span class="unique-building-status">Bereits errichtet</span>`
+                : `<button type="button" class="primary-button" data-build-interstellar-werft>Bauen</button>`}</div>
+        </div>
+        <div class="unique-building-meta">
+          <div><span>Bauort</span><strong>Nivaris</strong></div>
+          <div><span>Bauanzahl</span><strong>Maximal 1 pro Spielstand</strong></div>
+          <div><span>Stahl</span><strong>20.000 t</strong></div>
+          <div><span>Baustoffe</span><strong>20.000 t</strong></div>
+          <div><span>Glas</span><strong>10.000 t</strong></div>
+          <div><span>Chips</span><strong>5.000 t</strong></div>
+          <div><span>MikroChips</span><strong>3.000 t</strong></div>
+          <div><span>Bauzeit</span><strong>2 Ingame-Stunden</strong></div>
+        </div>
+        ${ensureInterstellarWerft().constructionCompletesAt > gameNow()
+          ? `<p class="unique-building-note">Fertigstellung in ${formatGameDuration(ensureInterstellarWerft().constructionCompletesAt - gameNow())}.</p>`
+          : ensureInterstellarWerft().everBuilt
+            ? `<p class="unique-building-note">Die Interstellare Werft wurde in diesem Spielstand bereits errichtet.</p>`
+            : `<p class="unique-building-note">Die Werft kann ausschließlich auf Nivaris gebaut werden. Die Baukosten werden aus dem dortigen Lager abgezogen.</p>`}
+      </section>
       <p class="hint unique-building-footnote">Weitere einzigartige Gebäude können später in diesem Menü ergänzt werden.</p>`;
   }
 
@@ -840,6 +935,7 @@
     ensureHQ();
     ensureSilo();
     ensureSatelliteCenter();
+    ensureInterstellarWerft();
     const menuButton = document.querySelector('#unique-buildings-button');
     const panel = document.querySelector('#unique-buildings-panel');
     const close = document.querySelector('#unique-buildings-close');
@@ -869,6 +965,7 @@
       if (hqPanel) hqPanel.hidden = true;
     });
     document.addEventListener('click', event => {
+      if (event.target.closest('[data-build-interstellar-werft]')) return buildInterstellarWerft();
       const satelliteBuild = event.target.closest('[data-build-satellite-center]');
       if (satelliteBuild) return buildSatelliteCenter();
       const satelliteDemolish = event.target.closest('[data-demolish-satellite-center]');
@@ -933,6 +1030,7 @@
     lastObservedGameTime = gameNow();
     window.setInterval(() => {
       const now = gameNow();
+      ensureInterstellarWerft();
       if (now !== lastObservedGameTime) {
         lastObservedGameTime = now;
         processTime(now);
@@ -951,6 +1049,7 @@
     render: renderAll,
     getResearcherCount: () => ensureHQ().researchers,
     getDailyWages: () => ensureHQ().researchers * WAGE_PER_RESEARCHER_DAY,
-    isResearchHQBuilt: () => ensureHQ().built
+    isResearchHQBuilt: () => ensureHQ().built,
+    isInterstellarWerftBuilt: () => ensureInterstellarWerft().built
   };
 })();

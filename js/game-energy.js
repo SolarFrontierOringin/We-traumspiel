@@ -32,6 +32,9 @@
   window.SF_ENERGY_CONSUMERS = Object.freeze([
     { key: 'hydroelectricPlant', name: 'Wasserkraftwerk', perBuilding: 3, priority: 1 },
     { key: 'domeFarm', name: 'Kuppelfarm', perBuilding: 0, priority: 1 },
+    { key: 'grainFarmI', name: 'Getreidefarm I', perBuilding: 0, priority: 1 },
+    { key: 'grainFarmII', name: 'Getreidefarm II', perBuilding: 5, priority: 1 },
+    { key: 'domeFarmII', name: 'Kuppelfarm II', perBuilding: 5, priority: 1 },
     { key: 'industrialBakery', name: 'Industriebäckerei', perBuilding: 0, priority: 1 },
     { key: 'electronicsWorks', name: 'Elektronikwerk', perBuilding: 0, priority: 1 },
     { key: 'vineyard', name: 'Weinberg', perBuilding: 0, priority: 1 },

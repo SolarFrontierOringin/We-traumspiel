@@ -222,7 +222,7 @@ function gameNow() {
   // Mobile-Browser pausieren die Spielwelt im Hintergrund, statt beim Zurückkehren
   // einen großen Zeitsprung und einen unkontrollierten Verbrauchsschub auszulösen.
   if (typeof document !== 'undefined' && !document.hidden) {
-    gameClockElapsedMs += realDelta * 2 * gameSpeed;
+    gameClockElapsedMs += realDelta * 3 * gameSpeed;
   }
   gameClockLastReal = realNow;
   return gameClockElapsedMs;
@@ -651,7 +651,9 @@ const state = {
     aluminiumSmelter: 0,
     hydroelectricPlant: 0,
     greenhouse: 0,
-    grainFarm: 0,
+    grainFarmI: 0,
+    grainFarmII: 0,
+    domeFarmII: 0,
     domeFarm: 0,
     industrialBakery: 0,
     electronicsWorks: 0,
@@ -697,7 +699,8 @@ const rocketTypes = {
   colonistShuttle: { name: 'Kolonisten-Shuttle', icon: '🧑‍🚀', capacity: 25, costSteel: 500, costElectronics: 200, costChips: 150, costPolymers: 100, buildTime: 60 },
   mobileMiner: { name: 'Mobile Minerrakete', icon: '⛏️', costSteel: 1900, costGlass: 600, costChips: 1400, costElectronics: 1100, costPolymers: 300, buildTime: 600 },
   tankRocket: { name: 'Tankrakete', icon: '🛢️', costSteel: 120, costBatteries: 30, costElectronics: 20, capacity: 10000, buildTime: 60 },
-  adler1: { name: 'Adler 1', icon: '🚀', costSteel: 2500, costGlass: 250, costChips: 400, costElectronics: 100, capacity: 10000, buildTime: 3600, compartments: 3 }
+  adler1: { name: 'Adler 1', icon: '🚀', costSteel: 2500, costGlass: 250, costChips: 400, costElectronics: 100, capacity: 10000, buildTime: 3600, compartments: 3 },
+  nexusSpace: { name: 'Nexus Space', icon: '🚀', costSteel: 400, costGraphite: 400, costMicrochip: 1000, capacity: 20000, fuelRequired: 600, buildTime: 60, interstellar: true }
 };
 
 // Flugzeiten in Sekunden für Oberflächenziele; Ceres ist ein reguläres Flugziel. Orbitziele sind 3 Sekunden schneller.
@@ -801,7 +804,7 @@ function getRocketStockHome(preferredId) {
   return Object.keys(bodies).find(id => hasPlanetSurface(id) && Number(getBuildingsOnPlanet(id).landingPad || 0) > 0) || preferredId;
 }
 function addRocketToStock(type, preferredId, mode = 'surface') {
-  const stockByType = { hercules1: rocketStock, hercules2: rocketStock2, atlas1: rocketStockAtlas1, titan1: rocketStockTitan1, adler1: rocketStockAdler1, colonistShuttle: rocketStockColonistShuttle, mobileMiner: rocketStockMobileMiner, tankRocket: rocketStockTankRocket };
+  const stockByType = { hercules1: rocketStock, hercules2: rocketStock2, atlas1: rocketStockAtlas1, titan1: rocketStockTitan1, adler1: rocketStockAdler1, nexusSpace: rocketStockNexusSpace, colonistShuttle: rocketStockColonistShuttle, mobileMiner: rocketStockMobileMiner, tankRocket: rocketStockTankRocket };
   const stock = stockByType[type];
   if (!stock) return;
   const home = mode === 'orbit' ? preferredId : getRocketStockHome(preferredId);
@@ -828,11 +831,12 @@ const rocketStockColonistShuttle = {};
 const rocketStockMobileMiner = {};
 const rocketStockTankRocket = {};
 const rocketStockAdler1 = {};
+const rocketStockNexusSpace = {};
 const liquidTankBuildQueue = {};
 const liquidTankBuildStarted = {};
 const orbitRocketStockSuffix = '__orbit';
 function rocketStockKey(id, mode='surface') { return mode === 'orbit' ? `${id}${orbitRocketStockSuffix}` : id; }
-function getRocketStockMap(type) { return ({hercules1:rocketStock,hercules2:rocketStock2,atlas1:rocketStockAtlas1,titan1:rocketStockTitan1,adler1:rocketStockAdler1,colonistShuttle:rocketStockColonistShuttle,mobileMiner:rocketStockMobileMiner,tankRocket:rocketStockTankRocket})[type] || null; }
+function getRocketStockMap(type) { return ({hercules1:rocketStock,hercules2:rocketStock2,atlas1:rocketStockAtlas1,titan1:rocketStockTitan1,adler1:rocketStockAdler1,nexusSpace:rocketStockNexusSpace,colonistShuttle:rocketStockColonistShuttle,mobileMiner:rocketStockMobileMiner,tankRocket:rocketStockTankRocket})[type] || null; }
 function getRocketStockCount(type,id,mode='surface') { const map=getRocketStockMap(type); return Math.max(0,Number(map?.[rocketStockKey(id,mode)]||0)); }
 function changeRocketStock(type,id,mode,delta) { const map=getRocketStockMap(type); if(!map)return; const key=rocketStockKey(id,mode); map[key]=Math.max(0,Number(map[key]||0)+Number(delta||0)); }
 function ensureLiquidTankData(id) { if(!bodies[id])return null; if(!bodies[id].liquidTanks||typeof bodies[id].liquidTanks!=='object') bodies[id].liquidTanks={surface:0,orbit:0}; bodies[id].liquidTanks.surface=Math.max(0,Number(bodies[id].liquidTanks.surface)||0); bodies[id].liquidTanks.orbit=Math.max(0,Number(bodies[id].liquidTanks.orbit)||0); if(!bodies[id].liquidFuel||typeof bodies[id].liquidFuel!=='object') bodies[id].liquidFuel={surface:0,orbit:0}; bodies[id].liquidFuel.surface=Math.max(0,Number(bodies[id].liquidFuel.surface)||0); bodies[id].liquidFuel.orbit=Math.max(0,Number(bodies[id].liquidFuel.orbit)||0); return bodies[id]; }
@@ -955,6 +959,8 @@ function formatAtmosphereTons(value) {
 function venusCo2ExtractionRate(id='venus') { return Number(getOperationalBuildingsOnPlanet(id).co2Extraction || 0) * 0.25; }
 
 function getBuildingsOnPlanet(id) {
+  if (id === 'earth' && state.buildings) delete state.buildings.grainFarm;
+  if (id !== 'earth' && bodies[id]?.buildings) delete bodies[id].buildings.grainFarm;
   if (id === 'earth') {
     if (state.buildings.companyHeadquarters === undefined) state.buildings.companyHeadquarters = 0;
     if (state.buildings.gasPowerPlant === undefined) state.buildings.gasPowerPlant = 0;
@@ -2648,7 +2654,9 @@ function renderSystem() {
       ${buildButton('solarPlant')}
       ${buildButton('hydroelectricPlant')}
       ${buildButton('greenhouse')}
-      ${buildButton('grainFarm')}
+      ${buildButton('grainFarmI')}
+      ${buildButton('grainFarmII')}
+      ${buildButton('domeFarmII')}
       ${buildButton('domeFarm')}
       ${buildButton('industrialBakery')}
       ${buildButton('electronicsWorks')}
@@ -2712,7 +2720,7 @@ function renderSystem() {
 
       { title: '⛏️ Rohstoffgewinnung', keys: ['iceMine','titanMine','nickelMine','graphiteMine','ironMine','goldMine','stoneQuarry','coalMine','gasPlant','siliconMine','lithiumMine','copperMine','heliumExtractor','crudeOilPump','uraniumMine','ioniumMine','bauxiteMine'] },
       { title: '🏠 Wohnraum & Kolonisten', keys: ['residentialHouse','mediumResidentialHouse','residentialComplex','habitat'] },
-      { title: '🌱 Landwirtschaft & Versorgung', keys: ['greenhouse','grainFarm','domeFarm','industrialBakery','electronicsWorks','vineyard','domeVineyard','wineFactory','hydroelectricPlant','woodcutter'] },
+      { title: '🌱 Landwirtschaft & Versorgung', keys: ['greenhouse','domeFarm','industrialBakery','grainFarmI','grainFarmII','domeFarmII','electronicsWorks','vineyard','domeVineyard','wineFactory','hydroelectricPlant','woodcutter'] },
       { title: '🍫 Kolonistenversorgung', keys: ['chocolateFactory','luxuryFurnitureFactory'] },
       { title: '🏭 Verarbeitung & Industrie', keys: ['lithiumBatteryFactory','syntheticGraphitePlant','titanProcessing','titanRefinery','goldRefinery','megaChipFactory','megaNanoChipFactory','steelworks','buildingMaterialsFactory','co2ProcessingPlant','aluminiumOxideRefinery','aluminiumSmelter','copperSmelter','lithiumRefinery','machineFactory','glassFactory','electronicsFactory','chipFactory','polymerFactory','rubberFactory','plasticFactory','vehicleFactory','foodFactory','iceProcessingPlant','algaeFarm','algaeFoodProcessor','uraniumProcessingPlant','nuclearFuelPlant','radioactiveStorageSurface','radioactiveStorageOrbit'] },
       { title: '⚡ Energie & Forschung', keys: ['batteryStorage','coalPowerPlant','gasPowerPlant','solarPlant','fusionReactor','nuclearReactor','nuclearReactorII','researchLab','observatory'] },
@@ -3317,7 +3325,7 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'vineyard') return state.viewMode === 'surface' && planetId === 'earth' && !!bodies.earth && hasPlanetSurface('earth');
   if (key === 'domeVineyard' || key === 'wineFactory') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
   if (key === 'electronicsWorks') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
-  if (key === 'grainFarm' || key === 'domeFarm' || key === 'industrialBakery') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
+  if (['grainFarmI','grainFarmII','domeFarmII','domeFarm','industrialBakery'].includes(key)) return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
   if (key === 'radioactiveStorageSurface' && (state.viewMode !== 'surface' || planetId === 'sun')) return false;
   if (key === 'radioactiveStorageOrbit' && (state.viewMode !== 'orbit' || planetId === 'sun')) return false;
   if (key === 'chipFactory' && state.viewMode === 'orbit') return false;
@@ -3342,11 +3350,11 @@ function isBuildingAllowed(key, planetId = state.selected) {
     if (key !== 'habitat' && !getColonistAtmosphereStatus(planetId).normalHousingAllowed) return false;
   }
   // Temperaturgrenze gilt ausschließlich für die Planetenoberfläche, niemals für den Orbit.
-  if (state.viewMode === 'surface' && planetId === 'mercury' && mercuryTemperature() > 50 && key !== 'habitat' && key !== 'solarSail' && key !== 'iceMine' && key !== 'co2ProcessingPlant' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'radioactiveStorageSurface' && key !== 'chocolateFactory' && key !== 'woodcutter' && key !== 'treeNursery' && key !== 'domeFarm' && !['titanMine','titanProcessing','titanRefinery'].includes(key)) return false;
-  if (state.viewMode === 'surface' && planetId === 'venus' && venusTemperature() > 50 && key !== 'habitat' && key !== 'solarSail' && key !== 'iceMine' && key !== 'co2Extraction' && key !== 'co2ProcessingPlant' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'radioactiveStorageSurface' && key !== 'chocolateFactory' && key !== 'woodcutter' && key !== 'treeNursery' && key !== 'domeFarm' && !['titanMine','titanProcessing','titanRefinery'].includes(key)) return false;
+  if (state.viewMode === 'surface' && planetId === 'mercury' && mercuryTemperature() > 50 && key !== 'habitat' && key !== 'solarSail' && key !== 'iceMine' && key !== 'co2ProcessingPlant' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'radioactiveStorageSurface' && key !== 'chocolateFactory' && key !== 'woodcutter' && key !== 'treeNursery' && key !== 'domeFarm' && key !== 'domeFarmII' && !['titanMine','titanProcessing','titanRefinery'].includes(key)) return false;
+  if (state.viewMode === 'surface' && planetId === 'venus' && venusTemperature() > 50 && key !== 'habitat' && key !== 'solarSail' && key !== 'iceMine' && key !== 'co2Extraction' && key !== 'co2ProcessingPlant' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'radioactiveStorageSurface' && key !== 'chocolateFactory' && key !== 'woodcutter' && key !== 'treeNursery' && key !== 'domeFarm' && key !== 'domeFarmII' && !['titanMine','titanProcessing','titanRefinery'].includes(key)) return false;
   // Die allgemeine Venus-Bausperre bei hohem Druck gilt nicht für Wohngebäude:
   // deren Freigabe wird wie auf allen anderen Planeten über 0,8–2,0 bar und 15–25 % O₂ geprüft.
-  if (state.viewMode === 'surface' && planetId === 'venus' && venusAtmosphericPressure() >= 1 && ![...housingBuildingKeys,'solarSail','co2Extraction','radioactiveStorageSurface','habitat','treeNursery','domeFarm'].includes(key)) return false;
+  if (state.viewMode === 'surface' && planetId === 'venus' && venusAtmosphericPressure() >= 1 && ![...housingBuildingKeys,'solarSail','co2Extraction','radioactiveStorageSurface','habitat','treeNursery','domeFarm','domeFarmII'].includes(key)) return false;
   // Sonnensegel dürfen – wie planetare Wärmesegel – ausschließlich im Orbit eines Planeten gebaut werden.
   if (key === 'solarSail' && (state.viewMode !== 'orbit' || planetId === 'sun')) return false;
   if (key === 'warmingSail' && (state.viewMode !== 'orbit' || planetId === 'sun')) return false;
@@ -3364,7 +3372,7 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'moonBase' && ['sun', 'earth'].includes(planetId)) return false;
   if (planetId === 'sun') return false;
   if (key === 'landingPad') return state.viewMode !== 'orbit' && planetId !== 'sun';
-  if (key !== 'nuclearReactor' && key !== 'nuclearReactorII' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && key !== 'orbitalCo2Extractor' && key !== 'iceMine' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'treeNursery' && key !== 'refinery' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && planetId !== 'earth' && key !== 'outpost' && key !== 'domeFarm' && key !== 'solarSail' && key !== 'warmingSail' && Number(getBuildingsOnPlanet(planetId).outpost || 0) < 1) return false;
+  if (key !== 'nuclearReactor' && key !== 'nuclearReactorII' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && key !== 'orbitalCo2Extractor' && key !== 'iceMine' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'treeNursery' && key !== 'refinery' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && planetId !== 'earth' && key !== 'outpost' && key !== 'domeFarm' && key !== 'domeFarmII' && key !== 'solarSail' && key !== 'warmingSail' && Number(getBuildingsOnPlanet(planetId).outpost || 0) < 1) return false;
   if (key === 'heliumExtractor' && !['luna','venus','jupiter'].includes(planetId)) return false;
    if (key === 'crudeOilPump' && planetId !== 'earth') return false;
   if (key === 'hydroelectricPlant' && planetId !== 'earth') return false;
@@ -3424,13 +3432,19 @@ function buildButtonUnsafe(key) {
     const affordable = isBuildingAllowed(key, state.selected) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
     return `<div class="build-card dome-farm-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}</small><small>Aktueller Stromverbrauch: 0 MW · Arbeiter aktuell benötigt: 0</small></div><button class="build-resource" data-building="domeFarm" ${affordable ? '' : 'disabled'}>Bauen (${count})</button></div>`;
   }
-  if (key === 'grainFarm') {
+  if (['grainFarmI','grainFarmII','domeFarmII'].includes(key)) {
     const b = buildingTypes[key];
-    const count = Number(getBuildingsOnPlanet(state.selected).grainFarm || 0);
+    const count = Number(getBuildingsOnPlanet(state.selected)[key] || 0);
     const storage = getPlanetStorage(state.selected);
-    const costs = { steel: 300, buildingMaterials: 300 };
+    const costs = key === 'grainFarmI'
+      ? { steel: 500, buildingMaterials: 500 }
+      : key === 'grainFarmII'
+        ? { steel: 1200, buildingMaterials: 1300, glass: 100 }
+        : { steel: 2100, buildingMaterials: 2200, glass: 1000, chips: 300, microchip: 50 };
     const affordable = isBuildingAllowed(key, state.selected) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
-    return `<div class="build-card grain-farm-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}</small></div><button class="build-resource" data-building="grainFarm" ${affordable ? '' : 'disabled'}>Bauen (${count})</button></div>`;
+    const power = key === 'grainFarmI' ? 0 : 5;
+    const workers = key === 'grainFarmI' ? 0 : 25;
+    return `<div class="build-card grain-farm-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}</small><small>Aktueller Stromverbrauch: ${power} MW · CO₂-Ausstoß: 0 · Arbeitskräfte: ${workers}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>Bauen (${count})</button></div>`;
   }
   if (key === 'gasPowerPlant') {
     const b = buildingTypes[key];
@@ -4589,13 +4603,17 @@ function buildResourceBuilding(key) {
     renderSystem(); renderInfo(); renderTopResources(); saveAfterBuild();
     return;
   }
-  if (key === 'grainFarm') {
+  if (['grainFarmI','grainFarmII','domeFarmII'].includes(key)) {
     const bld = getBuildingsOnPlanet(planetId);
     const storage = getPlanetStorage(planetId);
-    const costs = { steel: 300, buildingMaterials: 300 };
+    const costs = key === 'grainFarmI'
+      ? { steel: 500, buildingMaterials: 500 }
+      : key === 'grainFarmII'
+        ? { steel: 1200, buildingMaterials: 1300, glass: 100 }
+        : { steel: 2100, buildingMaterials: 2200, glass: 1000, chips: 300, microchip: 50 };
     if (!isBuildingAllowed(key, planetId) || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
     for (const [r, amount] of Object.entries(costs)) storage[r] = Math.max(0, Number(storage[r] || 0) - amount);
-    bld.grainFarm = Number(bld.grainFarm || 0) + 1;
+    bld[key] = Number(bld[key] || 0) + 1;
     playUiSound('build');
     renderSystem(); renderInfo(); renderTopResources(); saveAfterBuild();
     return;
@@ -4970,10 +4988,15 @@ function rocketFactoryHasCapacity(id) { return Number(getBuildingsOnPlanet(id).r
 function queueRocket(type, id = state.selected) {
   if (type === 'tankRocket' && state.viewMode === 'orbit') return rocketLaunchError('Tankraketen werden auf der Planetenoberfläche gebaut.');
   ensureRocketData(id);
-  if (!rocketFactoryHasCapacity(id)) return;
-  const costs = { hercules1:{steel:45}, hercules2:{steel:300,batteries:50,aluminium:50}, atlas1:{steel:340,chips:150,batteries:200,aluminium:100}, titan1:{steel:2000,aluminium:300,chips:250,batteries:200,titanium:120}, colonistShuttle:{steel:500,electronics:200,chips:150,polymers:100}, mobileMiner:{steel:1900,glass:600,chips:1400,electronics:1100,polymers:300}, tankRocket:{steel:120,batteries:30,electronics:20}, adler1:{steel:2500,glass:250,chips:400,electronics:100} }[type];
+  if (!rocketFactoryHasCapacity(id) && type !== 'nexusSpace') return;
+  const costs = { hercules1:{steel:45}, hercules2:{steel:300,batteries:50,aluminium:50}, atlas1:{steel:340,chips:150,batteries:200,aluminium:100}, titan1:{steel:2000,aluminium:300,chips:250,batteries:200,titanium:120}, colonistShuttle:{steel:500,electronics:200,chips:150,polymers:100}, mobileMiner:{steel:1900,glass:600,chips:1400,electronics:1100,polymers:300}, tankRocket:{steel:120,batteries:30,electronics:20}, adler1:{steel:2500,glass:250,chips:400,electronics:100}, nexusSpace:{steel:400,graphite:400,microchip:1000} }[type];
   if (type === 'titan1' && !state.research?.completed?.titan1) return;
   if (type === 'mobileMiner' && !ensureResearchOrders().completed.mobileMinerAsteroids) return;
+  if (type === 'nexusSpace') {
+    const werftBuilt = window.SolarFrontierUniqueBuildings?.isInterstellarWerftBuilt?.() === true;
+    if (!werftBuilt) return rocketLaunchError('🔒 Nexus Space ist gesperrt. Baue zuerst die Interstellare Werft auf Nivaris.');
+    if (id !== 'nivaris') return rocketLaunchError('Nexus Space kann nur auf Nivaris in der Interstellaren Werft gebaut werden.');
+  }
   const storage=getPlanetStorage(id);
   for(const [r,c] of Object.entries(costs)) if(Number(storage[r]||0)<c) return;
   for(const [r,c] of Object.entries(costs)) storage[r]-=c;
@@ -5012,6 +5035,7 @@ function buildHercules1() { queueRocket('hercules1'); }
 function buildAtlas1() { if (!state.research?.completed?.atlas1) return; queueRocket('atlas1'); }
 function buildTitan1() { if (!state.research?.completed?.titan1) return; queueRocket('titan1'); }
 function buildMobileMiner() { if (!ensureResearchOrders().completed.mobileMinerAsteroids) return; queueRocket('mobileMiner'); }
+function buildNexusSpace() { queueRocket('nexusSpace'); }
 
 function buildHercules2() { queueRocket('hercules2'); }
 
@@ -5029,6 +5053,7 @@ function ensureRocketData(planetId) {
   if (rocketStockColonistShuttle[planetId] === undefined) rocketStockColonistShuttle[planetId] = 0;
   if (rocketStockMobileMiner[planetId] === undefined) rocketStockMobileMiner[planetId] = 0;
   if (rocketStockTankRocket[planetId] === undefined) rocketStockTankRocket[planetId] = 0;
+  if (rocketStockNexusSpace[planetId] === undefined) rocketStockNexusSpace[planetId] = 0;
   if (rocketBuildQueueAtlas1[planetId] === undefined) rocketBuildQueueAtlas1[planetId] = 0;
   if (rocketBuildStartedAtlas1[planetId] === undefined) rocketBuildStartedAtlas1[planetId] = 0;
   if (!Array.isArray(rocketFactoryQueue[planetId])) rocketFactoryQueue[planetId] = [];
@@ -5411,6 +5436,10 @@ function renderRocketWindow(body) {
   const localGlass = getPlayerResourceAmount('glass', source);
   const localElectronics = getPlayerResourceAmount('electronics', source);
   const localPolymers = getPlayerResourceAmount('polymers', source);
+  const localGraphite = getPlayerResourceAmount('graphite', source);
+  const localMicrochip = getPlayerResourceAmount('microchip', source);
+  const nexusWerftBuilt = window.SolarFrontierUniqueBuildings?.isInterstellarWerftBuilt?.() === true;
+  const nexusBuildLocation = source === 'nivaris';
   const mobileMinerResearchDone = !!state.research?.completed?.mobileMiner;
 
   const cargoOptions = ['stone','ice','coal','gas','crudeOil','water','grain','vegetables','bread','polymers','rubber','plastics','wood','biomass','vehicles','co2','carbon','oxygen','iron','goldOre','gold','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','microchip','uranium','processedUranium','nuclearFuel','plutonium','steel','bauxite','aluminiumOxide','aluminium','titanium','nickelOre','graphite','nanochips']
@@ -5455,6 +5484,8 @@ function renderRocketWindow(body) {
     <div class="rocket-stock">Titan 1 verfügbar: <strong>${stockTitan1}</strong></div></div></details>
     <details class="rocket-type-card"><summary>🏗️ Adler 1 · Bau <span>10.000 t/L · Bestand: ${getRocketStockCount('adler1',source,sourceModeForStock)}</span></summary><div class="rocket-type-content"><div class="rocket-build-box"><strong>🚀 Adler 1</strong><small>2.500 t Stahl + 250 t Glas + 400 t Chips + 100 t Elektronik · 1 Ingame-Stunde Bauzeit · 10.000 t/L Kapazität</small><button id="build-adler1" ${!rocketFactoryHasCapacity(source) || localSteel < 2500 || localGlass < 250 || localChips < 400 || localElectronics < 100 ? 'disabled' : ''}>🚀 Adler 1 bauen</button></div><div class="rocket-stock">Adler 1 verfügbar: <strong>${getRocketStockCount('adler1',source,sourceModeForStock)}</strong></div></div></details>
 
+    <details class="rocket-type-card nexus-space-card"><summary>🚀 Nexus Space · Interstellare Rakete <span>${nexusWerftBuilt ? 'Freigeschaltet' : '🔒 Gesperrt'} · Bestand: ${getRocketStockCount('nexusSpace',source,sourceModeForStock)}</span></summary><div class="rocket-type-content"><div class="rocket-build-box"><strong>🚀 Nexus Space</strong><small>400 t Stahl · 400 t Graphit · 1.000 t MikroChips · Bauzeit: 60 Sekunden</small>${!nexusWerftBuilt ? '<p class="warn">🔒 Gesperrt – erst nach Fertigstellung der Interstellaren Werft auf Nivaris verfügbar.</p>' : !nexusBuildLocation ? '<p class="hint">Die Interstellare Werft befindet sich auf Nivaris. Nexus Space kann nur dort gebaut werden.</p>' : ''}<button id="build-nexus-space" ${!nexusWerftBuilt || !nexusBuildLocation || localSteel < 400 || localGraphite < 400 || localMicrochip < 1000 ? 'disabled' : ''}>🚀 Nexus Space bauen</button></div><div class="rocket-stock">Nexus Space verfügbar: <strong>${getRocketStockCount('nexusSpace',source,sourceModeForStock)}</strong></div></div></details>
+
     <details class="rocket-type-card"><summary>🧑‍🚀 Kolonisten-Shuttle · Bau <span>25 Kolonisten · Bestand: ${stockColonistShuttle}</span></summary><div class="rocket-type-content"><div class="rocket-build-box"><strong>🧑‍🚀 Kolonisten-Shuttle</strong><small>500 t Stahl · 200 t Elektronik · 150 t Chips · 100 t Polymere · 60 Sekunden Bauzeit · maximal 25 Kolonisten pro Flug</small>${factoryQueue.length && factoryQueue[0] === 'colonistShuttle' ? `<div class="rocket-progress"><i style="width:${Math.min(100,(activeBuildTime-factoryRemaining)/activeBuildTime*100)}%"></i></div>` : ''}<button id="build-colonist-shuttle" ${!rocketFactoryHasCapacity(source) || localSteel < 500 || localElectronics < 200 || localChips < 150 || localPolymers < 100 ? 'disabled' : ''}>🧑‍🚀 Kolonisten-Shuttle bauen</button></div><div class="rocket-stock">Kolonisten-Shuttles verfügbar: <strong>${stockColonistShuttle}</strong></div></div></details>
 
     <details class="rocket-type-card"><summary>⛏️ Mobile Minerrakete · Bau <span>Asteroidenbergbau · Bestand: ${stockMobileMiner}</span></summary><div class="rocket-type-content"><div class="rocket-build-box"><strong>⛏️ Mobile Minerrakete</strong><small>1.900 t Stahl · 600 t Glas · 1.400 t Chips · 1.100 t Elektronik · 300 t Polymere · 10 Ingame-Minuten Bauzeit · Forschung „Mobile Minerrakete“ erforderlich</small>${factoryQueue.length && factoryQueue[0] === 'mobileMiner' ? `<div class="rocket-progress"><i style="width:${Math.min(100,(activeBuildTime-factoryRemaining)/activeBuildTime*100)}%"></i></div>` : ''}<button id="build-mobile-miner" ${!rocketFactoryHasCapacity(source) || localSteel < 1900 || localGlass < 600 || localChips < 1400 || localElectronics < 1100 || localPolymers < 300 || !mobileMinerResearchDone ? 'disabled' : ''}>⛏️ Mobile Minerrakete bauen</button>${!mobileMinerResearchDone ? '<small class="warn">🔒 Forschung fehlt: Mobile Minerrakete.</small>' : ''}</div><div class="rocket-stock">Mobile Minerraketen verfügbar: <strong>${stockMobileMiner}</strong></div></div></details>
@@ -5470,6 +5501,7 @@ function renderRocketWindow(body) {
 
         <details class="rocket-type-card rocket-cargo-card"><summary>📦 Titan 1 · Fracht <span>1.500 t/L · Beladung: ${h2Total.toFixed(0)} t/L</span></summary><div class="rocket-type-content"><div class="rocket-h2-launch titan1-launch"><strong>🚀 Titan 1 · Mehrere Frachtarten</strong><div class="rocket-capacity">Gesamtkapazität: <strong>1.500 t/L</strong> · Belegung: <strong>${h2Total.toFixed(2)} t/L</strong></div><div class="rocket-compartments">${h2SlotsHtml}</div><button type="button" class="cargo-add" ${rocketCargoSlots.length>=20 || h2Total>=1500 ? "disabled" : ""}>＋ Fracht hinzufügen</button>${h2Total > 1500 ? '<small class="bad">Maximal 1.500 t/L pro Titan 1.</small>' : ''}<label class="rocket-count-label">Anzahl Raketen <input type="number" class="rocket-count" id="rocket-count-titan1" min="1" max="${stockTitan1}" value="1" inputmode="numeric"></label><button class="rocket-launch" id="launch-titan1" ${stockTitan1 < 1 || h2Total <= 0 || h2Total > 1500.000001 || !state.research?.completed?.titan1 ? 'disabled' : ''}>🚀 Titan 1 nach ${bodies[target].name} starten</button><p class="hint">Flugzeit zum Zielort: ${sec} Sekunden · mehrere Frachtarten pro Mission.</p></div></div></details>
     <details class="rocket-type-card rocket-cargo-card"><summary>📦 Adler 1 · Fracht <span>10.000 t/L · Beladung: ${h2Total.toFixed(0)} t/L</span></summary><div class="rocket-type-content"><div class="rocket-h2-launch adler1-launch"><strong>🚀 Adler 1 · Mehrere Frachtarten</strong><div class="rocket-capacity">Gesamtkapazität: <strong>10.000 t/L</strong> · Belegung: <strong>${h2Total.toFixed(2)} t/L</strong></div><div class="rocket-compartments">${h2SlotsHtml}</div><button type="button" class="cargo-add" ${rocketCargoSlots.length>=20 || h2Total>=10000 ? "disabled" : ""}>＋ Fracht hinzufügen</button>${h2Total > 10000 ? '<small class="bad">Maximal 10.000 t/L pro Adler 1.</small>' : ''}<label class="rocket-count-label">Anzahl Raketen <input type="number" class="rocket-count" id="rocket-count-adler1" min="1" max="${getRocketStockCount('adler1',source,sourceModeForStock)}" value="1" inputmode="numeric"></label><button class="rocket-launch" id="launch-adler1" ${getRocketStockCount('adler1',source,sourceModeForStock)<1 || h2Total<=0 || h2Total>10000.000001 ? 'disabled' : ''}>🚀 Adler 1 nach ${bodies[target].name} starten</button><p class="hint">Flugzeit zum Zielort: ${sec} Sekunden · mehrere Frachtarten pro Mission.</p></div></div></details>
+    <details class="rocket-type-card rocket-cargo-card nexus-space-cargo-card"><summary>🚀 Nexus Space · Interstellare Fracht <span>${nexusWerftBuilt ? 'Freigeschaltet' : '🔒 Gesperrt'} · 20.000 t · 600 L Treibstoff</span></summary><div class="rocket-type-content"><div class="rocket-h2-launch nexus-space-launch"><strong>🚀 Nexus Space</strong><div class="rocket-capacity">Gesamtkapazität: <strong>20.000 t</strong></div><p class="hint">Treibstoffbedarf: <strong>600 L pro Flug</strong></p>${!nexusWerftBuilt ? '<p class="warn">🔒 Gesperrt – erst nach Fertigstellung der Interstellaren Werft auf Nivaris verfügbar.</p>' : `<p class="hint">Freigeschaltet · Bestand auf Nivaris: <strong>${getRocketStockCount('nexusSpace','nivaris','surface')}</strong></p>`}<p class="hint">Die interstellare Flugsteuerung wird separat ergänzt; Nexus Space ist für Reisen zwischen den Sonnensystemen vorgesehen.</p></div></div></details>
 
     <details class="rocket-type-card rocket-cargo-card">
       <summary>📦 Atlas 1 · Fracht <span>500 t/L pro Rakete</span></summary><div class="rocket-type-content">
@@ -5648,6 +5680,7 @@ function bindRocketControls() {
   const ba=root.querySelector('#build-atlas1'); if(ba)ba.addEventListener('click',buildAtlas1);
   const bt=root.querySelector('#build-titan1'); if(bt)bt.addEventListener('click',buildTitan1);
   const badler=root.querySelector('#build-adler1'); if(badler)badler.addEventListener('click',()=>queueRocket('adler1'));
+  const bnexus=root.querySelector('#build-nexus-space'); if(bnexus)bnexus.addEventListener('click',buildNexusSpace);
   const ladler=root.querySelector('#launch-adler1'); if(ladler)ladler.addEventListener('click',()=>launchAdler1(state.selected,rocketDestination));
   const bcs=root.querySelector('#build-colonist-shuttle'); if(bcs)bcs.addEventListener('click',()=>queueRocket('colonistShuttle'));
   const shuttleLaunch=root.querySelector('#launch-colonist-shuttle'); if(shuttleLaunch)shuttleLaunch.addEventListener('click',launchColonistShuttle);
@@ -5931,6 +5964,7 @@ function updateRockets(now) {
       if (type === 'atlas1') rocketStockAtlas1[id] = (rocketStockAtlas1[id] || 0) + 1;
       if (type === 'titan1') rocketStockTitan1[id] = (rocketStockTitan1[id] || 0) + 1;
       if (type === 'adler1') rocketStockAdler1[id] = (rocketStockAdler1[id] || 0) + 1;
+      if (type === 'nexusSpace') rocketStockNexusSpace[id] = (rocketStockNexusSpace[id] || 0) + 1;
       if (type === 'colonistShuttle') rocketStockColonistShuttle[id] = (rocketStockColonistShuttle[id] || 0) + 1;
       if (type === 'mobileMiner') { rocketStockMobileMiner[id] = (rocketStockMobileMiner[id] || 0) + 1; if (!document.querySelector('#asteroids-panel')?.hidden) renderAsteroidsPanel(); }
       if (type === 'tankRocket') rocketStockTankRocket[id] = (rocketStockTankRocket[id] || 0) + 1;
@@ -6159,7 +6193,8 @@ function updateResources() {
     const waterDemandPerSecond =
       Math.max(0, Number(bld.waterElectrolysis || 0)) * 0.2 * getBuildingPowerFactor(id, 'waterElectrolysis') +
       greenhouseWaterUse(id) * getBuildingPowerFactor(id, 'greenhouse') +
-      (id !== 'sun' && hasPlanetSurface(id) ? Math.max(0, Number(bld.grainFarm || 0)) * 0.05 : 0) +
+      (id !== 'sun' && hasPlanetSurface(id) ? Math.max(0, Number(bld.grainFarmI || 0)) * 0.000001 : 0) +
+      (id !== 'sun' && hasPlanetSurface(id) ? (Math.max(0, Number(bld.grainFarmII || 0)) + Math.max(0, Number(bld.domeFarmII || 0))) * 0.000003 : 0) +
       (id !== 'sun' && hasPlanetSurface(id) ? Math.max(0, Number(bld.domeFarm || 0)) * 0.0000001 : 0) +
       (id !== 'sun' && hasPlanetSurface(id) ? (Math.max(0, Number(bld.vineyard || 0)) + Math.max(0, Number(bld.domeVineyard || 0))) * 0.00001 : 0) +
       0;
@@ -6499,27 +6534,24 @@ function updateResources() {
       }
     }
 
-    // Getreidefarm: erzeugt Getreide. Wasser stammt aus dem lokalen
-    // Planetenlager; CO₂ wird in winziger Menge direkt der Planetenatmosphäre entnommen.
-    // Die Farm verändert keine CO₂-Lagerbestände des Spielers.
-    if (Number(bld.grainFarm || 0) > 0 && id !== 'sun' && hasPlanetSurface(id)) {
-      const farmCount = Math.max(0, Number(bld.grainFarm) || 0);
-      const neededWater = 0.05 * farmCount * delta * waterAllocationFactor; // anteilige Zuteilung
-      const availableWater = Math.max(0, Number(storage.water) || 0);
-      const waterFactor = neededWater > 0 && availableWater > 0 ? 1 : 0;
-      const atmosphere = typeof ensurePlanetAtmosphere === 'function' ? ensurePlanetAtmosphere(id) : null;
-      const availableCo2 = Math.max(0, Number(atmosphere?.gases?.co2) || 0);
-      const requestedCo2 = 0.00000001 * farmCount * delta;
-      const co2Factor = requestedCo2 > 0 ? Math.min(1, availableCo2 / requestedCo2) : 0;
-      const productionFactor = Math.min(waterFactor, co2Factor);
-      if (productionFactor > 0) {
-        const consumedWater = neededWater * productionFactor;
-        const consumedCo2 = requestedCo2 * productionFactor;
-        storage.water = Math.max(0, availableWater - consumedWater);
-        atmosphere.gases.co2 = Math.max(0, availableCo2 - consumedCo2);
-        atmosphere.totalGas = Math.max(0, Number(atmosphere.totalGas || 0) - consumedCo2);
-        const grainMade = 0.08 * farmCount * delta * productionFactor;
-        storage.grain = Number(storage.grain || 0) + grainMade;
+    // Neue Getreidefarmen: Getreideproduktion nach Gebäudestufe.
+    if (id !== 'sun' && hasPlanetSurface(id)) {
+      const farmConfigs = [
+        ['grainFarmI', 0.000001, 0.005],
+        ['grainFarmII', 0.000003, 0.01],
+        ['domeFarmII', 0.000003, 0.01]
+      ];
+      for (const [farmKey, waterPerSecond, grainPerSecond] of farmConfigs) {
+        const farmCount = Math.max(0, Number(bld[farmKey] || 0));
+        if (!farmCount) continue;
+        const requestedWater = waterPerSecond * farmCount * delta;
+        const consumedWater = Math.min(Math.max(0, Number(storage.water) || 0), requestedWater * waterAllocationFactor);
+        if (consumedWater > 0) {
+          storage.water = Math.max(0, Number(storage.water || 0) - consumedWater);
+          const waterFactor = requestedWater > 0 ? consumedWater / requestedWater : 0;
+          const grainMade = grainPerSecond * farmCount * delta * waterFactor;
+          if (grainMade > 0) storage.grain = Number(storage.grain || 0) + grainMade;
+        }
       }
     }
 

@@ -1,3 +1,11 @@
+  // CO₂-Bilanz der neuen Landwirtschaftsgebäude (t CO₂/s je Gebäude).
+  // Alle drei Gebäude sind ausdrücklich emissionsfrei.
+  window.SF_CO2_BUILDING_EMISSIONS = Object.freeze({
+    grainFarmI: 0,
+    grainFarmII: 0,
+    domeFarmII: 0
+  });
+
 // Solar Frontier: Origins – gemeinsames Atmosphären- und CO₂-Modul.
 // CO₂-Verwaltungsfenster bleibt sichtbar, seine alten Einträge/Emissionen sind deaktiviert.
 const ATMOSPHERE_TONS_PER_KM2_PER_BAR = 4;

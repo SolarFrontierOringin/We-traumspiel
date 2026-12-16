@@ -10,7 +10,7 @@
   const VERSION = 2;
 
   // Testintegration: Eine Raffinerie benötigt vier Arbeitskräfte je Gebäude.
-  const BUILDING_WORKFORCE_REQUIREMENTS = Object.freeze({ refinery: 4, lithiumBatteryFactory: 30, domeFarm: 0, industrialBakery: 0, electronicsWorks: 0, vineyard: 0, domeVineyard: 0, wineFactory: 0 });
+  const BUILDING_WORKFORCE_REQUIREMENTS = Object.freeze({ refinery: 4, lithiumBatteryFactory: 30, domeFarm: 0, grainFarmI: 0, grainFarmII: 25, domeFarmII: 25, industrialBakery: 0, electronicsWorks: 0, vineyard: 0, domeVineyard: 0, wineFactory: 0 });
 
   function number(value, fallback = 0) {
     const parsed = Number(value);
