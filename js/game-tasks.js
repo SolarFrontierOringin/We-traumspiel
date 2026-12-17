@@ -408,6 +408,7 @@ function renderTasks() {
         : `${displayProgress} / ${target} ${t.unit}`);
     return `<div class="task-card ${done ? 'task-done' : 'task-pending'}">
       <div class="task-title"><strong>${done ? '✅' : '⬜'} ${t.name}</strong>${t.reward ? `<span class="task-reward">+${t.reward.toLocaleString('de-DE')} GD</span>` : ''}</div>
+      ${key === 'start_company' ? '<img class="task-illustration task-start-company-gif" src="assets/00001.gif" alt="Ratte hält einen Unternehmens-Anmeldebogen">' : ''}
       <div class="hint">${t.description}</div>
       <div class="task-progress-text"><span>Fortschritt</span><strong>${percent}%</strong></div>
       <div class="task-progress"><i style="width:${percent}%"></i></div>

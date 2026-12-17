@@ -57,10 +57,14 @@
         const name = String(entry.company_name || '').trim();
         if (!name) return;
         const key = name.toLocaleLowerCase('de-DE');
-        if (!companies.has(key)) companies.set(key, name);
+        if (!companies.has(key)) companies.set(key, {
+          companyName: name,
+          playerId: String(entry.player_id || ''),
+          online: true
+        });
       });
     });
-    return Array.from(companies.values()).sort((a, b) => a.localeCompare(b, 'de'));
+    return Array.from(companies.values()).sort((a, b) => a.companyName.localeCompare(b.companyName, 'de'));
   }
 
   function renderCompanies() {
@@ -76,7 +80,7 @@
       return;
     }
     const companies = getOnlineCompanies();
-    status.textContent = companies.length + (companies.length === 1 ? ' Unternehmen online' : ' Unternehmen online');
+    status.textContent = companies.length + ' Unternehmen online';
     if (!companies.length) {
       list.innerHTML = '<div class="online-company-empty">Aktuell wurde kein Unternehmen mit Namen gefunden.</div>';
       return;
@@ -89,7 +93,21 @@
       dot.setAttribute('aria-hidden', 'true');
       const label = global.document.createElement('span');
       label.className = 'online-company-name';
-      label.textContent = name;
+      label.textContent = name.companyName;
+      row.setAttribute('role', 'button');
+      row.setAttribute('tabindex', '0');
+      row.setAttribute('aria-label', 'Spielerprofil von ' + name.companyName + ' öffnen');
+      row.title = 'Spielerprofil anzeigen';
+      const openProfile = () => {
+        if (global.SFOPlayerProfile && typeof global.SFOPlayerProfile.openRemote === 'function') {
+          global.SFOPlayerProfile.openRemote(name);
+          closePanel();
+        }
+      };
+      row.addEventListener('click', openProfile);
+      row.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openProfile(); }
+      });
       row.append(dot, label);
       list.appendChild(row);
     });
