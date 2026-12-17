@@ -5444,10 +5444,11 @@ body.research-window-open .orbit {
 .global-chat-toggle:active { transform:translateY(1px); }
 #global-chat-unread { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 4px; border-radius:99px; background:#e05252; color:white; font-size:11px; }
 .global-chat-panel {
-  position:fixed; z-index:10050; right:16px; bottom:16px; width:min(370px,calc(100vw - 24px));
-  height:min(520px,calc(100dvh - 100px)); min-height:300px; display:flex; flex-direction:column;
-  overflow:hidden; border:1px solid #294c70; border-radius:15px; background:#07111f;
-  color:#e8f1ff; box-shadow:0 18px 55px rgba(0,0,0,.62);
+  position:fixed; z-index:10050; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(760px,calc(100vw - 28px)); height:min( min(760px,82dvh),calc(100dvh - 36px));
+  min-height:300px; display:flex; flex-direction:column;
+  overflow:hidden; border:1px solid #365d80; border-radius:16px; background:#07111f;
+  color:#e8f1ff; box-shadow:0 24px 90px rgba(0,0,0,.78), 0 0 0 100vmax rgba(0,0,0,.48);
 }
 .global-chat-panel[hidden] { display:none !important; }
 .global-chat-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 15px; background:linear-gradient(120deg,#102b45,#101b32); border-bottom:1px solid #28435f; }
@@ -5560,3 +5561,54 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
 .colonist-satisfaction-track{height:10px;border-radius:99px;overflow:hidden;background:#26384d}
 .colonist-satisfaction-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#d69e36,#16a36a);transition:width .2s ease}
 .colonist-satisfaction small{color:#aab8ce;font-size:12px}
+
+@media (max-width: 600px) {
+  .global-chat-panel {
+    width:calc(100vw - 20px);
+    height:calc(100dvh - 28px);
+    max-height:820px;
+    min-height:260px;
+    border-radius:14px;
+  }
+}
+
+/* Galaktischer Markt */
+.galactic-market-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.galactic-market-summary>div{display:grid;gap:5px;padding:12px;border:1px solid #31566a;border-radius:12px;background:#0b202d}.galactic-market-summary span,.galactic-offer-meta span{color:#9db3c0;font-size:13px}.galactic-market-summary strong{font-size:16px}.galactic-market-create{padding:14px;border:1px solid #31566a;border-radius:14px;background:#0b202d;margin:12px 0 18px}.galactic-market-create h3{margin-top:0}.galactic-market-create label,.galactic-market-fields label{display:grid;gap:6px;margin:9px 0;font-weight:700}.galactic-market-create input,.galactic-market-create select,.galactic-offer-actions input,.galactic-market-create button{box-sizing:border-box;min-width:0;width:100%;padding:11px;border-radius:10px}.galactic-market-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}.galactic-market-kind{display:flex;gap:8px}.galactic-market-kind button{flex:1;background:#102838;color:#dceaf2;border:1px solid #31556a}.galactic-market-kind button.active{background:linear-gradient(135deg,#176b82,#168b78);border-color:#55c9c0}.galactic-market-create>button{margin-top:8px;background:#168b78;color:white;border:0;font-weight:700}.galactic-market-create>button:disabled{opacity:.5}.galactic-offer{padding:12px;margin:10px 0;border:1px solid #31566a;border-radius:12px;background:#0b202d}.galactic-offer-top,.galactic-offer-meta{display:flex;justify-content:space-between;gap:10px;align-items:center}.galactic-offer-meta{margin-top:8px}.galactic-offer-actions{display:grid;grid-template-columns:1fr auto auto;gap:7px;margin-top:10px}.galactic-offer-actions button{padding:9px 12px;border:0;border-radius:9px;background:#168b78;color:#fff;font-weight:700}.galactic-offer-actions button.secondary{background:#304657}.galactic-offer-actions input{width:100%;min-width:0}.market-status.is-error{color:#ff9b9b}@media(max-width:520px){.galactic-market-summary{grid-template-columns:1fr}.galactic-offer-actions{grid-template-columns:1fr 1fr}.galactic-offer-actions input{grid-column:1/-1}.galactic-market-fields{grid-template-columns:1fr}}
+
+
+/* Online-Unternehmensliste */
+.online-player-indicator { cursor: pointer; }
+.online-player-indicator:disabled { cursor: default; }
+.online-companies-panel {
+  position: fixed; z-index: 10070; left: 50%; top: 50%;
+  transform: translate(-50%,-50%);
+  width: min(520px, calc(100vw - 28px));
+  max-height: min(78dvh, 680px); display: flex; flex-direction: column;
+  overflow: hidden; border: 1px solid #2d765d; border-radius: 16px;
+  background: #071722; color: #e8f1ff;
+  box-shadow: 0 24px 90px rgba(0,0,0,.78), 0 0 0 100vmax rgba(0,0,0,.55);
+}
+.online-companies-panel[hidden] { display: none !important; }
+.online-companies-head {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+  padding:15px; background:linear-gradient(120deg,#102b45,#10251f);
+  border-bottom:1px solid #285344;
+}
+.online-companies-head h2 { margin:0 0 5px; font-size:20px; }
+.online-companies-head small { color:#a9c5d2; font-size:12px; }
+.online-companies-head button {
+  flex:0 0 auto; border:0; border-radius:9px; padding:8px 11px;
+  background:#24374d; color:#fff; font-size:17px;
+}
+.online-companies-status { padding:10px 14px; color:#9fc8b2; font-size:13px; border-bottom:1px solid #1e3a40; }
+.online-companies-list { overflow:auto; padding:10px 14px 14px; display:grid; gap:8px; }
+.online-company-row {
+  display:flex; align-items:center; gap:10px; padding:12px;
+  border:1px solid #244c45; border-radius:11px; background:#0b242b;
+}
+.online-company-dot { width:9px; height:9px; flex:0 0 9px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55788; }
+.online-company-name { min-width:0; overflow-wrap:anywhere; font-weight:700; }
+.online-company-empty { padding:18px 10px; text-align:center; color:#9db4c5; }
+@media(max-width:520px) {
+  .online-companies-head h2 { font-size:18px; }
+}
