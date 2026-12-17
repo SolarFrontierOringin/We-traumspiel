@@ -5621,3 +5621,6 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
 .online-company-row { cursor:pointer; transition:border-color .15s ease, background .15s ease; }
 .online-company-row:hover, .online-company-row:focus-visible { border-color:#38bdf8; background:#10313a; outline:none; }
 .player-profile-name-editor[hidden], .player-profile-note[hidden] { display:none !important; }
+
+/* Aufgaben-GIF für „Ein Schritt in die Zukunft“ */
+.task-start-future-gif{display:block;width:200px;height:200px;max-width:200px;max-height:200px;object-fit:contain;margin:10px auto 12px;border-radius:10px;}
