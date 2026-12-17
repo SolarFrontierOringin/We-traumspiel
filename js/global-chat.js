@@ -40,7 +40,7 @@
     badge.hidden = unread < 1 || chatOpen;
     badge.textContent = unread > 99 ? '99+' : String(unread);
   }
-  function appendMessage(payload, own, id) {
+  function appendMessage(payload, own, id, countUnread = true) {
     const list = $('global-chat-messages');
     if (!list || !payload || typeof payload.text !== 'string') return;
     if (id && seenIds.has(id)) return;
@@ -70,7 +70,7 @@
     list.append(item);
     while (list.children.length > MAX_MESSAGES) list.firstElementChild.remove();
     list.scrollTop = list.scrollHeight;
-    if (!own && !chatOpen) { unread++; updateUnread(); }
+    if (countUnread && !own && !chatOpen) { unread++; updateUnread(); }
   }
   function setOpen(open) {
     chatOpen = !!open;
@@ -92,7 +92,7 @@
     const { error } = await client.from(TABLE).delete().lt('sent_at', cutoff);
     if (error) console.warn('SFO Chat: Abgelaufene Nachrichten konnten nicht gelöscht werden.', error);
   }
-  async function loadRecentMessages() {
+  async function loadRecentMessages(initialLoad = false) {
     const cutoff = new Date(Date.now() - RETENTION_MS).toISOString();
     const { data, error } = await client.from(TABLE)
       .select('id, company, message, sent_at')
@@ -101,18 +101,20 @@
       .limit(MAX_MESSAGES);
     if (error) throw error;
     const list = $('global-chat-messages');
-    if (list) list.innerHTML = '';
-    seenIds.clear();
+    // Nur beim ersten Laden die Liste aufbauen. Bei späteren Abgleichen
+    // bleiben bereits dargestellte Nachrichten und ihre IDs erhalten.
+    if (initialLoad) {
+      if (list) list.innerHTML = '';
+      seenIds.clear();
+    }
     (data || []).forEach(row => appendMessage({
       company: row.company, text: row.message, sentAt: row.sent_at
-    }, false, String(row.id)));
-    if (!data || !data.length) {
-      if (list) {
-        const empty = document.createElement('p');
-        empty.className = 'global-chat-empty';
-        empty.textContent = 'Noch keine Nachrichten. Starte die Unterhaltung!';
-        list.append(empty);
-      }
+    }, false, String(row.id), !initialLoad));
+    if ((!data || !data.length) && list && !list.children.length) {
+      const empty = document.createElement('p');
+      empty.className = 'global-chat-empty';
+      empty.textContent = 'Noch keine Nachrichten. Starte die Unterhaltung!';
+      list.append(empty);
     }
   }
   async function refreshMessages() {
@@ -126,7 +128,7 @@
     try {
       if (!global.SFOCloud || typeof global.SFOCloud.getRealtimeClient !== 'function') throw new Error('Supabase-Client nicht verfügbar');
       client = global.SFOCloud.getRealtimeClient();
-      await loadRecentMessages();
+      await loadRecentMessages(true);
       connected = true;
       setStatus('Verbunden · Nachrichten bleiben 24 Stunden gespeichert', false);
       if (refreshTimer) global.clearInterval(refreshTimer);

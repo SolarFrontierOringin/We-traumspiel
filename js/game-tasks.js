@@ -2,6 +2,19 @@
    Wird nach game.js geladen; nutzt dessen globale Spiel- und Speicherfunktionen. */
 
 const taskTypes = {
+  start_company: {
+    group: 'start',
+    name: 'Das Unternehmen',
+    description: 'Hallo Meister, willkommen zu Solar Frontier Origins.<br>Baue deine eigene Geschichte. Treffe dich mit Freunden und Handel mit ihnen.<br>80 Gebäude geben dir große Auswahl, wie du mit deinem Unternehmen die Erde verändern kannst.<br>Ich wünsche dir viel Spaß.<br><br><strong>AUFGABE:</strong><br>Gib deinem Unternehmen einen Namen.',
+    target: 1,
+    unit: 'Unternehmen benannt',
+    getProgress: () => (typeof SFOGuestProfile !== 'undefined' && SFOGuestProfile.isReady()) || !!String(state.companyName || '').trim() ? 1 : 0,
+    getDetails: () => {
+      const name = (typeof SFOGuestProfile !== 'undefined' && SFOGuestProfile.getProfile()?.companyName) || state.companyName || '';
+      return name ? `✓ ${name}` : '○ Noch kein Unternehmensname festgelegt';
+    },
+    isComplete: () => (typeof SFOGuestProfile !== 'undefined' && SFOGuestProfile.isReady()) || !!String(state.companyName || '').trim()
+  },
   luna_introduction: {
     group: 'newHome',
     name: 'DIE EINLEITUNG',
@@ -365,13 +378,14 @@ function renderTasks() {
   updateTasks();
   const view = panel.dataset.activeTaskView || 'home';
   const taskGroupLabels = {
+    start: '🚀 Der Start',
     moon: '🌙 Griff nach dem Mond',
     newHome: '🌍 Die neue Heimat',
     atom: '⚛️ Projekt Atom',
     crazyResearch: '🧪 Der Verrückte Forscher',
     researchConcept: '📚 Forschungskonzept'
   };
-  const groupOrder = ['moon', 'newHome', 'atom', 'crazyResearch', 'researchConcept'];
+  const groupOrder = ['start', 'moon', 'newHome', 'atom', 'crazyResearch', 'researchConcept'];
   const taskGroups = groupOrder.map(id => ({
     id, label: taskGroupLabels[id],
     keys: Object.keys(taskTypes).filter(key => taskTypes[key].group === id)
@@ -400,6 +414,7 @@ function renderTasks() {
       <div class="task-progress-text"><span>${progressLabel}</span></div>
       ${t.getDetails ? `<div class="task-progress-text"><span>${t.getDetails()}</span></div>` : ''}
       ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${(done || (t.timedAcceptDurationMs && timedStarted)) ? 'disabled' : ''}>${done ? 'Abgeschlossen ✓' : (t.timedAcceptDurationMs && timedStarted ? 'In Bearbeitung' : 'Akzeptiert')}</button>` : ''}
+      ${key === 'start_company' ? `<div class="task-company-name-entry"><label for="task-company-name-input">Unternehmensname (3–32 Zeichen)</label><div class="player-profile-name-row"><input id="task-company-name-input" type="text" minlength="3" maxlength="32" autocomplete="organization" placeholder="Name deines Unternehmens" value="${String((typeof SFOGuestProfile !== 'undefined' && SFOGuestProfile.getProfile()?.companyName) || state.companyName || '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}" ${done ? 'disabled' : ''}><button type="button" class="small-button" data-save-task-company ${done ? 'disabled' : ''}>${done ? 'Unternehmen benannt ✓' : 'Namen festlegen'}</button></div><p class="hint" data-task-company-status>${done ? 'Dein Unternehmensname wurde gespeichert.' : 'Der Name wird auf weltweite Einzigartigkeit geprüft.'}</p></div>` : ''}
       ${t.action === 'payResearch' ? `<button type="button" class="small-button" data-pay-humpels ${done ? 'disabled' : ''}>${done ? 'Forschungspunkte bezahlt' : '4.000 Forschungspunkte einzahlen'}</button>` : ''}
       ${key === 'research_concept_first_research' ? `<button type="button" class="small-button" data-open-research>🔬 Forschung</button>` : ''}
       ${key === 'atom_new_way' && done ? `<div class="hint">Belohnung: 50.000 GD · Kolonisten auf der Erde: ${Number(state.tasks.atomNewWayColonistsAdded || 0)} / 20${Number(state.tasks.atomNewWayColonistsPending || 0) > 0 ? ` · ${Number(state.tasks.atomNewWayColonistsPending)} warten auf freien Wohnraum` : ''}</div>` : ''}
@@ -441,6 +456,27 @@ function renderTasks() {
     panel.dataset['openGroup_' + id] = button.getAttribute('aria-expanded') === 'true' ? 'false' : 'true';
     renderTasks();
   }));
+  panel.querySelector('[data-save-task-company]')?.addEventListener('click', async () => {
+    const input = panel.querySelector('#task-company-name-input');
+    const status = panel.querySelector('[data-task-company-status]');
+    const button = panel.querySelector('[data-save-task-company]');
+    if (!input || typeof SFOGuestProfile === 'undefined') {
+      if (status) status.textContent = 'Unternehmensprofil ist derzeit nicht verfügbar.';
+      return;
+    }
+    try {
+      if (button) button.disabled = true;
+      if (status) status.textContent = 'Unternehmensname wird geprüft …';
+      const profile = await SFOGuestProfile.setCompanyName(input.value);
+      state.companyName = profile.companyName;
+      saveGame(false);
+      if (status) status.textContent = `Unternehmen „${profile.companyName}“ erfolgreich angelegt!`;
+      renderTasks();
+    } catch (error) {
+      if (status) status.textContent = error.message || 'Der Name konnte nicht gespeichert werden.';
+      if (button) button.disabled = false;
+    }
+  });
   panel.querySelector('[data-pay-humpels]')?.addEventListener('click', payHumpelsResearchPoints);
   panel.querySelector('[data-open-research]')?.addEventListener('click', () => {
     const tasksPanel = document.querySelector('#tasks-panel');
