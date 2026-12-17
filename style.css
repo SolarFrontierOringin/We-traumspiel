@@ -5612,3 +5612,12 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
 @media(max-width:520px) {
   .online-companies-head h2 { font-size:18px; }
 }
+
+
+/* Illustration für die Start-Aufgabe „Das Unternehmen“ */
+.task-start-company-gif{display:block;width:100%;max-width:560px;height:auto;max-height:300px;object-fit:contain;margin:10px auto 12px;border-radius:10px;}
+
+/* Online-Unternehmen lassen sich direkt zum Spielerprofil öffnen */
+.online-company-row { cursor:pointer; transition:border-color .15s ease, background .15s ease; }
+.online-company-row:hover, .online-company-row:focus-visible { border-color:#38bdf8; background:#10313a; outline:none; }
+.player-profile-name-editor[hidden], .player-profile-note[hidden] { display:none !important; }

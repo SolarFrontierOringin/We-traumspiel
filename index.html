@@ -754,7 +754,7 @@
   </section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/cloud-sync.js?v=cloud-restore-pagehide-fix-20261116"></script>
-   <script src="js/online-status.js?v=online-company-list-20261217"></script>
+   <script src="js/online-status.js?v=online-company-profile-click-20261217"></script>
   <script src="js/guest-profile.js?v=guest-profile-20261216-1.2.6"></script>
   <script src="js/global-chat.js?v=market-chat-share-once-20261217"></script>
   <script src="js/game-planets.js?v=system2-orbit-satellites-1.1.8"></script>
@@ -850,12 +850,59 @@
       if(uniqueNode)uniqueNode.textContent='–';
     }
   }
-  button.addEventListener('click',()=>{
+  const profileHint=panel.querySelector('.player-profile-head .hint');
+  const profileEditor=panel.querySelector('.player-profile-name-editor');
+  const profileNote=panel.querySelector('.player-profile-note');
+  const profileId=document.getElementById('player-profile-company-id');
+  const profileDetails=panel.querySelector('.player-profile-details');
+  function prepareProfileWindow(){
     panel.hidden=false;
     otherPanels.forEach(selector=>{const el=document.querySelector(selector);if(el)el.hidden=true;});
     if(menu)menu.hidden=true;
     document.body.classList.add('player-profile-window-open');
+  }
+  function showOwnProfile(){
+    if(profileHint)profileHint.textContent='Dein Unternehmen in Solar Frontier: Origins';
+    if(profileEditor)profileEditor.hidden=false;
+    if(profileNote)profileNote.hidden=false;
+    if(profileDetails){
+      const labels=profileDetails.querySelectorAll('div');
+      if(labels[0])labels[0].querySelector('span').textContent='Gast-Unternehmens-ID';
+      if(labels[1])labels[1].querySelector('strong').textContent='Wird bei der ersten Namensreservierung festgelegt';
+    }
+    const input=document.getElementById('player-profile-company-input');
+    const own=window.SFOGuestProfile?.getProfile?.();
+    const name=document.getElementById('player-profile-company-name');
+    if(name)name.textContent=own?.companyName||'Noch kein Online-Unternehmen';
+    if(profileId)profileId.textContent=own?.playerId||'Wird erstellt …';
     renderProfile();
+  }
+  window.SFOPlayerProfile=Object.freeze({
+    openRemote(player){
+      if(!player||!player.companyName)return;
+      prepareProfileWindow();
+      if(profileHint)profileHint.textContent='Spielerprofil · aktuell online';
+      if(profileEditor)profileEditor.hidden=true;
+      if(profileNote)profileNote.hidden=true;
+      const name=document.getElementById('player-profile-company-name');
+      if(name)name.textContent=player.companyName;
+      if(profileId)profileId.textContent=player.playerId||'Nicht verfügbar';
+      const value=document.getElementById('player-profile-company-value');
+      const buildings=document.getElementById('player-profile-building-count');
+      const unique=document.getElementById('player-profile-unique-building-count');
+      if(value)value.textContent='Nicht öffentlich verfügbar';
+      if(buildings)buildings.textContent='–';
+      if(unique)unique.textContent='–';
+      if(profileDetails){
+        const labels=profileDetails.querySelectorAll('div');
+        if(labels[0])labels[0].querySelector('span').textContent='Spieler-ID';
+        if(labels[1])labels[1].querySelector('strong').textContent='Online';
+      }
+    }
+  });
+  button.addEventListener('click',()=>{
+    prepareProfileWindow();
+    showOwnProfile();
   });
   function closeProfile(){panel.hidden=true;document.body.classList.remove('player-profile-window-open');}
   close.addEventListener('click',closeProfile);
