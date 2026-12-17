@@ -15,6 +15,36 @@ const taskTypes = {
     },
     isComplete: () => (typeof SFOGuestProfile !== 'undefined' && SFOGuestProfile.isReady()) || !!String(state.companyName || '').trim()
   },
+  start_future_step: {
+    group: 'start',
+    name: 'Ein Schritt in die Zukunft',
+    description: 'Meister!<br><br>Gute Nachrichten: Unser Antrag wurde erfolgreich angenommen, und das Unternehmen eröffnet. Damit haben wir jetzt unser eigenes Raumfahrtunternehmen.<br><br>Als neuer Gründer darf ich dir mitteilen, dass wir ein Startkapital bekommen haben.<br><br>Du solltest es gut investieren und damit einen mittleren Wohnkomplex bauen, sodass wir unsere Kolonisten versorgen können.<br><br>Ich mach mich gleich auf die Suche nach Kolonisten.',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    getProgress: () => state.tasks?.completed?.start_future_step ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.start_future_step
+      ? `✓ Belohnung vergeben · ${Number(state.tasks.startFutureStepColonistsAdded || 0)} / 100 Kolonisten eingezogen${Number(state.tasks.startFutureStepColonistsPending || 0) > 0 ? ` · ${Number(state.tasks.startFutureStepColonistsPending)} bereits gutgeschrieben und warten auf Wohnraum` : ''}`
+      : '○ Aufgabe noch nicht akzeptiert',
+    isComplete: () => !!state.tasks?.completed?.start_future_step
+  },
+  start_colonists: {
+    group: 'start',
+    name: 'Die Kolonisten',
+    description: 'Meister!<br><br>Ich habe einige Kontakte von dir angeschrieben, die bereit wären, sich dem Unternehmen anzuschließen. Des Weiteren habe ich auch einige meiner Fellgeschwister kontaktiert.<br><br>Unser Postfach ist voll mit Unterstützung.<br><br>Wir sollten sofort mit dem Bau eines mittleren Wohnkomplexes anfangen, damit wir ihnen eine Unterkunft bereitstellen.',
+    target: 1,
+    unit: 'Akzeptiert',
+    reward: 5000,
+    manualAccept: true,
+    requiresMediumResidentialHouse: true,
+    getProgress: () => state.tasks?.completed?.start_colonists ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.start_colonists
+      ? '✓ Voraussetzung erfüllt · Belohnung von 5.000 GD einmalig gutgeschrieben'
+      : (Object.keys(bodies).some(id => id !== 'sun' && Number(getBuildingsOnPlanet(id).mediumResidentialHouse || 0) > 0)
+        ? '✓ Mittleres Wohnhaus gebaut · bereit zum Akzeptieren'
+        : '○ Baue zuerst ein Mittleres Wohnhaus'),
+    isComplete: () => !!state.tasks?.completed?.start_colonists
+  },
   luna_introduction: {
     group: 'newHome',
     name: 'DIE EINLEITUNG',
@@ -318,6 +348,46 @@ function updateTasks() {
   state.tasks.atomReactorRunSeconds = Number(state.tasks.atomReactorRunSeconds || 0);
   state.tasks.researchPointsPaidForHumpels = Number(state.tasks.researchPointsPaidForHumpels || 0);
   let changed = false;
+  // Einmalige Reparaturmigration: Die Startkapital-Belohnung wird bei bereits
+  // abgeschlossenen Spielständen zuverlässig dem Erd-Lager gutgeschrieben.
+  // Eigener V3-Marker verhindert jede doppelte Auszahlung.
+  if (state.tasks.completed.start_future_step && !state.tasks.startFutureStepRewardedV3) {
+    const earthStorage = getPlanetStorage('earth');
+    earthStorage.steel = Number(earthStorage.steel || 0) + 3000;
+    earthStorage.buildingMaterials = Number(earthStorage.buildingMaterials || 0) + 3000;
+    earthStorage.glass = Number(earthStorage.glass || 0) + 400;
+    state.tasks.startFutureStepRewarded = true;
+    state.tasks.startFutureStepRewardedV2 = true;
+    state.tasks.startFutureStepRewardedV3 = true;
+    changed = true;
+  }
+  // Ältere Migration bleibt für Spielstände erhalten, in denen die Aufgabe
+  // noch nicht abgeschlossen ist.
+  if (false && state.tasks.completed.start_future_step && !state.tasks.startFutureStepRewardedV2) {
+    const earthStorage = getPlanetStorage('earth');
+    if (state.tasks.startFutureStepRewarded) {
+      // Ältere Versionen haben 2.000 Stahl, 2.000 Baustoffe und 500 Glas vergeben.
+      earthStorage.steel = Number(earthStorage.steel || 0) + 1000;
+      earthStorage.buildingMaterials = Number(earthStorage.buildingMaterials || 0) + 1000;
+    } else {
+      earthStorage.steel = Number(earthStorage.steel || 0) + 3000;
+      earthStorage.buildingMaterials = Number(earthStorage.buildingMaterials || 0) + 3000;
+      earthStorage.glass = Number(earthStorage.glass || 0) + 400;
+      state.tasks.startFutureStepRewarded = true;
+    }
+    state.tasks.startFutureStepRewardedV2 = true;
+    changed = true;
+  }
+  // Die 100 Start-Kolonisten werden sofort als Anspruch gutgeschrieben,
+  // auch wenn noch kein Wohnraum vorhanden ist. Sie ziehen später automatisch
+  // ein, sobald auf der Erde freier Wohnraum gebaut wurde.
+  if (state.tasks.completed.start_future_step && !state.tasks.startFutureStepColonistsRewarded) {
+    const alreadyAdded = Math.max(0, Number(state.tasks.startFutureStepColonistsAdded || 0));
+    const alreadyPending = Math.max(0, Number(state.tasks.startFutureStepColonistsPending || 0));
+    state.tasks.startFutureStepColonistsPending = Math.max(alreadyPending, 100 - alreadyAdded);
+    state.tasks.startFutureStepColonistsRewarded = true;
+    changed = true;
+  }
   const findingsStartedAt = Number(state.tasks.crazyResearcherFirstFindingsStartedAt);
   if (!state.tasks.completed.crazy_researcher_first_findings &&
       state.tasks.crazyResearcherFirstFindingsStarted === true &&
@@ -352,6 +422,15 @@ function updateTasks() {
     if (added > 0) {
       state.tasks.atomNewWayColonistsAdded = Number(state.tasks.atomNewWayColonistsAdded || 0) + added;
       state.tasks.atomNewWayColonistsPending = pendingColonists - added;
+      changed = true;
+    }
+  }
+  const startFuturePending = Math.max(0, Number(state.tasks.startFutureStepColonistsPending || 0));
+  if (startFuturePending > 0) {
+    const added = addColonistsToPlanet('earth', startFuturePending);
+    if (added > 0) {
+      state.tasks.startFutureStepColonistsAdded = Number(state.tasks.startFutureStepColonistsAdded || 0) + added;
+      state.tasks.startFutureStepColonistsPending = startFuturePending - added;
       changed = true;
     }
   }
@@ -409,16 +488,19 @@ function renderTasks() {
     return `<div class="task-card ${done ? 'task-done' : 'task-pending'}">
       <div class="task-title"><strong>${done ? '✅' : '⬜'} ${t.name}</strong>${t.reward ? `<span class="task-reward">+${t.reward.toLocaleString('de-DE')} GD</span>` : ''}</div>
       ${key === 'start_company' ? '<img class="task-illustration task-start-company-gif" src="assets/00001.gif" alt="Ratte hält einen Unternehmens-Anmeldebogen">' : ''}
+      ${key === 'start_future_step' ? '<img class="task-illustration task-start-future-gif" src="assets/00002.gif" alt="Ein Schritt in die Zukunft">' : ''}
       <div class="hint">${t.description}</div>
       <div class="task-progress-text"><span>Fortschritt</span><strong>${percent}%</strong></div>
       <div class="task-progress"><i style="width:${percent}%"></i></div>
       <div class="task-progress-text"><span>${progressLabel}</span></div>
       ${t.getDetails ? `<div class="task-progress-text"><span>${t.getDetails()}</span></div>` : ''}
-      ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${(done || (t.timedAcceptDurationMs && timedStarted)) ? 'disabled' : ''}>${done ? 'Abgeschlossen ✓' : (t.timedAcceptDurationMs && timedStarted ? 'In Bearbeitung' : 'Akzeptiert')}</button>` : ''}
+      ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${(done || (t.timedAcceptDurationMs && timedStarted) || (t.requiresMediumResidentialHouse && !Object.keys(bodies).some(id => id !== 'sun' && Number(getBuildingsOnPlanet(id).mediumResidentialHouse || 0) > 0))) ? 'disabled' : ''}>${done ? 'Abgeschlossen ✓' : (t.timedAcceptDurationMs && timedStarted ? 'In Bearbeitung' : 'Akzeptieren')}</button>` : ''}
       ${key === 'start_company' ? `<div class="task-company-name-entry"><label for="task-company-name-input">Unternehmensname (3–32 Zeichen)</label><div class="player-profile-name-row"><input id="task-company-name-input" type="text" minlength="3" maxlength="32" autocomplete="organization" placeholder="Name deines Unternehmens" value="${String((typeof SFOGuestProfile !== 'undefined' && SFOGuestProfile.getProfile()?.companyName) || state.companyName || '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}" ${done ? 'disabled' : ''}><button type="button" class="small-button" data-save-task-company ${done ? 'disabled' : ''}>${done ? 'Unternehmen benannt ✓' : 'Namen festlegen'}</button></div><p class="hint" data-task-company-status>${done ? 'Dein Unternehmensname wurde gespeichert.' : 'Der Name wird auf weltweite Einzigartigkeit geprüft.'}</p></div>` : ''}
       ${t.action === 'payResearch' ? `<button type="button" class="small-button" data-pay-humpels ${done ? 'disabled' : ''}>${done ? 'Forschungspunkte bezahlt' : '4.000 Forschungspunkte einzahlen'}</button>` : ''}
       ${key === 'research_concept_first_research' ? `<button type="button" class="small-button" data-open-research>🔬 Forschung</button>` : ''}
       ${key === 'atom_new_way' && done ? `<div class="hint">Belohnung: 50.000 GD · Kolonisten auf der Erde: ${Number(state.tasks.atomNewWayColonistsAdded || 0)} / 20${Number(state.tasks.atomNewWayColonistsPending || 0) > 0 ? ` · ${Number(state.tasks.atomNewWayColonistsPending)} warten auf freien Wohnraum` : ''}</div>` : ''}
+      ${key === 'start_future_step' ? '<div class="hint">Belohnung: 3.000 t Stahl · 3.000 t Baustoffe · 400 t Glas</div>' : ''}
+      ${key === 'start_colonists' ? '<div class="hint">Voraussetzung: Mittleres Wohnhaus bauen<br>Belohnung: 5.000 GD</div>' : ''}
     </div>`;
   };
   if (view === 'home') {
@@ -510,6 +592,10 @@ function renderTasks() {
       }
       return;
     }
+    if (task.requiresMediumResidentialHouse && !Object.keys(bodies).some(id => id !== 'sun' && Number(getBuildingsOnPlanet(id).mediumResidentialHouse || 0) > 0)) {
+      if (typeof showMarketToast === 'function') showMarketToast('Baue zuerst ein Mittleres Wohnhaus.', false);
+      return;
+    }
     if (task.requiresSearchTeam) {
       const hq = state.uniqueBuildings?.researchHQ;
       const researcherCount = Math.max(0, Math.floor(Number(hq?.researchers) || 0));
@@ -530,8 +616,29 @@ function renderTasks() {
     }
     if (!state.tasks) state.tasks = {};
     if (!state.tasks.completed) state.tasks.completed = {};
+    if (key === 'start_future_step' && !state.tasks.startFutureStepRewardedV3) {
+      const earthStorage = getPlanetStorage('earth');
+      earthStorage.steel = Number(earthStorage.steel || 0) + 3000;
+      earthStorage.buildingMaterials = Number(earthStorage.buildingMaterials || 0) + 3000;
+      earthStorage.glass = Number(earthStorage.glass || 0) + 400;
+      state.tasks.startFutureStepRewarded = true;
+      state.tasks.startFutureStepRewardedV2 = true;
+      state.tasks.startFutureStepRewardedV3 = true;
+    }
     state.tasks.completed[key] = true;
+    if (key === 'start_colonists' && !state.tasks.startColonistsRewarded) {
+      state.gunniDollar = Number(state.gunniDollar || 0) + 5000;
+      state.tasks.startColonistsRewarded = true;
+    }
     saveGame(false);
+    if (key === 'start_future_step') {
+      if (typeof renderTopResources === 'function') renderTopResources();
+      if (typeof showMarketToast === 'function') showMarketToast('Startkapital gutgeschrieben: 3.000 t Stahl, 3.000 t Baustoffe und 400 t Glas auf der Erde.', true);
+    }
+    if (key === 'start_colonists') {
+      if (typeof renderTopResources === 'function') renderTopResources();
+      if (typeof showMarketToast === 'function') showMarketToast('Aufgabe abgeschlossen! 5.000 GD wurden gutgeschrieben.', true);
+    }
     renderTasks();
     if (task.requiresSearchTeam && typeof showMarketToast === 'function') {
       showMarketToast('Suchtrupp zusammengestellt: 3 Forscher wurden dem Projekt zugeteilt.', true);
@@ -541,7 +648,12 @@ function renderTasks() {
 function taskProgressUpdate() {
   const changed = updateTasks();
   const panel = document.querySelector('#tasks-panel');
-  if (panel && !panel.hidden) renderTasks();
+  const active = document.activeElement;
+  // Android-Tastatur: Das Namensfeld darf während der Eingabe nicht durch
+  // einen periodischen Aufgaben-Refresh ersetzt werden, sonst verliert es
+  // den Fokus und die Bildschirmtastatur schließt sich sofort.
+  const editingCompanyName = active && active.id === 'task-company-name-input';
+  if (panel && !panel.hidden && !editingCompanyName) renderTasks();
   updateCompanyHeadquartersMenu();
   if (changed) saveGame(false);
 }

@@ -222,7 +222,7 @@ function gameNow() {
   // Mobile-Browser pausieren die Spielwelt im Hintergrund, statt beim Zurückkehren
   // einen großen Zeitsprung und einen unkontrollierten Verbrauchsschub auszulösen.
   if (typeof document !== 'undefined' && !document.hidden) {
-    gameClockElapsedMs += realDelta * 3 * gameSpeed;
+    gameClockElapsedMs += realDelta * 4 * gameSpeed;
   }
   gameClockLastReal = realNow;
   return gameClockElapsedMs;
@@ -244,7 +244,7 @@ function updateGameClockDisplay(now = gameNow()) {
     const pad = n => String(n).padStart(2, '0');
     clock.textContent = `${pad(date.getUTCDate())}.${pad(date.getUTCMonth()+1)}.${date.getUTCFullYear()} · ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
   }
-  if (speedLabel) speedLabel.textContent = `x${gameSpeed} · ${2 * gameSpeed} Spielsek./Sek.`;
+  if (speedLabel) speedLabel.textContent = `x${gameSpeed} · ${4 * gameSpeed} Spielsek./Sek.`;
   document.querySelectorAll('[data-game-speed]').forEach(button => {
     const active = Number(button.dataset.gameSpeed) === gameSpeed;
     button.classList.toggle('active', active);
@@ -671,7 +671,9 @@ const state = {
     atmosphereRegulator: 0,
     gasRemoval: 0,
     waterElectrolysis: 0,
-    treeNursery: 0
+    treeNursery: 0,
+    treeNurseryII: 0,
+    domeTreeNurseryI: 0
   },
   lastUpdate: gameNow(),
   buildMenuOpen: false,
@@ -985,7 +987,7 @@ function getBuildingsOnPlanet(id) {
     return state.buildings;
   }
   if (!bodies[id].buildings) {
-    bodies[id].buildings = { companyHeadquarters: 0, gasCarbonStorageOrbit: 0, iceMine: 0, residentialHouse: 0, mediumResidentialHouse: 0, residentialComplex: 0, habitat: 0, observatory: 0, steelworks: 0, stoneQuarry: 0, buildingMaterialsFactory: 0, coalMine: 0, gasPlant: 0, co2Extraction: 0, co2ProcessingPlant: 0, orbitalCo2Extractor: 0, ironMine: 0, goldMine: 0, goldRefinery: 0, megaChipFactory: 0, megaNanoChipFactory: 0, nickelMine: 0, graphiteMine: 0, syntheticGraphitePlant: 0, siliconMine: 0, lithiumMine: 0, copperMine: 0, copperSmelter: 0, lithiumRefinery: 0, machineFactory: 0, glassFactory: 0, heliumExtractor: 0, fusionReactor: 0, outpost: 0, coalPowerPlant: 0, gasPowerPlant: 0, solarPlant: 0, researchLab: 0, moonBase: 0, crudeOilPump: 0, refinery: 0, polymerFactory: 0, rubberFactory: 0, plasticFactory: 0, vehicleFactory: 0, electronicsFactory: 0, uraniumMine: 0, ioniumMine: 0, uraniumProcessingPlant: 0, nuclearFuelPlant: 0, nuclearReactor: 0, nuclearReactorII: 0, radioactiveStorageSurface: 0, radioactiveStorageOrbit: 0, chipFactory: 0, solarSail: 0, warmingSail: 0, bauxiteMine: 0, titanMine: 0, titanProcessing: 0, titanRefinery: 0, aluminiumOxideRefinery: 0, aluminiumSmelter: 0, hydroelectricPlant: 0, greenhouse: 0, electronicsWorks: 0, woodcutter: 0, forester: 0, atmosphereRegulator: 0, gasRemoval: 0, waterElectrolysis: 0, treeNursery: 0 }
+    bodies[id].buildings = { companyHeadquarters: 0, gasCarbonStorageOrbit: 0, iceMine: 0, residentialHouse: 0, mediumResidentialHouse: 0, residentialComplex: 0, habitat: 0, observatory: 0, steelworks: 0, stoneQuarry: 0, buildingMaterialsFactory: 0, coalMine: 0, gasPlant: 0, co2Extraction: 0, co2ProcessingPlant: 0, orbitalCo2Extractor: 0, ironMine: 0, goldMine: 0, goldRefinery: 0, megaChipFactory: 0, megaNanoChipFactory: 0, nickelMine: 0, graphiteMine: 0, syntheticGraphitePlant: 0, siliconMine: 0, lithiumMine: 0, copperMine: 0, copperSmelter: 0, lithiumRefinery: 0, machineFactory: 0, glassFactory: 0, heliumExtractor: 0, fusionReactor: 0, outpost: 0, coalPowerPlant: 0, gasPowerPlant: 0, solarPlant: 0, researchLab: 0, moonBase: 0, crudeOilPump: 0, refinery: 0, polymerFactory: 0, rubberFactory: 0, plasticFactory: 0, vehicleFactory: 0, electronicsFactory: 0, uraniumMine: 0, ioniumMine: 0, uraniumProcessingPlant: 0, nuclearFuelPlant: 0, nuclearReactor: 0, nuclearReactorII: 0, radioactiveStorageSurface: 0, radioactiveStorageOrbit: 0, chipFactory: 0, solarSail: 0, warmingSail: 0, bauxiteMine: 0, titanMine: 0, titanProcessing: 0, titanRefinery: 0, aluminiumOxideRefinery: 0, aluminiumSmelter: 0, hydroelectricPlant: 0, greenhouse: 0, electronicsWorks: 0, woodcutter: 0, forester: 0, atmosphereRegulator: 0, gasRemoval: 0, waterElectrolysis: 0, treeNursery: 0, treeNurseryII: 0, domeTreeNurseryI: 0 }
   }
   if (bodies[id].buildings.goldMine === undefined) bodies[id].buildings.goldMine = 0;
   if (bodies[id].buildings.goldRefinery === undefined) bodies[id].buildings.goldRefinery = 0;
@@ -1006,6 +1008,8 @@ function getBuildingsOnPlanet(id) {
   if (bodies[id].buildings.waterElectrolysis === undefined) bodies[id].buildings.waterElectrolysis = 0;
   if (bodies[id].buildings.gasRemoval === undefined) bodies[id].buildings.gasRemoval = 0;
   if (bodies[id].buildings.treeNursery === undefined) bodies[id].buildings.treeNursery = 0;
+  if (bodies[id].buildings.treeNurseryII === undefined) bodies[id].buildings.treeNurseryII = 0;
+  if (bodies[id].buildings.domeTreeNurseryI === undefined) bodies[id].buildings.domeTreeNurseryI = 0;
   if (bodies[id].buildings.refinery === undefined) bodies[id].buildings.refinery = 0;
   if (bodies[id].buildings.woodcutter === undefined) bodies[id].buildings.woodcutter = 0;
   if (bodies[id].buildings.residentialHouse === undefined) bodies[id].buildings.residentialHouse = 0;
@@ -2666,6 +2670,8 @@ function renderSystem() {
       ${buildButton('woodcutter')}
       ${buildButton('forester')}
       ${buildButton('treeNursery')}
+      ${buildButton('treeNurseryII')}
+      ${buildButton('domeTreeNurseryI')}
       ${buildButton('atmosphereRegulator')}
       ${buildButton('waterElectrolysis')}
       ${buildButton('gasRemoval')}
@@ -2714,7 +2720,7 @@ function renderSystem() {
     // Gebäudeübersicht Konzept 1.1: planetenabhängige, durchsuchbare Kategorien.
     const buildCategories = [
       { title: '🏢 Unternehmensverwaltung', keys: ['companyHeadquarters'] },
-      { title: '🌍 Terraforming', keys: ['atmosphereRegulator','waterElectrolysis','gasRemoval','treeNursery'] },
+      { title: '🌍 Terraforming', keys: ['atmosphereRegulator','waterElectrolysis','gasRemoval','treeNursery','treeNurseryII','domeTreeNurseryI'] },
       { title: '🌲 Forstwirtschaft', keys: ['forester'] },
       { title: '🛢️ Verbrauch', keys: ['refinery'] },
 
@@ -3071,20 +3077,30 @@ function renderTopResources() {
   // Deshalb darf der Klick auf "Rohstofflager anzeigen" nicht durch
   // einen kompletten DOM-Neuaufbau verloren gehen.
   const miningBuildingKeys = ['ironMine','siliconMine','lithiumMine','copperMine','stoneQuarry','coalMine','gasPlant','iceMine','co2Extraction','orbitalCo2Extractor','crudeOilPump','uraniumMine','ioniumMine','bauxiteMine','titanMine','goldMine','goldRefinery','megaChipFactory','megaNanoChipFactory','graphiteMine','heliumExtractor','woodcutter'];
+  const summaryResourceKeys = [
+    'stone','ice','coal','gas','crudeOil','polymers','rubber','plastics','wood','biomass','co2','carbon','oxygen','iron','goldOre','gold','steel','silicon','lithium',
+    'copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','microchip','nanochips',
+    'hydrogen','helium','helium3','uranium','processedUranium','nuclearFuel','ionium','plutonium','bauxite','aluminiumOxide',
+    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread','cocoaBeans',
+    'vehicles','chocolate','luxuryFurniture'
+  ];
   const planetRows = Object.entries(bodies)
     .filter(([id]) => id !== 'sun')
     .map(([id, body]) => ({ id, body, miningCount: miningBuildingKeys.reduce((sum, key) => sum + Math.max(0, Number(getBuildingsOnPlanet(id)[key] || 0)), 0) }))
-    .filter(item => item.miningCount > 0)
+    // Auch Planeten ohne Minen anzeigen, sobald dort Rohstoffe gelagert sind.
+    .filter(({ id }) => {
+      const surface = getPlanetStorage(id);
+      const orbit = getOrbitStorage(id);
+      return summaryResourceKeys.some(key => Number(surface[key] || 0) > 0.000001 || Number(orbit[key] || 0) > 0.000001)
+        || liquidFuelAmount(id, 'surface') > 0.000001
+        || liquidFuelAmount(id, 'orbit') > 0.000001;
+    })
     .sort((a, b) => b.miningCount - a.miningCount || a.body.name.localeCompare(b.body.name, 'de'))
     .map(({ id, body }) => {
       const storage = getPlanetStorage(id);
       // Das Erd-Lager ist gleichzeitig `state`. Daher nur echte Rohstoffe
       // anzeigen und interne Spielvariablen wie lastUpdate/buildMenuOpen ausblenden.
-      const resourceKeys = [
-        'stone','ice','coal','gas','crudeOil','polymers','rubber','plastics','wood','biomass','co2','carbon','oxygen','iron','goldOre','gold','steel','silicon','lithium',
-        'copperOre','copper','batteries','buildingMaterials','machines',
-        'glass','electronics','chips','microchip','nanochips','hydrogen','helium','helium3','uranium','processedUranium','nuclearFuel','bauxite','aluminiumOxide','aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread','cocoaBeans','vehicles','chocolate','luxuryFurniture'
-      ];
+      const resourceKeys = summaryResourceKeys;
       const makeEntries = (store, isOrbit) => resourceKeys
         .filter(key => Number(store[key] || 0) > 0.000001)
         .map(key => {
@@ -3177,7 +3193,38 @@ function renderTopResources() {
 }
 
 function refreshTopResourceValues() {
-  const table = document.querySelector('#planet-resources-dropdown .planet-resource-table');
+  let table = document.querySelector('#planet-resources-dropdown .planet-resource-table');
+
+  // Neue Rohstoffe (z. B. Stahl aus einem gerade gebauten Stahlwerk) können
+  // erst nach dem letzten Aufbau erstmals im Lager auftauchen. In diesem Fall
+  // muss die Übersicht ihre fehlenden Zeilen/Einträge ergänzen, statt bis zum
+  // nächsten manuellen Neuladen veraltet zu bleiben.
+  const overviewKeys = [
+    'stone','ice','coal','gas','crudeOil','polymers','rubber','plastics','wood','biomass','co2','carbon','oxygen','iron','goldOre','gold','steel','silicon','lithium',
+    'copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','microchip','nanochips',
+    'hydrogen','helium','helium3','uranium','processedUranium','nuclearFuel','ionium','plutonium','bauxite','aluminiumOxide',
+    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread','cocoaBeans',
+    'vehicles','chocolate','luxuryFurniture'
+  ];
+  let needsRebuild = !table;
+  if (!needsRebuild) {
+    for (const [id] of Object.entries(bodies)) {
+      if (id === 'sun') continue;
+      for (const [storage, isOrbit] of [[getPlanetStorage(id), false], [getOrbitStorage(id), true]]) {
+        const line = table.querySelector(`.planet-resource-line[data-planet-id="${id}"]${isOrbit ? '[data-orbit-storage="true"]' : ':not([data-orbit-storage="true"])'}`);
+        const hasListedResource = overviewKeys.some(key => Number(storage[key] || 0) > 0.000001);
+        if (hasListedResource && !line) { needsRebuild = true; break; }
+        if (line && overviewKeys.some(key => Number(storage[key] || 0) > 0.000001 && !line.querySelector(`[data-resource-key="${key}"]`))) {
+          needsRebuild = true; break;
+        }
+      }
+      if (needsRebuild) break;
+    }
+  }
+  if (needsRebuild) {
+    renderTopResources();
+    table = document.querySelector('#planet-resources-dropdown .planet-resource-table');
+  }
   if (!table) return;
 
   table.querySelectorAll('.planet-resource-line').forEach(line => {
@@ -3322,6 +3369,7 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'orbitLandingPad') return state.viewMode === 'orbit' && planetId !== 'sun';
   if (key === 'woodcutter' && (state.viewMode === 'orbit' || planetId === 'sun' || !hasPlanetSurface(planetId) || planetTemperatureCelsius(planetId) >= 50)) return false;
   if (key === 'treeNursery' && (state.viewMode !== 'surface' || planetId === 'sun' || !hasPlanetSurface(planetId))) return false;
+  if (['treeNurseryII','domeTreeNurseryI'].includes(key) && (state.viewMode !== 'surface' || planetId === 'sun' || !hasPlanetSurface(planetId))) return false;
   if (key === 'vineyard') return state.viewMode === 'surface' && planetId === 'earth' && !!bodies.earth && hasPlanetSurface('earth');
   if (key === 'domeVineyard' || key === 'wineFactory') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
   if (key === 'electronicsWorks') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
@@ -3584,6 +3632,14 @@ function buildButtonUnsafe(key) {
 
   if (key === 'waterElectrolysis') {
     const costs = { steel: 200, buildingMaterials: 200 };
+    const affordable = isBuildingAllowed(key, state.selected) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
+    return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>Bauen (${Number(count || 0)})</button></div>`;
+  }
+
+  if (key === 'treeNurseryII' || key === 'domeTreeNurseryI') {
+    const costs = key === 'treeNurseryII'
+      ? { steel: 500, buildingMaterials: 500 }
+      : { steel: 1800, buildingMaterials: 2200, glass: 900 };
     const affordable = isBuildingAllowed(key, state.selected) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
     return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>Bauen (${Number(count || 0)})</button></div>`;
   }
@@ -4706,6 +4762,27 @@ function buildResourceBuilding(key) {
     if (!isBuildingAllowed(key, planetId) || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
     for (const [r, amount] of Object.entries(costs)) storage[r] = Number(storage[r] || 0) - amount;
     bld.waterElectrolysis = Number(bld.waterElectrolysis || 0) + 1;
+    playUiSound('build');
+    renderSystem(); renderInfo(); renderTopResources(); saveAfterBuild();
+    return;
+  }
+
+  if (key === 'treeNurseryII' || key === 'domeTreeNurseryI') {
+    const costs = key === 'treeNurseryII'
+      ? { steel: 500, buildingMaterials: 500 }
+      : { steel: 1800, buildingMaterials: 2200, glass: 900 };
+    const affordable = isBuildingAllowed(key, state.selected) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
+    return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>Bauen (${Number(count || 0)})</button></div>`;
+  }
+
+  if (key === 'treeNurseryII' || key === 'domeTreeNurseryI') {
+    const costs = key === 'treeNurseryII'
+      ? { steel: 500, buildingMaterials: 500 }
+      : { steel: 1800, buildingMaterials: 2200, glass: 900 };
+    if (!isBuildingAllowed(key, planetId) || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
+    for (const [r, amount] of Object.entries(costs)) storage[r] = Number(storage[r] || 0) - amount;
+    bld[key] = Number(bld[key] || 0) + 1;
+    if (!Number.isFinite(Number(bodies[planetId].resources?.trees))) bodies[planetId].resources.trees = 0;
     playUiSound('build');
     renderSystem(); renderInfo(); renderTopResources(); saveAfterBuild();
     return;
@@ -6264,6 +6341,14 @@ function updateResources() {
     // Kupfer wird auf jedem Planeten fair auf alle gleichzeitig kupferverbrauchenden
     // Produktionsgebäude verteilt. Die gleiche Versorgungsquote verhindert, dass
     // die zuerst ausgeführten Produktionsblöcke das Kupfer vollständig aufbrauchen.
+    // Neue Baumschulen: feste Baumproduktion je Ingame-Sekunde, ohne Wasser- oder Stromverbrauch.
+    const treeNurseryII = Math.max(0, Number(bld.treeNurseryII || 0));
+    const domeTreeNurseryI = Math.max(0, Number(bld.domeTreeNurseryI || 0));
+    if ((treeNurseryII > 0 || domeTreeNurseryI > 0) && delta > 0) {
+      if (!Number.isFinite(Number(planet.resources?.trees))) planet.resources.trees = 0;
+      planet.resources.trees = Math.max(0, Number(planet.resources.trees) || 0)
+        + (0.0008 * treeNurseryII + 0.0004 * domeTreeNurseryI) * delta;
+    }
     // Baumschule I: erzeugt lokale Bäume ohne Wasserverbrauch; Strom bestimmt die Produktionsquote.
     if (Number(bld.treeNursery || 0) > 0 && delta > 0) {
       const powerFactor = getBuildingPowerFactor(id, 'treeNursery');
