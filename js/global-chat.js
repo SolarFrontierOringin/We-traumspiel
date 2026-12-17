@@ -198,6 +198,38 @@
       console.warn('SFO Chat-Nachricht fehlgeschlagen:', error);
     }
   }
+
+  async function postMarketOffer(offer) {
+    if (!offer || !offer.id) throw new Error('Marktangebot nicht gefunden.');
+    if (!connected || !client) throw new Error('Der Chat ist noch nicht verbunden.');
+    const guest = global.SFOGuestProfile && global.SFOGuestProfile.getProfile();
+    if (!guest || !guest.companyName) throw new Error('Lege zuerst deinen Unternehmensnamen im Spielerprofil fest.');
+
+    const marker = `[Markt-ID:${String(offer.id)}]`;
+    // The marker makes sharing idempotent even after a page reload.
+    const { data: existing, error: lookupError } = await client.from(TABLE)
+      .select('id').ilike('message', `%${marker}%`).limit(1);
+    if (lookupError) throw lookupError;
+    if (existing && existing.length) throw new Error('Dieses Angebot wurde bereits einmal im Chat veröffentlicht.');
+
+    const side = offer.side === 'sell' ? 'Verkaufe' : 'Suche';
+    const resource = (global.resourceNames && global.resourceNames[offer.resource_key]) || offer.resource_key;
+    const qty = Number(offer.amount_remaining || 0).toLocaleString('de-DE', { maximumFractionDigits: 3 });
+    const price = Number(offer.unit_price || 0).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+    const text = `${side}: ${qty} ${resource} · ${price} GD/t · Galaktischer Markt ${marker}`.slice(0, MAX_LENGTH);
+    const sentAt = new Date().toISOString();
+    const { data, error } = await client.from(TABLE).insert({
+      player_id: guest.playerId, username: companyLabel(), company: companyLabel(),
+      message: text, sent_at: sentAt
+    }).select('id, company, message, sent_at').single();
+    if (error) throw error;
+    const payload = { id: String(data.id), company: data.company, text: data.message, sentAt: data.sent_at };
+    appendMessage(payload, true, payload.id);
+    if (channel) channel.send({ type: 'broadcast', event: 'chat-message', payload }).catch(() => {});
+    setStatus('Marktangebot einmalig im Chat veröffentlicht.', false);
+    return true;
+  }
+
   function boot() {
     $('global-chat-toggle')?.addEventListener('click', () => setOpen(!chatOpen));
     $('global-chat-close')?.addEventListener('click', () => setOpen(false));
@@ -215,6 +247,7 @@
     });
     connect();
   }
+  global.SFOGlobalChat = { postMarketOffer };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
 })(window);
