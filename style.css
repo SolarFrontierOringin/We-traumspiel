@@ -5624,3 +5624,18 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
 
 /* Aufgaben-GIF für „Ein Schritt in die Zukunft“ */
 .task-start-future-gif{display:block;width:200px;height:200px;max-width:200px;max-height:200px;object-fit:contain;margin:10px auto 12px;border-radius:10px;}
+
+
+/* Aufgaben kompakt: Karten standardmäßig eingeklappt, Details per kleinem Pfeil */
+.task-title-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.task-expand-toggle{width:30px;height:30px;min-width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid #315477;border-radius:8px;background:#12365a;color:#dcecff;font-size:19px;font-weight:800;line-height:1;cursor:pointer}
+.task-expand-toggle:active{transform:scale(.94)}
+.task-card-details{display:block}
+.task-card.task-collapsed .task-card-details{display:none}
+.task-card.task-collapsed{padding-top:9px;padding-bottom:9px}
+.task-card.task-collapsed .task-title{align-items:center}
+@media(max-width:430px){
+  .task-title{flex-direction:row;align-items:center}
+  .task-title strong{min-width:0}
+  .task-title-actions{margin-left:auto}
+}
