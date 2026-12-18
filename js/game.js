@@ -5508,8 +5508,11 @@ function renderRocketWindow(body) {
   const nexusBuildLocation = source === 'nivaris';
   const mobileMinerResearchDone = !!state.research?.completed?.mobileMiner;
 
-  const cargoOptions = ['stone','ice','coal','gas','crudeOil','water','grain','vegetables','bread','polymers','rubber','plastics','wood','biomass','vehicles','co2','carbon','oxygen','iron','goldOre','gold','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','microchip','uranium','processedUranium','nuclearFuel','plutonium','steel','bauxite','aluminiumOxide','aluminium','titanium','nickelOre','graphite','nanochips']
-    .map(key => `<option value="${key}">${resourceIcons[key] || ''} ${resourceNames[key] || key}</option>`).join('');
+  // Vollständige Frachtliste aus dem zentralen deutschen Rohstoffnamen-Register.
+  // Dadurch fehlen keine später ergänzten Rohstoffe mehr und die Anzeige bleibt deutsch.
+  const cargoResourceKeys = Object.keys(resourceNames || {});
+  const cargoOptions = cargoResourceKeys
+    .map(key => `<option value="${key}">${resourceIcons[key] || '📦'} ${resourceNames[key]}</option>`).join('');
 
   rocketCargoSlots = (Array.isArray(rocketCargoSlots) ? rocketCargoSlots : [])
     .filter(slot => slot && typeof slot === 'object')
