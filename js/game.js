@@ -6290,8 +6290,8 @@ function updateResources() {
       }
     }
     // Wasserelektrolyse: verarbeitet bis zu 0,2 Liter Wasser/s je Anlage.
-    // Wasserstoff und Sauerstoff werden ausschließlich im lokalen Gaslager gespeichert,
-    // niemals direkt der Planetenatmosphäre hinzugefügt.
+    // Wasserstoff und Sauerstoff werden im Gaslager der Oberfläche gespeichert.
+    // Ohne Gaslager oder bei ausgeschöpfter Lagerkapazität wird kein Wasser verbraucht.
     if (Number(bld.waterElectrolysis || 0) > 0 && delta > 0) {
       const count = Number(bld.waterElectrolysis || 0);
       const powerFactor = getBuildingPowerFactor(id, 'waterElectrolysis');
@@ -6300,18 +6300,29 @@ function updateResources() {
       const gasCapacity = gasCarbonStorageCapacity(id, 'surface');
       const hydrogenStored = Math.max(0, Number(storage.hydrogen) || 0);
       const oxygenStored = Math.max(0, Number(storage.oxygen) || 0);
-      // Beide Produkte müssen Platz haben. Die Reaktion wird begrenzt,
-      // sobald einer der beiden Gaslager-Bestände seine Kapazität erreicht.
-      const waterRoomForHydrogen = Math.max(0, gasCapacity - hydrogenStored) / 0.0001119;
-      const waterRoomForOxygen = Math.max(0, gasCapacity - oxygenStored) / 0.0008881;
-      const waterUsed = Math.min(waterAvailable, requestedWater, waterRoomForHydrogen, waterRoomForOxygen);
+      const hydrogenRoom = Math.max(0, gasCapacity - hydrogenStored);
+      const oxygenRoom = Math.max(0, gasCapacity - oxygenStored);
+
+      // Beide Gase müssen vollständig eingelagert werden können.
+      // Die Umrechnung entspricht 0,0001119 t H₂ und 0,0008881 t O₂ je Liter Wasser.
+      const waterForHydrogenRoom = hydrogenRoom / 0.0001119;
+      const waterForOxygenRoom = oxygenRoom / 0.0008881;
+      const storableWater = Math.min(waterForHydrogenRoom, waterForOxygenRoom);
+      const waterUsed = gasCapacity > 0
+        ? Math.min(waterAvailable, requestedWater, storableWater)
+        : 0;
+
       if (waterUsed > 0) {
-        storage.water = Math.max(0, waterAvailable - waterUsed);
-        // 1 Liter Wasser ≈ 1 kg; Masseanteile: 11,19 % Wasserstoff und 88,81 % Sauerstoff.
         const hydrogenProduced = waterUsed * 0.0001119;
         const oxygenProduced = waterUsed * 0.0008881;
-        addStoredAtmosphericGas(id, 'surface', 'hydrogen', hydrogenProduced);
-        addStoredAtmosphericGas(id, 'surface', 'oxygen', oxygenProduced);
+        const hydrogenAccepted = addStoredAtmosphericGas(id, 'surface', 'hydrogen', hydrogenProduced);
+        const oxygenAccepted = addStoredAtmosphericGas(id, 'surface', 'oxygen', oxygenProduced);
+
+        // Wasser nur dann abbuchen, wenn beide Gase vollständig eingelagert wurden.
+        if (Math.abs(hydrogenAccepted - hydrogenProduced) < 1e-12 &&
+            Math.abs(oxygenAccepted - oxygenProduced) < 1e-12) {
+          storage.water = Math.max(0, waterAvailable - waterUsed);
+        }
       }
     }
     // Kupfer wird auf jedem Planeten fair auf alle gleichzeitig kupferverbrauchenden

@@ -506,6 +506,11 @@ function renderEconomy() {
   // Das Dashboard wird bei Änderungen (z. B. Gebäudebau) neu gerendert;
   // ohne diesen Snapshot würden alle <details>-Reiter wieder zuklappen.
   const previousDetailsState = Array.from(panel.querySelectorAll('details'), details => details.open);
+  // Aktiven Dashboard-Reiter auch bei automatischen Neuberechnungen erhalten.
+  // Häufige Re-Renders auf Mobilgeräten dürfen den Nutzer nicht zur Übersicht zurücksetzen.
+  const previousEconomyTab = panel.querySelector('[data-economy-tab].active')?.dataset.economyTab
+    || panel.dataset.activeEconomyTab
+    || 'overview';
   // Ressourcenliste lokal aufbauen: renderEconomy darf nicht von einer
   // außerhalb der Funktion definierten (hier nicht vorhandenen) Variable abhängen.
   const resources = Object.keys(MARKET_RESOURCES || {})
@@ -741,6 +746,18 @@ function renderEconomy() {
       </div>
       <div class="energy-planet-list">${energyPlanetCards}</div>
     </section>`;
+  // Aktiven Reiter nach dem Neuaufbau wiederherstellen.
+  const activeEconomyTab = ['overview', 'energy'].includes(previousEconomyTab) ? previousEconomyTab : 'overview';
+  panel.dataset.activeEconomyTab = activeEconomyTab;
+  panel.querySelectorAll('[data-economy-tab]').forEach(tab => {
+    const active = tab.dataset.economyTab === activeEconomyTab;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  panel.querySelectorAll('[data-economy-panel]').forEach(tabPanel => {
+    tabPanel.hidden = tabPanel.dataset.economyPanel !== activeEconomyTab;
+  });
+
   // Gleiche Reihenfolge der Bereiche wiederherstellen, bevor neue Interaktionen möglich sind.
   const refreshedDetails = panel.querySelectorAll('details');
   refreshedDetails.forEach((details, index) => {
@@ -749,6 +766,7 @@ function renderEconomy() {
   panel.querySelectorAll('[data-economy-tab]').forEach(button => {
     button.addEventListener('click', () => {
       const selectedTab = button.dataset.economyTab;
+      panel.dataset.activeEconomyTab = selectedTab;
       panel.querySelectorAll('[data-economy-tab]').forEach(tab => {
         const active = tab.dataset.economyTab === selectedTab;
         tab.classList.toggle('active', active);
