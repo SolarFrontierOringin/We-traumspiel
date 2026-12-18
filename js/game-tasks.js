@@ -45,6 +45,48 @@ const taskTypes = {
         : '○ Baue zuerst ein Mittleres Wohnhaus'),
     isComplete: () => !!state.tasks?.completed?.start_colonists
   },
+  start_supply: {
+    group: 'start',
+    name: 'Die Versorgung',
+    description: 'MEISTER!<br><br>Jetzt, wo wir Wohnungen haben, sollten wir anfangen, die Zufriedenheit der Kolonisten zu erhöhen.<br><br><strong>Kolonisten-Zufriedenheit:</strong><br>50 % für Brot<br>50 % für Wasser<br>+25 % für jedes weitere Versorgungsmittel<br><br>Kolonisten benötigen eine Zufriedenheit von mindestens 100 %, um sich zu vermehren.<br><br>Wir sollten anfangen, eine Infrastruktur zu bauen, um die Versorgung zu gewährleisten.',
+    target: 3,
+    unit: 'Bedingungen',
+    getProgress: () => {
+      const researchDone = !!state.research?.completed?.hydroelectricPlant;
+      const hydroCount = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) =>
+        sum + Number(getBuildingsOnPlanet(id).hydroelectricPlant || 0), 0);
+      const grainCount = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) =>
+        sum + Number(getBuildingsOnPlanet(id).grainFarmI || 0), 0);
+      return Number(researchDone) + Number(hydroCount >= 1) + Number(grainCount >= 1);
+    },
+    getDetails: () => {
+      const researchDone = !!state.research?.completed?.hydroelectricPlant;
+      const hydroCount = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) =>
+        sum + Number(getBuildingsOnPlanet(id).hydroelectricPlant || 0), 0);
+      const grainCount = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) =>
+        sum + Number(getBuildingsOnPlanet(id).grainFarmI || 0), 0);
+      return `${researchDone ? '✓' : '○'} Forschung Wasserkraftwerk abschließen<br>${hydroCount >= 1 ? '✓' : '○'} 1 Wasserkraftwerk bauen (${hydroCount} vorhanden)<br>${grainCount >= 1 ? '✓' : '○'} 1 Getreidefarm I bauen (${grainCount} vorhanden)`;
+    },
+    isComplete: () => !!state.research?.completed?.hydroelectricPlant &&
+      Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) =>
+        sum + Number(getBuildingsOnPlanet(id).hydroelectricPlant || 0), 0) >= 1 &&
+      Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) =>
+        sum + Number(getBuildingsOnPlanet(id).grainFarmI || 0), 0) >= 1
+  },
+  start_end_of_beginning: {
+    group: 'start',
+    name: 'Das Ende des Anfangs',
+    description: 'Meister!!!<br><br>Wir haben die wichtigsten Punkte für den Start besprochen. Nun ist es an der Zeit, dass wir neue Wege finden und unser Unternehmen nach oben führen.<br><br>Durch den Abschluss dieser Aufgabe geht es jetzt für dich weiter in der Aufgabe „Griff nach dem Mond“.',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    requiresCompletedTask: 'start_supply',
+    getProgress: () => state.tasks?.completed?.start_end_of_beginning ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.start_end_of_beginning
+      ? '✓ Der Start ist abgeschlossen · Griff nach dem Mond kann beginnen'
+      : '○ Warte auf den Abschluss von „Die Versorgung“',
+    isComplete: () => !!state.tasks?.completed?.start_end_of_beginning
+  },
   luna_introduction: {
     group: 'newHome',
     name: 'DIE EINLEITUNG',
@@ -279,6 +321,8 @@ const taskTypes = {
     unit: 'Ingame-Zeit',
     manualAccept: true,
     timedAcceptDurationMs: 86400000,
+    timerStartedFlagKey: 'crazyResearcherFirstFindingsStarted',
+    timerStartedAtKey: 'crazyResearcherFirstFindingsStartedAt',
     getProgress: () => {
       if (state.tasks?.crazyResearcherFirstFindingsStarted !== true) return 0;
       const startedAt = Number(state.tasks?.crazyResearcherFirstFindingsStartedAt);
@@ -286,6 +330,28 @@ const taskTypes = {
       return Math.min(86400000, Math.max(0, gameNow() - startedAt));
     },
     isComplete: () => !!state.tasks?.completed?.crazy_researcher_first_findings
+  },
+  crazy_researcher_file: {
+    group: 'crazyResearch',
+    name: 'Die Akte',
+    description: 'Wir werden die erhaltenen Unterlagen untersuchen. Bei der ersten Sichtung haben wir Anhaltspunkte für eine neue Forschung gesehen. Dr. Humpels schreibt in seinen Dokumenten von einem neuen, modernen Reaktor zur Stromerzeugung. Er soll deutlich effizienter sein als die aktuelle Technik.',
+    target: 172800000,
+    unit: 'Ingame-Zeit',
+    manualAccept: true,
+    timedAcceptDurationMs: 172800000,
+    timerStartedFlagKey: 'crazyResearcherFileStarted',
+    timerStartedAtKey: 'crazyResearcherFileStartedAt',
+    requiresCompletedTask: 'crazy_researcher_first_findings',
+    getProgress: () => {
+      if (state.tasks?.crazyResearcherFileStarted !== true) return 0;
+      const startedAt = Number(state.tasks?.crazyResearcherFileStartedAt);
+      if (!Number.isFinite(startedAt) || startedAt < 0) return 0;
+      return Math.min(172800000, Math.max(0, gameNow() - startedAt));
+    },
+    getDetails: () => state.tasks?.completed?.crazy_researcher_file
+      ? '✓ Die Akte wurde vollständig untersucht.'
+      : '○ Die Unterlagen werden im Forschungszentrum untersucht.',
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_file
   }
 };
 
@@ -388,14 +454,17 @@ function updateTasks() {
     state.tasks.startFutureStepColonistsRewarded = true;
     changed = true;
   }
-  const findingsStartedAt = Number(state.tasks.crazyResearcherFirstFindingsStartedAt);
-  if (!state.tasks.completed.crazy_researcher_first_findings &&
-      state.tasks.crazyResearcherFirstFindingsStarted === true &&
-      Number.isFinite(findingsStartedAt) && findingsStartedAt >= 0 &&
-      gameNow() - findingsStartedAt >= 86400000) {
-    state.tasks.completed.crazy_researcher_first_findings = true;
-    changed = true;
-  }
+  [
+    ['crazy_researcher_first_findings', 'crazyResearcherFirstFindingsStarted', 'crazyResearcherFirstFindingsStartedAt', 86400000],
+    ['crazy_researcher_file', 'crazyResearcherFileStarted', 'crazyResearcherFileStartedAt', 172800000]
+  ].forEach(([taskKey, startedFlagKey, startedAtKey, duration]) => {
+    const startedAt = Number(state.tasks[startedAtKey]);
+    if (!state.tasks.completed[taskKey] && state.tasks[startedFlagKey] === true &&
+        Number.isFinite(startedAt) && startedAt >= 0 && gameNow() - startedAt >= duration) {
+      state.tasks.completed[taskKey] = true;
+      changed = true;
+    }
+  });
   Object.keys(taskTypes).forEach(key => {
     if (!state.tasks.completed[key] && taskIsComplete(key)) {
       state.tasks.completed[key] = true;
@@ -472,12 +541,15 @@ function renderTasks() {
   const renderTaskCard = key => {
     const t = taskTypes[key], progress = taskProgress(key), done = taskIsComplete(key);
     const percent = t.target > 0 ? Math.min(100, Math.floor(progress / t.target * 100)) : 0;
-    const displayProgress = t.unit === 'Ingame-Sekunden'
-      ? formatGameDuration(progress)
-      : (t.unit === 't' ? progress.toFixed(2) : progress.toLocaleString('de-DE', { maximumFractionDigits: 0 }));
-    const target = t.unit === 'Ingame-Sekunden' ? '2 Tage' : Number(t.target).toLocaleString('de-DE');
+    const displayProgress = t.timedAcceptDurationMs
+      ? formatGameDuration(progress / 1000)
+      : (t.unit === 'Ingame-Sekunden' ? formatGameDuration(progress)
+        : (t.unit === 't' ? progress.toFixed(2) : progress.toLocaleString('de-DE', { maximumFractionDigits: 0 })));
+    const target = t.timedAcceptDurationMs
+      ? formatGameDuration(t.timedAcceptDurationMs / 1000)
+      : (t.unit === 'Ingame-Sekunden' ? '2 Tage' : Number(t.target).toLocaleString('de-DE'));
     const timedStarted = t.timedAcceptDurationMs
-      ? state.tasks?.crazyResearcherFirstFindingsStarted === true
+      ? state.tasks?.[t.timerStartedFlagKey || 'crazyResearcherFirstFindingsStarted'] === true
       : false;
     const remaining = t.timedAcceptDurationMs ? Math.max(0, t.timedAcceptDurationMs - progress) : 0;
     const progressLabel = t.timedAcceptDurationMs
@@ -485,8 +557,10 @@ function renderTasks() {
       : (t.unit === 'Bedingung erfüllt'
         ? (done ? 'Bedingung erfüllt' : 'Noch nicht erfüllt')
         : `${displayProgress} / ${target} ${t.unit}`);
-    return `<div class="task-card ${done ? 'task-done' : 'task-pending'}">
-      <div class="task-title"><strong>${done ? '✅' : '⬜'} ${t.name}</strong>${t.reward ? `<span class="task-reward">+${t.reward.toLocaleString('de-DE')} GD</span>` : ''}</div>
+    const expanded = panel.dataset['taskExpanded_' + key] === 'true';
+    return `<div class="task-card ${done ? 'task-done' : 'task-pending'} ${expanded ? 'task-expanded' : 'task-collapsed'}" data-task-card="${key}">
+      <div class="task-title"><strong>${done ? '✅' : '⬜'} ${t.name}</strong><span class="task-title-actions">${t.reward ? `<span class="task-reward">+${t.reward.toLocaleString('de-DE')} GD</span>` : ''}<button type="button" class="task-expand-toggle" data-task-expand="${key}" aria-expanded="${expanded}" aria-label="${expanded ? 'Aufgabe einklappen' : 'Aufgabe ausklappen'}">${expanded ? '⌃' : '⌄'}</button></span></div>
+      <div class="task-card-details">
       ${key === 'start_company' ? '<img class="task-illustration task-start-company-gif" src="assets/00001.gif" alt="Ratte hält einen Unternehmens-Anmeldebogen">' : ''}
       ${key === 'start_future_step' ? '<img class="task-illustration task-start-future-gif" src="assets/00002.gif" alt="Ein Schritt in die Zukunft">' : ''}
       <div class="hint">${t.description}</div>
@@ -494,13 +568,14 @@ function renderTasks() {
       <div class="task-progress"><i style="width:${percent}%"></i></div>
       <div class="task-progress-text"><span>${progressLabel}</span></div>
       ${t.getDetails ? `<div class="task-progress-text"><span>${t.getDetails()}</span></div>` : ''}
-      ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${(done || (t.timedAcceptDurationMs && timedStarted) || (t.requiresMediumResidentialHouse && !Object.keys(bodies).some(id => id !== 'sun' && Number(getBuildingsOnPlanet(id).mediumResidentialHouse || 0) > 0))) ? 'disabled' : ''}>${done ? 'Abgeschlossen ✓' : (t.timedAcceptDurationMs && timedStarted ? 'In Bearbeitung' : 'Akzeptieren')}</button>` : ''}
+      ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${(done || (t.timedAcceptDurationMs && timedStarted) || (t.requiresMediumResidentialHouse && !Object.keys(bodies).some(id => id !== 'sun' && Number(getBuildingsOnPlanet(id).mediumResidentialHouse || 0) > 0)) || (t.requiresCompletedTask && !state.tasks?.completed?.[t.requiresCompletedTask])) ? 'disabled' : ''}>${done ? 'Abgeschlossen ✓' : (t.timedAcceptDurationMs && timedStarted ? 'In Bearbeitung' : 'Akzeptieren')}</button>` : ''}
       ${key === 'start_company' ? `<div class="task-company-name-entry"><label for="task-company-name-input">Unternehmensname (3–32 Zeichen)</label><div class="player-profile-name-row"><input id="task-company-name-input" type="text" minlength="3" maxlength="32" autocomplete="organization" placeholder="Name deines Unternehmens" value="${String((typeof SFOGuestProfile !== 'undefined' && SFOGuestProfile.getProfile()?.companyName) || state.companyName || '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}" ${done ? 'disabled' : ''}><button type="button" class="small-button" data-save-task-company ${done ? 'disabled' : ''}>${done ? 'Unternehmen benannt ✓' : 'Namen festlegen'}</button></div><p class="hint" data-task-company-status>${done ? 'Dein Unternehmensname wurde gespeichert.' : 'Der Name wird auf weltweite Einzigartigkeit geprüft.'}</p></div>` : ''}
       ${t.action === 'payResearch' ? `<button type="button" class="small-button" data-pay-humpels ${done ? 'disabled' : ''}>${done ? 'Forschungspunkte bezahlt' : '4.000 Forschungspunkte einzahlen'}</button>` : ''}
       ${key === 'research_concept_first_research' ? `<button type="button" class="small-button" data-open-research>🔬 Forschung</button>` : ''}
       ${key === 'atom_new_way' && done ? `<div class="hint">Belohnung: 50.000 GD · Kolonisten auf der Erde: ${Number(state.tasks.atomNewWayColonistsAdded || 0)} / 20${Number(state.tasks.atomNewWayColonistsPending || 0) > 0 ? ` · ${Number(state.tasks.atomNewWayColonistsPending)} warten auf freien Wohnraum` : ''}</div>` : ''}
       ${key === 'start_future_step' ? '<div class="hint">Belohnung: 3.000 t Stahl · 3.000 t Baustoffe · 400 t Glas</div>' : ''}
       ${key === 'start_colonists' ? '<div class="hint">Voraussetzung: Mittleres Wohnhaus bauen<br>Belohnung: 5.000 GD</div>' : ''}
+      </div>
     </div>`;
   };
   if (view === 'home') {
@@ -509,6 +584,10 @@ function renderTasks() {
     </div>`;
     panel.querySelectorAll('[data-task-view]').forEach(button => button.addEventListener('click', () => {
       panel.dataset.activeTaskView = button.dataset.taskView;
+      // Beim Öffnen der Aufgabenübersicht alle Kategorien standardmäßig schließen.
+      if (button.dataset.taskView === 'tasks') {
+        taskGroups.forEach(group => { panel.dataset['openGroup_' + group.id] = 'false'; });
+      }
       renderTasks();
     }));
     return;
@@ -521,7 +600,7 @@ function renderTasks() {
     <div class="task-overall-progress">${completed} / ${total} Aufgaben abgeschlossen</div>
     ${taskGroups.map(group => {
       const count = group.keys.filter(taskIsComplete).length;
-      const open = panel.dataset['openGroup_' + group.id] !== 'false';
+      const open = panel.dataset['openGroup_' + group.id] === 'true';
       return `<section class="task-group-section">
         <button type="button" class="task-group-toggle" data-task-group="${group.id}" aria-expanded="${open}">
           <span>${open ? '▾' : '▸'} ${group.label}</span><strong>${count} / ${group.keys.length}</strong>
@@ -534,6 +613,11 @@ function renderTasks() {
     panel.dataset.activeTaskView = 'home';
     renderTasks();
   });
+  panel.querySelectorAll('[data-task-expand]').forEach(button => button.addEventListener('click', () => {
+    const key = button.dataset.taskExpand;
+    panel.dataset['taskExpanded_' + key] = button.getAttribute('aria-expanded') === 'true' ? 'false' : 'true';
+    renderTasks();
+  }));
   panel.querySelectorAll('[data-task-group]').forEach(button => button.addEventListener('click', () => {
     const id = button.dataset.taskGroup;
     panel.dataset['openGroup_' + id] = button.getAttribute('aria-expanded') === 'true' ? 'false' : 'true';
@@ -580,15 +664,22 @@ function renderTasks() {
     const key = button.dataset.acceptTask;
     const task = taskTypes[key];
     if (!task || !task.manualAccept || taskIsComplete(key)) return;
+    if (task.requiresCompletedTask && !state.tasks?.completed?.[task.requiresCompletedTask]) {
+      if (typeof showMarketToast === 'function') showMarketToast('Schließe zuerst die vorherige Aufgabe ab.', false);
+      return;
+    }
     if (task.timedAcceptDurationMs) {
       if (!state.tasks) state.tasks = {};
-      if (state.tasks.crazyResearcherFirstFindingsStarted === true) return;
-      state.tasks.crazyResearcherFirstFindingsStartedAt = gameNow();
-      state.tasks.crazyResearcherFirstFindingsStarted = true;
+      const startedFlagKey = task.timerStartedFlagKey || 'crazyResearcherFirstFindingsStarted';
+      const startedAtKey = task.timerStartedAtKey || 'crazyResearcherFirstFindingsStartedAt';
+      if (state.tasks[startedFlagKey] === true) return;
+      state.tasks[startedAtKey] = gameNow();
+      state.tasks[startedFlagKey] = true;
       saveGame(false);
       renderTasks();
       if (typeof showMarketToast === 'function') {
-        showMarketToast('Die Spuren werden gesichert. Die Untersuchung dauert einen Ingame-Tag.', true);
+        const durationText = task.timedAcceptDurationMs >= 172800000 ? 'zwei Ingame-Tage' : 'einen Ingame-Tag';
+        showMarketToast(`Die Untersuchung wurde gestartet. Sie dauert ${durationText}.`, true);
       }
       return;
     }

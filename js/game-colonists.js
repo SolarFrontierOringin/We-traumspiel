@@ -87,7 +87,6 @@ function renderColonistsPanel() {
           <div class="stat"><span>Fahrzeuge im Oberflächenlager</span><strong data-vehicles="${id}">${formatTons(Number(storage.vehicles || 0))}</strong></div>
           <div class="luxury-controls" aria-label="Luxusgüter für ${body.name}">
             <div class="luxury-control"><button type="button" data-toggle-vehicle-luxury="${id}" class="luxury-switch ${body.vehicleLuxuryEnabled ? 'is-on' : 'is-off'}" aria-pressed="${body.vehicleLuxuryEnabled ? 'true' : 'false'}">🚗 Fahrzeuge<br><span>${body.vehicleLuxuryEnabled ? 'EIN' : 'AUS'}</span></button><small data-vehicle-luxury-status="${id}">${Number(storage.vehicles || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'}</small></div>
-            <div class="luxury-control"><button type="button" data-toggle-chocolate-luxury="${id}" class="luxury-switch ${body.chocolateLuxuryEnabled ? 'is-on' : 'is-off'}" aria-pressed="${body.chocolateLuxuryEnabled ? 'true' : 'false'}">🍫 Schokolade<br><span>${body.chocolateLuxuryEnabled ? 'EIN' : 'AUS'}</span></button><small data-chocolate-luxury-status="${id}">${Number(storage.chocolate || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'}</small></div>
             <div class="luxury-control"><button type="button" data-toggle-furniture-luxury="${id}" class="luxury-switch ${body.furnitureLuxuryEnabled ? 'is-on' : 'is-off'}" aria-pressed="${body.furnitureLuxuryEnabled ? 'true' : 'false'}">🛋️ Luxusmöbel<br><span>${body.furnitureLuxuryEnabled ? 'EIN' : 'AUS'}</span></button><small data-furniture-luxury-status="${id}">${Number(storage.luxuryFurniture || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'}</small></div>
             <div class="luxury-control"><button type="button" data-toggle-wine-supply="${id}" class="luxury-switch ${body.wineSupplyEnabled !== false ? 'is-on' : 'is-off'}" aria-pressed="${body.wineSupplyEnabled !== false ? 'true' : 'false'}">🍷 Wein<br><span>${body.wineSupplyEnabled !== false ? 'EIN' : 'AUS'}</span></button><small data-wine-supply-status="${id}">${Number(storage.wine || 0) > 1e-12 ? 'Lager: vorhanden · +25 %' : 'Lager: leer · kein Bonus'}</small></div>
             <div class="luxury-control"><button type="button" data-toggle-computer-supply="${id}" class="luxury-switch ${body.computerSupplyEnabled !== false ? 'is-on' : 'is-off'}" aria-pressed="${body.computerSupplyEnabled !== false ? 'true' : 'false'}">💻 Computer<br><span>${body.computerSupplyEnabled !== false ? 'EIN' : 'AUS'}</span></button><small data-computer-supply-status="${id}">${Number(storage.computers || 0) > 1e-12 ? 'Lager: vorhanden · +25 %' : 'Lager: leer · kein Bonus'}</small></div>
@@ -123,13 +122,6 @@ function renderColonistsPanel() {
     const body = ensureColonistData(button.dataset.toggleFurnitureLuxury);
     body.furnitureLuxuryEnabled = body.furnitureLuxuryEnabled === false;
     renderColonistsPanel(); saveGame(false);
-  }));
-  panel.querySelectorAll('[data-toggle-chocolate-luxury]').forEach(button => button.addEventListener('click', () => {
-    const id = button.dataset.toggleChocolateLuxury;
-    const body = ensureColonistData(id);
-    body.chocolateLuxuryEnabled = body.chocolateLuxuryEnabled === false;
-    saveGame(false);
-    renderColonistsPanel();
   }));
   panel.querySelectorAll('[data-toggle-wine-supply]').forEach(button => button.addEventListener('click', () => {
     const body = ensureColonistData(button.dataset.toggleWineSupply);
@@ -217,19 +209,6 @@ function refreshColonistsPanelLive() {
     if (luxuryStatus) { luxuryStatus.textContent = Number(storage.vehicles || 0) > 1e-12 ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus'; luxuryStatus.classList.toggle('good', ensureColonistData(id).vehicleLuxuryEnabled && Number(storage.vehicles || 0) > 1e-12); luxuryStatus.classList.toggle('warn', !ensureColonistData(id).vehicleLuxuryEnabled || Number(storage.vehicles || 0) <= 1e-12); }
     const luxuryToggle = panel.querySelector(`[data-toggle-vehicle-luxury="${id}"]`);
     if (luxuryToggle) { const on = ensureColonistData(id).vehicleLuxuryEnabled; luxuryToggle.innerHTML = `🚗 Fahrzeuge<br><span>${on ? 'EIN' : 'AUS'}</span>`; luxuryToggle.classList.toggle('is-on', on); luxuryToggle.classList.toggle('is-off', !on); luxuryToggle.setAttribute('aria-pressed', String(on)); }
-    const chocolateLuxuryEnabled = ensureColonistData(id).chocolateLuxuryEnabled !== false;
-    const chocolateLuxuryStatus = panel.querySelector(`[data-chocolate-luxury-status="${id}"]`);
-    if (chocolateLuxuryStatus) {
-      const chocolateAvailable = Number(storage.chocolate || 0) > 1e-12;
-      chocolateLuxuryStatus.textContent = chocolateAvailable ? 'Lager: ausreichend · +10 %' : 'Lager: leer · kein Bonus';
-      chocolateLuxuryStatus.classList.toggle('good', chocolateLuxuryEnabled && chocolateAvailable);
-      chocolateLuxuryStatus.classList.toggle('warn', !chocolateLuxuryEnabled || !chocolateAvailable);
-    }
-    const chocolateLuxuryToggle = panel.querySelector(`[data-toggle-chocolate-luxury="${id}"]`);
-    if (chocolateLuxuryToggle) {
-      chocolateLuxuryToggle.innerHTML = `🍫 Schokolade<br><span>${chocolateLuxuryEnabled ? 'EIN' : 'AUS'}</span>`;
-      chocolateLuxuryToggle.classList.toggle('is-on', chocolateLuxuryEnabled); chocolateLuxuryToggle.classList.toggle('is-off', !chocolateLuxuryEnabled); chocolateLuxuryToggle.setAttribute('aria-pressed', String(chocolateLuxuryEnabled));
-    }
     const furnitureEnabled = ensureColonistData(id).furnitureLuxuryEnabled !== false;
     const furnitureAvailable = Number(storage.luxuryFurniture || 0) > 1e-12;
     const furnitureStatus = panel.querySelector(`[data-furniture-luxury-status="${id}"]`);

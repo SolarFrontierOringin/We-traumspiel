@@ -6,7 +6,7 @@
 // Spiel- und Speicherformatversion getrennt halten:
 // appVersion = veröffentlichte Spielversion, schemaVersion = Struktur des JSON-Spielstands.
 const SFO_APP_VERSION = '1.3.1';
-const SFO_SAVE_SCHEMA_VERSION = 22;
+const SFO_SAVE_SCHEMA_VERSION = 23;
 const SFO_LAST_APP_VERSION_KEY = 'sfo_last_app_version_v1';
 
 function sfoCompareVersions(a, b) {
@@ -53,7 +53,7 @@ function sfoMigrateSaveData(data) {
   // Gasplaneten-Atmosphären, Gaskraftwerk, Elyndras Nickelvorkommen und einzigartige Gebäude.
   // v12 vereinheitlicht die gespeicherten Bahnradii von Sonnensystem 1.
   // v19 übernimmt die neuen planetenbezogenen Versorgungsschalter für Wein und Computer.
-// v22 hebt das Speicherformat für Version 1.3.0 an; vorhandene Spielstände bleiben erhalten.
+// v22 hebt das Speicherformat für Version 1.3.0 an; v23 entfernt Schokolade und die zugehörigen Altbestände.
   if (currentSchema < SFO_SAVE_SCHEMA_VERSION) {
     data.schemaVersion = SFO_SAVE_SCHEMA_VERSION;
     data.version = SFO_SAVE_SCHEMA_VERSION;
@@ -178,6 +178,28 @@ function sfoMigrateSaveData(data) {
   if (data.market && typeof data.market === 'object') {
     for (const key of ['helium','argon','methane','carbonMonoxide','sulfurDioxide','sodium','potassium']) delete data.market[key];
   }
+  // v23: Schokoladenfabrik, Schokolade und die zugehörige Kakao-Rohstoffkette
+  // werden vollständig aus alten Spielständen, Lagern, Handel und Gebäudelisten entfernt.
+  const removedChocolateKeys = new Set(['chocolate','cocoaBeans','cocoaButter','cocoa','chocolateFactory','cocoaPlantation','chocolateLuxuryEnabled']);
+  const purgeChocolateData = value => {
+    if (!value || typeof value !== 'object') return false;
+    let changed = false;
+    if (Array.isArray(value)) {
+      for (let i = value.length - 1; i >= 0; i--) {
+        const entry = value[i];
+        if (entry && typeof entry === 'object' && removedChocolateKeys.has(String(entry.resource || entry.key || ''))) {
+          value.splice(i, 1); changed = true;
+        } else if (purgeChocolateData(entry)) changed = true;
+      }
+      return changed;
+    }
+    for (const key of Object.keys(value)) {
+      if (removedChocolateKeys.has(key)) { delete value[key]; changed = true; }
+      else if (purgeChocolateData(value[key])) changed = true;
+    }
+    return changed;
+  };
+  if (purgeChocolateData(data)) migrated = true;
   if (!data.market || typeof data.market !== 'object') data.market = {};
   if (!data.rockets || !Array.isArray(data.rockets)) data.rockets = [];
   if (!data.orbitMissions || !Array.isArray(data.orbitMissions)) data.orbitMissions = [];

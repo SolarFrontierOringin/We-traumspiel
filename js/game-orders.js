@@ -517,7 +517,7 @@ function renderEconomy() {
   const gunniDollarBalance = Math.max(0, Number(state.gunniDollar || 0));
   const formatGunniDollar = value => `${Number(value || 0).toLocaleString('de-DE', { maximumFractionDigits: 2 })} GünniDollar`;
   const rows = resources.map(([key, icon, name]) => {
-    const amount = key === 'liquidFuel' ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + liquidFuelAmount(id,'surface') + liquidFuelAmount(id,'orbit'), 0) : key === 'trees' ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(bodies[id].resources?.trees || 0), 0) : ['ice','co2','cocoaBeans','chocolate','wood','biomass','ionium','graphite','goldOre','gold'].includes(key) ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getPlanetStorage(id)[key] || 0) + Number(getOrbitStorage(id)[key] || 0), 0) : getPlayerResourceAmount(key, 'earth');
+    const amount = key === 'liquidFuel' ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + liquidFuelAmount(id,'surface') + liquidFuelAmount(id,'orbit'), 0) : key === 'trees' ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(bodies[id].resources?.trees || 0), 0) : ['ice','co2','wood','biomass','ionium','graphite','goldOre','gold'].includes(key) ? Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getPlanetStorage(id)[key] || 0) + Number(getOrbitStorage(id)[key] || 0), 0) : getPlayerResourceAmount(key, 'earth');
     let production = 0, consumption = 0;
     if (key === 'coal') {
       // Kohleproduktion der Kohleminen auf allen Planeten erfassen.
@@ -586,27 +586,7 @@ function renderEconomy() {
     if (key === 'aluminium') production = Number(getOperationalBuildingsOnPlanet('earth').aluminiumSmelter || 0) * 0.125;
     if (key === 'bauxite') consumption = Number(getOperationalBuildingsOnPlanet('earth').aluminiumOxideRefinery || 0) * 0.5;
     if (key === 'coal') consumption = coalPowerUse('earth');
-    if (key === 'water') { production = hydroelectricWaterProduction('earth') * newBuildingPowerFactor('earth'); consumption = greenhouseWaterUse('earth') + Number(getOperationalBuildingsOnPlanet('earth').cocoaPlantation || 0) * 0.2; }
-    if (key === 'cocoaBeans') {
-      production = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => {
-        const count = Number(getOperationalBuildingsOnPlanet(id).cocoaPlantation || 0);
-        const water = Number(getPlanetStorage(id).water || 0);
-        return sum + count * 0.1 * Math.min(newBuildingPowerFactor(id), water > 0 ? 1 : 0);
-      }, 0);
-      consumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => {
-        const b = getOperationalBuildingsOnPlanet(id), st = getPlanetStorage(id);
-        const powered = Number(b.chocolateFactory || 0) * newBuildingPowerFactor(id);
-        return sum + Math.min(powered * 0.02, Number(st.cocoaBeans || 0) > 0 ? powered * 0.02 : 0);
-      }, 0);
-    }
-    if (key === 'chocolate') {
-      production = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => {
-        const b = getOperationalBuildingsOnPlanet(id), st = getPlanetStorage(id);
-        const powered = Number(b.chocolateFactory || 0) * newBuildingPowerFactor(id);
-        return sum + powered * 0.05 * (Number(st.cocoaBeans || 0) > 0 ? 1 : 0);
-      }, 0);
-      consumption = 0;
-    }
+    if (key === 'water') { production = hydroelectricWaterProduction('earth') * newBuildingPowerFactor('earth'); consumption = greenhouseWaterUse('earth'); }
     if (key === 'grain' || key === 'vegetables') production = greenhouseCropProduction('earth') * newBuildingPowerFactor('earth');
             if (key === 'steel') consumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id) => sum + vehicleFactorySteelUse(id), 0);
     if (key === 'silicon') consumption = 0;
@@ -633,12 +613,10 @@ function renderEconomy() {
   const totalVehicleConsumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => { const body = ensureColonistData(id); return sum + (body?.vehicleLuxuryEnabled !== false && Number(getPlanetStorage(id).vehicles || 0) > 1e-12 ? colonistsOnPlanet(id) * 0.00002 : 0); }, 0);
   const vehicleInputUse = { steel:0, plastics:0, rubber:0, glass:0, chips:0 };
   Object.keys(bodies).filter(id => id !== 'sun').forEach(id => { vehicleInputUse.steel += vehicleFactorySteelUse(id); vehicleInputUse.plastics += vehicleFactoryPlasticUse(id); vehicleInputUse.rubber += vehicleFactoryRubberUse(id); vehicleInputUse.glass += vehicleFactoryGlassUse(id); vehicleInputUse.chips += vehicleFactoryChipUse(id); });
-  const totalChocolateStock = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => sum + Number(getPlanetStorage(id).chocolate || 0) + Number(getOrbitStorage(id).chocolate || 0), 0);
   const totalFurnitureStock = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id)=>sum+Number(getPlanetStorage(id).luxuryFurniture || 0),0);
   const totalFurnitureProduction = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id)=>sum+luxuryFurnitureFactoryProduction(id),0);
   const totalFurnitureConsumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id)=>{ const body=ensureColonistData(id); return sum + (body?.furnitureLuxuryEnabled !== false && Number(getPlanetStorage(id).luxuryFurniture || 0)>1e-12 ? colonistsOnPlanet(id)*0.00002 : 0); },0);
-  const totalChocolateConsumption = Object.keys(bodies).filter(id => id !== 'sun').reduce((sum, id) => { const body = ensureColonistData(id); return sum + (body?.chocolateLuxuryEnabled !== false && Number(getPlanetStorage(id).chocolate || 0) > 1e-12 ? colonistsOnPlanet(id) * 0.00002 : 0); }, 0);
-  const luxuryRows = `<div class="stat economy-resource-row"><span>🚗 Fahrzeuge</span><strong>${formatTons(totalVehicleStock)}</strong><small>${totalVehicleProduction.toFixed(4)} t/s Produktion · ${totalVehicleConsumption.toFixed(6)} t/s Kolonistenverbrauch</small></div><div class="stat economy-resource-row"><span>🍫 Schokolade</span><strong>${formatTons(totalChocolateStock)}</strong><small>${totalChocolateConsumption.toFixed(6)} t/s Kolonistenverbrauch · +8 % Populationswachstum bei aktivem Luxusgut und Vorrat</small></div><div class="stat economy-resource-row"><span>🛋️ Luxusmöbel</span><strong>${formatTons(totalFurnitureStock)}</strong><small>${totalFurnitureProduction.toFixed(4)} t/s Produktion · ${totalFurnitureConsumption.toFixed(6)} t/s Kolonistenverbrauch · +9 % Populationswachstum</small></div><div class="stat"><span>Fahrzeugfabriken im Sonnensystem</span><strong>${Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id)=>sum+vehicleFactoryCount(id),0)}</strong></div><div class="stat"><span>Stahlverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.steel.toFixed(3)} t/s</strong></div><div class="stat"><span>Kunststoffverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.plastics.toFixed(3)} t/s</strong></div><div class="stat"><span>Gummiverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.rubber.toFixed(3)} t/s</strong></div><div class="stat"><span>Glasverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.glass.toFixed(3)} t/s</strong></div><div class="stat"><span>Chipsverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.chips.toFixed(3)} t/s</strong></div>`;
+  const luxuryRows = `<div class="stat economy-resource-row"><span>🚗 Fahrzeuge</span><strong>${formatTons(totalVehicleStock)}</strong><small>${totalVehicleProduction.toFixed(4)} t/s Produktion · ${totalVehicleConsumption.toFixed(6)} t/s Kolonistenverbrauch</small></div><div class="stat economy-resource-row"><span>🛋️ Luxusmöbel</span><strong>${formatTons(totalFurnitureStock)}</strong><small>${totalFurnitureProduction.toFixed(4)} t/s Produktion · ${totalFurnitureConsumption.toFixed(6)} t/s Kolonistenverbrauch · +9 % Populationswachstum</small></div><div class="stat"><span>Fahrzeugfabriken im Sonnensystem</span><strong>${Object.keys(bodies).filter(id => id !== 'sun').reduce((sum,id)=>sum+vehicleFactoryCount(id),0)}</strong></div><div class="stat"><span>Stahlverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.steel.toFixed(3)} t/s</strong></div><div class="stat"><span>Kunststoffverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.plastics.toFixed(3)} t/s</strong></div><div class="stat"><span>Gummiverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.rubber.toFixed(3)} t/s</strong></div><div class="stat"><span>Glasverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.glass.toFixed(3)} t/s</strong></div><div class="stat"><span>Chipsverbrauch der Fahrzeugfabriken</span><strong>${vehicleInputUse.chips.toFixed(3)} t/s</strong></div>`;
   const b = getBuildingsOnPlanet('earth');
   const allPlanetBuildings = Object.keys(bodies).reduce((totals, planetId) => {
     for (const [key, count] of Object.entries(getBuildingsOnPlanet(planetId))) totals[key] = (totals[key] || 0) + Number(count || 0);

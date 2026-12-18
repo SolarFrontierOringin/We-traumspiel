@@ -8,8 +8,8 @@ const COMPANY_RESOURCE_VALUES = {
   electronics:35, chips:60, batteries:25, machines:30, vehicles:500,
   water:0.002, bread:20, grain:5, vegetables:7,  oxygen:8,
   hydrogen:10, helium:20, helium3:100, uranium:50, processedUranium:90,
-  nuclearFuel:150, chocolate:50, ice:2, lithium:30, copperOre:5, crudeOil:1,
-  co2:1, carbon:5, processedTitan:35, cocoaBeans:10
+  nuclearFuel:150, ice:2, lithium:30, copperOre:5, crudeOil:1,
+  co2:1, carbon:5, processedTitan:35
 };
 const COMPANY_RESOURCE_NAMES = {
   stone:'Stein', iron:'Eisen', coal:'Kohle', gas:'Gas', bauxite:'Bauxit', titanOre:'Titanerz',
@@ -19,9 +19,9 @@ const COMPANY_RESOURCE_NAMES = {
   machines:'Maschinen', vehicles:'Fahrzeuge', water:'Wasser', bread:'Brot', grain:'Getreide',
   vegetables:'Gemüse', oxygen:'Sauerstoff', hydrogen:'Wasserstoff',
   helium:'Helium', helium3:'Helium-3', uranium:'Uran', processedUranium:'Aufbereitetes Uran',
-  nuclearFuel:'Kernbrennstoff', chocolate:'Schokolade', ice:'Eis', lithium:'Lithium',
+  nuclearFuel:'Kernbrennstoff', ice:'Eis', lithium:'Lithium',
   copperOre:'Kupfererz', crudeOil:'Rohöl', co2:'CO₂', carbon:'Kohlenstoff',
-  processedTitan:'Aufbereitetes Titan', cocoaBeans:'Kakaobohnen'
+  processedTitan:'Aufbereitetes Titan'
 };
 function companyFormat(value) {
   return `${Number(value || 0).toLocaleString('de-DE',{maximumFractionDigits:2})} GünniDollar`;

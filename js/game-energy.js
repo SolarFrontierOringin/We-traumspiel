@@ -24,7 +24,6 @@
     megaNanoChipFactory: 4,
     vehicleFactory: 5,
     lithiumBatteryFactory: 3,
-    chocolateFactory: 5,
     luxuryFurnitureFactory: 5
   });
 
@@ -41,7 +40,6 @@
     { key: 'domeVineyard', name: 'Weinberg mit Kuppel', perBuilding: 0, priority: 1 },
     { key: 'wineFactory', name: 'Weinfabrik', perBuilding: 0, priority: 1 },
     { key: 'greenhouse', name: 'Gewächshaus', perBuilding: 2, priority: 1 },
-    { key: 'chocolateFactory', name: 'Schokoladenfabrik', perBuilding: 5, priority: 5 },
     { key: 'luxuryFurnitureFactory', name: 'Luxusmöbel-Fabrik', perBuilding: 5, priority: 5 },
     { key: 'forester', name: 'Förster', perBuilding: 2, priority: 3 },
     { key: 'woodcutter', name: 'Sägewerk', perBuilding: 1, priority: 3 },

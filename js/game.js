@@ -282,7 +282,7 @@ const MARKET_RESOURCES = {
  titanOre:{base:50,capacity:10000,initial:5000,unit:'t'}, processedTitan:{base:100,capacity:6000,initial:3000,unit:'t'},
   titanium:{base:180,capacity:4000,initial:2000,unit:'t'},
   vehicles:{base:2500,capacity:5000,initial:1000,unit:'t'},
-  cocoaBeans:{base:80,capacity:10000,initial:5000,unit:'t'}, chocolate:{base:160,capacity:5000,initial:2000,unit:'t'},
+
   luxuryFurniture:{base:300,capacity:4000,initial:1000,unit:'t'},
   liquidFuel:{base:4,capacity:100000,initial:50000,unit:'L'},
   nickelOre:{base:35,capacity:5000,initial:5000,unit:'t'}, graphite:{base:45,capacity:10000,initial:5000,unit:'t'}, goldOre:{base:250,capacity:20000,initial:5000,unit:'t'}, gold:{base:2500,capacity:5000,initial:1000,unit:'t'}, microchip:{base:8000,capacity:2000,initial:200,unit:'t'}, nanochips:{base:500000,capacity:100,initial:0,unit:'t'}, germanium:{base:15000,capacity:500,initial:50,unit:'t'}
@@ -585,8 +585,6 @@ const state = {
   water: 0,
   grain: 0,
   vegetables: 0,
-  cocoaBeans: 0,
-  chocolate: 0,
   luxuryFurniture: 0,
   batteryStorageData: {}, // Ladestand und Hybridsteuerung je Planet
   // GünniDollar bleibt bis zur späteren Einführung der Kolonisten bei 0.
@@ -664,7 +662,6 @@ const state = {
     residentialComplex: 0,
     habitat: 0,
     
-    chocolateFactory: 0,
     luxuryFurnitureFactory: 0,
     woodcutter: 0,
     forester: 0,
@@ -940,8 +937,8 @@ function runBuildAction(action) {
 
 /* Planetendaten werden aus js/game-planets.js geladen. */
 
-const resourceNames = { ice: 'Eis', titanOre: 'Titanerz', processedTitan: 'Aufbereitetes Titan', titanium: 'Titan', bauxite: 'Bauxit', aluminiumOxide: 'Aluminiumoxid', aluminium: 'Aluminium', co2: 'CO₂', carbon: 'Kohlenstoff', oxygen: 'Sauerstoff', stone: 'Stein', coal: 'Kohle', gas: 'Gas', iron: 'Eisen', goldOre: 'Golderz', gold: 'Gold', microchip: 'Mikrochip', nanochips: 'Nanochips', silicon: 'Silizium', lithium: 'Lithium', copperOre: 'Kupfererz', copper: 'Kupfer', batteries: 'Batterien', lithiumBatteries: 'Lithium-Batterien', buildingMaterials: 'Baustoffe', machines: 'Maschinen', glass: 'Glas', electronics: 'Elektronik', computers: 'Computer', computers: 'Computer', steel: 'Stahl', hydrogen: 'Wasserstoff', helium3: 'Helium-3', nitrogen: 'Stickstoff', crudeOil: 'Rohöl', polymers: 'Polymere', rubber: 'Gummi', plastics: 'Kunststoff', wood: 'Bretter', biomass: 'Biomasse', vehicles: 'Fahrzeuge', cocoaBeans: 'Kakaobohnen', chocolate: 'Schokolade', luxuryFurniture: 'Luxusmöbel', nickelOre: 'Nickelerz', graphite: 'Graphit', liquidFuel: 'Treibstoff', trees: 'Bäume', uranium: 'Uran', plutonium: 'Plutonium', processedUranium: 'Aufbereitetes Uran', nuclearFuel: 'Kernbrennstoff', ionium: 'Ionium', germanium: 'Germanium', chips: 'Chips', water: 'Wasser', grain: 'Getreide', grapes: 'Trauben', wine: 'Wein', vegetables: 'Gemüse', bread: 'Brot' };
-const resourceIcons = { ice: '🧊', titanOre: '⚙️', processedTitan: '⚗️', titanium: '🔩', bauxite: '🪨', aluminiumOxide: '⚗️', aluminium: '🥈', co2: '🌫️', carbon: '⚫', oxygen: '🫧', stone: '🪨', coal: '⚫', gas: '🔥', iron: '🧲', goldOre: '🟨', gold: '🪙', microchip: '💠', nanochips: '🔬', silicon: '🔷', lithium: '🔋', copperOre: '🟠', copper: '🟤', batteries: '🔋', lithiumBatteries: '🔋', buildingMaterials: '🧱', machines: '⚙️', glass: '🪟', electronics: '💻', computers: '🖥️', computers: '🖥️', steel: '🔩', hydrogen: '💨', helium3: '🧪', nitrogen: '🌬️', crudeOil: '🛢️', polymers: '🧬', rubber: '⚫', plastics: '🧴', wood: '🪵', biomass: '🌿', vehicles: '🚗', cocoaBeans: '🫘', chocolate: '🍫', luxuryFurniture: '🛋️', nickelOre: '🪨', graphite: '⚫', liquidFuel: '🛢️', trees: '🌳', uranium: '☢️', plutonium: '☢️', processedUranium: '🧪', nuclearFuel: '⚛️', ionium: '☢️', germanium: '💎', chips: '💾', water: '💧', grain: '🌾', grapes: '🍇', wine: '🍷', vegetables: '🥦', bread: '🍞' };
+const resourceNames = { ice: 'Eis', titanOre: 'Titanerz', processedTitan: 'Aufbereitetes Titan', titanium: 'Titan', bauxite: 'Bauxit', aluminiumOxide: 'Aluminiumoxid', aluminium: 'Aluminium', co2: 'CO₂', carbon: 'Kohlenstoff', oxygen: 'Sauerstoff', stone: 'Stein', coal: 'Kohle', gas: 'Gas', iron: 'Eisen', goldOre: 'Golderz', gold: 'Gold', microchip: 'Mikrochip', nanochips: 'Nanochips', silicon: 'Silizium', lithium: 'Lithium', copperOre: 'Kupfererz', copper: 'Kupfer', batteries: 'Batterien', lithiumBatteries: 'Lithium-Batterien', buildingMaterials: 'Baustoffe', machines: 'Maschinen', glass: 'Glas', electronics: 'Elektronik', computers: 'Computer', computers: 'Computer', steel: 'Stahl', hydrogen: 'Wasserstoff', helium3: 'Helium-3', nitrogen: 'Stickstoff', crudeOil: 'Rohöl', polymers: 'Polymere', rubber: 'Gummi', plastics: 'Kunststoff', wood: 'Bretter', biomass: 'Biomasse', vehicles: 'Fahrzeuge', luxuryFurniture: 'Luxusmöbel', nickelOre: 'Nickelerz', graphite: 'Graphit', liquidFuel: 'Treibstoff', trees: 'Bäume', uranium: 'Uran', plutonium: 'Plutonium', processedUranium: 'Aufbereitetes Uran', nuclearFuel: 'Kernbrennstoff', ionium: 'Ionium', germanium: 'Germanium', chips: 'Chips', water: 'Wasser', grain: 'Getreide', grapes: 'Trauben', wine: 'Wein', vegetables: 'Gemüse', bread: 'Brot' };
+const resourceIcons = { ice: '🧊', titanOre: '⚙️', processedTitan: '⚗️', titanium: '🔩', bauxite: '🪨', aluminiumOxide: '⚗️', aluminium: '🥈', co2: '🌫️', carbon: '⚫', oxygen: '🫧', stone: '🪨', coal: '⚫', gas: '🔥', iron: '🧲', goldOre: '🟨', gold: '🪙', microchip: '💠', nanochips: '🔬', silicon: '🔷', lithium: '🔋', copperOre: '🟠', copper: '🟤', batteries: '🔋', lithiumBatteries: '🔋', buildingMaterials: '🧱', machines: '⚙️', glass: '🪟', electronics: '💻', computers: '🖥️', computers: '🖥️', steel: '🔩', hydrogen: '💨', helium3: '🧪', nitrogen: '🌬️', crudeOil: '🛢️', polymers: '🧬', rubber: '⚫', plastics: '🧴', wood: '🪵', biomass: '🌿', vehicles: '🚗', luxuryFurniture: '🛋️', nickelOre: '🪨', graphite: '⚫', liquidFuel: '🛢️', trees: '🌳', uranium: '☢️', plutonium: '☢️', processedUranium: '🧪', nuclearFuel: '⚛️', ionium: '☢️', germanium: '💎', chips: '💾', water: '💧', grain: '🌾', grapes: '🍇', wine: '🍷', vegetables: '🥦', bread: '🍞' };
 
 function formatTons(value) { return `${value.toFixed(2)} t`; }
 function formatLargeTons(value) {
@@ -982,18 +979,20 @@ function getBuildingsOnPlanet(id) {
     if (state.buildings.radioactiveStorageOrbit === undefined) state.buildings.radioactiveStorageOrbit = 0;
     if (state.buildings.woodcutter === undefined) state.buildings.woodcutter = 0;
     if (state.buildings.nickelMine === undefined) state.buildings.nickelMine = 0;
+    if (state.buildings.germaniumMineI === undefined) state.buildings.germaniumMineI = 0;
     if (state.buildings.syntheticGraphitePlant === undefined) state.buildings.syntheticGraphitePlant = 0;
     if (state.buildings.electronicsWorks === undefined) state.buildings.electronicsWorks = 0;
     return state.buildings;
   }
   if (!bodies[id].buildings) {
-    bodies[id].buildings = { companyHeadquarters: 0, gasCarbonStorageOrbit: 0, iceMine: 0, residentialHouse: 0, mediumResidentialHouse: 0, residentialComplex: 0, habitat: 0, observatory: 0, steelworks: 0, stoneQuarry: 0, buildingMaterialsFactory: 0, coalMine: 0, gasPlant: 0, co2Extraction: 0, co2ProcessingPlant: 0, orbitalCo2Extractor: 0, ironMine: 0, goldMine: 0, goldRefinery: 0, megaChipFactory: 0, megaNanoChipFactory: 0, nickelMine: 0, graphiteMine: 0, syntheticGraphitePlant: 0, siliconMine: 0, lithiumMine: 0, copperMine: 0, copperSmelter: 0, lithiumRefinery: 0, machineFactory: 0, glassFactory: 0, heliumExtractor: 0, fusionReactor: 0, outpost: 0, coalPowerPlant: 0, gasPowerPlant: 0, solarPlant: 0, researchLab: 0, moonBase: 0, crudeOilPump: 0, refinery: 0, polymerFactory: 0, rubberFactory: 0, plasticFactory: 0, vehicleFactory: 0, electronicsFactory: 0, uraniumMine: 0, ioniumMine: 0, uraniumProcessingPlant: 0, nuclearFuelPlant: 0, nuclearReactor: 0, nuclearReactorII: 0, radioactiveStorageSurface: 0, radioactiveStorageOrbit: 0, chipFactory: 0, solarSail: 0, warmingSail: 0, bauxiteMine: 0, titanMine: 0, titanProcessing: 0, titanRefinery: 0, aluminiumOxideRefinery: 0, aluminiumSmelter: 0, hydroelectricPlant: 0, greenhouse: 0, electronicsWorks: 0, woodcutter: 0, forester: 0, atmosphereRegulator: 0, gasRemoval: 0, waterElectrolysis: 0, treeNursery: 0, treeNurseryII: 0, domeTreeNurseryI: 0 }
+    bodies[id].buildings = { companyHeadquarters: 0, gasCarbonStorageOrbit: 0, iceMine: 0, residentialHouse: 0, mediumResidentialHouse: 0, residentialComplex: 0, habitat: 0, observatory: 0, steelworks: 0, stoneQuarry: 0, buildingMaterialsFactory: 0, coalMine: 0, gasPlant: 0, co2Extraction: 0, co2ProcessingPlant: 0, orbitalCo2Extractor: 0, ironMine: 0, goldMine: 0, goldRefinery: 0, megaChipFactory: 0, megaNanoChipFactory: 0, nickelMine: 0, germaniumMineI: 0, graphiteMine: 0, syntheticGraphitePlant: 0, siliconMine: 0, lithiumMine: 0, copperMine: 0, copperSmelter: 0, lithiumRefinery: 0, machineFactory: 0, glassFactory: 0, heliumExtractor: 0, fusionReactor: 0, outpost: 0, coalPowerPlant: 0, gasPowerPlant: 0, solarPlant: 0, researchLab: 0, moonBase: 0, crudeOilPump: 0, refinery: 0, polymerFactory: 0, rubberFactory: 0, plasticFactory: 0, vehicleFactory: 0, electronicsFactory: 0, uraniumMine: 0, ioniumMine: 0, uraniumProcessingPlant: 0, nuclearFuelPlant: 0, nuclearReactor: 0, nuclearReactorII: 0, radioactiveStorageSurface: 0, radioactiveStorageOrbit: 0, chipFactory: 0, solarSail: 0, warmingSail: 0, bauxiteMine: 0, titanMine: 0, titanProcessing: 0, titanRefinery: 0, aluminiumOxideRefinery: 0, aluminiumSmelter: 0, hydroelectricPlant: 0, greenhouse: 0, electronicsWorks: 0, woodcutter: 0, forester: 0, atmosphereRegulator: 0, gasRemoval: 0, waterElectrolysis: 0, treeNursery: 0, treeNurseryII: 0, domeTreeNurseryI: 0 }
   }
   if (bodies[id].buildings.goldMine === undefined) bodies[id].buildings.goldMine = 0;
   if (bodies[id].buildings.goldRefinery === undefined) bodies[id].buildings.goldRefinery = 0;
   if (bodies[id].buildings.megaChipFactory === undefined) bodies[id].buildings.megaChipFactory = 0;
   if (bodies[id].buildings.megaNanoChipFactory === undefined) bodies[id].buildings.megaNanoChipFactory = 0;
   if (bodies[id].buildings.nickelMine === undefined) bodies[id].buildings.nickelMine = 0;
+  if (bodies[id].buildings.germaniumMineI === undefined) bodies[id].buildings.germaniumMineI = 0;
   if (bodies[id].buildings.syntheticGraphitePlant === undefined) bodies[id].buildings.syntheticGraphitePlant = 0;
   if (bodies[id].buildings.electronicsWorks === undefined) bodies[id].buildings.electronicsWorks = 0;
   if (bodies[id].buildings.companyHeadquarters === undefined) bodies[id].buildings.companyHeadquarters = 0;
@@ -1020,8 +1019,6 @@ function getBuildingsOnPlanet(id) {
   if (bodies[id].buildings.vehicleFactory === undefined) bodies[id].buildings.vehicleFactory = 0;
   if (bodies[id].buildings.iceMine === undefined) bodies[id].buildings.iceMine = 0;
   if (bodies[id].buildings.iceProcessingPlant === undefined) bodies[id].buildings.iceProcessingPlant = 0;
-  if (bodies[id].buildings.cocoaPlantation === undefined) bodies[id].buildings.cocoaPlantation = 0;
-  if (bodies[id].buildings.chocolateFactory === undefined) bodies[id].buildings.chocolateFactory = 0;
   if (bodies[id].buildings.luxuryFurnitureFactory === undefined) bodies[id].buildings.luxuryFurnitureFactory = 0;
   return bodies[id].buildings;
 }
@@ -1033,7 +1030,7 @@ const PERFORMANCE_CONTROLLED_BUILDINGS = new Set([
   'lithiumMine','copperMine','copperSmelter','lithiumRefinery','machineFactory','glassFactory','heliumExtractor',
   'fusionReactor','coalPowerPlant','solarPlant','hydroelectricPlant','greenhouse','woodcutter','forester','treeNursery',
   'waterElectrolysis','iceMine','iceProcessingPlant',
-  'chocolateFactory','luxuryFurnitureFactory','crudeOilPump','refinery','uraniumMine','ioniumMine','uraniumProcessingPlant',
+  'luxuryFurnitureFactory','crudeOilPump','refinery','uraniumMine','ioniumMine','uraniumProcessingPlant',
   'nuclearFuelPlant','nuclearReactor','nuclearReactorII','gasRemoval','chipFactory','electronicsFactory','polymerFactory','rubberFactory','plasticFactory',
   'syntheticGraphitePlant','lithiumBatteryFactory','vehicleFactory','titanMine','titanProcessing','titanRefinery'
 ]);
@@ -1163,8 +1160,8 @@ function refreshPlanetStorageDisplay() {
 function formatStorage(id) {
   const mode = state.viewMode === 'orbit' ? 'orbit' : 'surface';
   const st = mode === 'orbit' ? getOrbitStorage(id) : getPlanetStorage(id);
-  const keys = ['stone','ice','coal','crudeOil','polymers','rubber','plastics','wood','biomass','iron','goldOre','gold','microchip','nanochips','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','steel','helium3','chips','germanium','bauxite','aluminiumOxide','aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread','cocoaBeans','chocolate','vehicles','luxuryFurniture'];
-  const resourceCategory = k => ['stone','ice','coal','crudeOil','iron','goldOre','silicon','lithium','copperOre','uranium','helium3','bauxite','titanOre','nickelOre','graphite','water','grain','vegetables','cocoaBeans'].includes(k) ? 'ore' : ['vehicles','chocolate','luxuryFurniture'].includes(k) ? 'luxury' : ['rubber','plastics','polymers','wood','biomass','processedTitan','processedUranium','aluminiumOxide'].includes(k) ? 'intermediate' : 'finished';
+  const keys = ['stone','ice','coal','crudeOil','polymers','rubber','plastics','wood','biomass','iron','goldOre','gold','microchip','nanochips','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','steel','helium3','chips','germanium','bauxite','aluminiumOxide','aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread','vehicles','luxuryFurniture'];
+  const resourceCategory = k => ['stone','ice','coal','crudeOil','iron','goldOre','silicon','lithium','copperOre','uranium','helium3','bauxite','titanOre','nickelOre','graphite','water','grain','vegetables'].includes(k) ? 'ore' : ['vehicles','luxuryFurniture'].includes(k) ? 'luxury' : ['rubber','plastics','polymers','wood','biomass','processedTitan','processedUranium','aluminiumOxide'].includes(k) ? 'intermediate' : 'finished';
   const rows = keys.filter(k => Number(st[k] || 0) > 0.000001).map(k => `<div class="stat resource-tile resource-${resourceCategory(k)}"><span>${resourceIcons[k] || ''} ${resourceNames[k] || k}</span><strong>${k === 'water' ? Number(st[k]).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' L' : formatTons(st[k])}</strong></div>`);
   const gasCapacity = gasCarbonStorageCapacity(id, mode);
   const gasKeys = ATMOSPHERIC_STORAGE_GASES;
@@ -1227,7 +1224,6 @@ function ensureColonistData(id) {
   body.colonistGrowthPercent = Math.max(0, Math.min(100, Number.isFinite(Number(body.colonistGrowthPercent)) ? Number(body.colonistGrowthPercent) : 100));
   body.colonistGrowthAccumulator = Math.max(0, Number(body.colonistGrowthAccumulator) || 0);
   if (body.vehicleLuxuryEnabled === undefined) body.vehicleLuxuryEnabled = true;
-  if (body.chocolateLuxuryEnabled === undefined) body.chocolateLuxuryEnabled = true;
   if (body.furnitureLuxuryEnabled === undefined) body.furnitureLuxuryEnabled = true;
   if (body.wineSupplyEnabled === undefined) body.wineSupplyEnabled = true;
   if (body.computerSupplyEnabled === undefined) body.computerSupplyEnabled = true;
@@ -1333,14 +1329,6 @@ function processColonists(id, delta) {
     luxurySeconds = vehicleRate > 0 ? Math.min(delta, vehicleStockBefore / vehicleRate) : 0;
     storage.vehicles = Math.max(0, vehicleStockBefore - vehicleRate * luxurySeconds);
   }
-  const chocolateStockBefore = Math.max(0, Number(storage.chocolate || 0));
-  const chocolateLuxuryActive = body.chocolateLuxuryEnabled !== false && body.colonists > 0 && chocolateStockBefore > 1e-12;
-  let chocolateLuxurySeconds = 0;
-  if (chocolateLuxuryActive) {
-    const chocolateRate = body.colonists * 0.00002;
-    chocolateLuxurySeconds = chocolateRate > 0 ? Math.min(delta, chocolateStockBefore / chocolateRate) : 0;
-    storage.chocolate = Math.max(0, chocolateStockBefore - chocolateRate * chocolateLuxurySeconds);
-  }
   const furnitureStockBefore = Math.max(0, Number(storage.luxuryFurniture || 0));
   const furnitureLuxuryActive = body.furnitureLuxuryEnabled !== false && body.colonists > 0 && furnitureStockBefore > 1e-12;
   let furnitureLuxurySeconds = 0;
@@ -1374,9 +1362,8 @@ function processColonists(id, delta) {
   // Der Wachstumsregler bleibt als zusätzlicher Multiplikator erhalten.
   const baseGrowthPerSecond = (1 / growthInterval) * (body.colonistGrowthPercent / 100);
   const vehicleBonusSeconds = vehicleLuxuryActive ? luxurySeconds * 0.10 : 0;
-  const chocolateBonusSeconds = chocolateLuxuryActive ? chocolateLuxurySeconds * 0.10 : 0;
   const furnitureBonusSeconds = furnitureLuxuryActive ? furnitureLuxurySeconds * 0.10 : 0;
-  body.colonistGrowthAccumulator += baseGrowthPerSecond * (delta + vehicleBonusSeconds + chocolateBonusSeconds + furnitureBonusSeconds);
+  body.colonistGrowthAccumulator += baseGrowthPerSecond * (delta + vehicleBonusSeconds + furnitureBonusSeconds);
   while (body.colonistGrowthAccumulator >= 1 && housingFree(id) >= growthCount) {
     let added = 0;
     for (let i = 0; i < growthCount; i++) if (addColonistToHousing(id)) added++;
@@ -1443,7 +1430,7 @@ const ELECTRICITY_AUTO_PRIORITIES = window.SF_ENERGY_AUTO_PRIORITIES || {
   hydroelectricPlant: 1, greenhouse: 1, waterElectrolysis: 1,
   crudeOilPump: 3, nickelMine: 3, goldMine: 3, goldRefinery: 3, graphiteMine: 3,
   woodcutter: 3, forester: 3, treeNursery: 3, 
-  syntheticGraphitePlant: 4, vehicleFactory: 5, chocolateFactory: 5,
+  syntheticGraphitePlant: 4, vehicleFactory: 5,
   luxuryFurnitureFactory: 5, megaChipFactory: 4
 };
 function ensureElectricityPrioritySettings(id = state.selected) {
@@ -1519,7 +1506,7 @@ function electricityPrioritySettingsHtml(id) {
 
 function newBuildingPowerFactor(id = state.selected) {
   const b = getOperationalBuildingsOnPlanet(id);
-  const demand = Number(b.hydroelectricPlant || 0) * 3 + Number(b.greenhouse || 0) * 2 + Number(b.chocolateFactory || 0) * 5 + Number(b.luxuryFurnitureFactory || 0) * 5 + Number(b.forester || 0) * 2 + Number(b.woodcutter || 0) * 1 + Number(b.waterElectrolysis || 0) * 1 + Number(b.treeNursery || 0) * 1 + Number(b.nickelMine || 0) * 1 + Number(b.goldMine || 0) * 2 + Number(b.goldRefinery || 0) * 2 + Number(b.megaChipFactory || 0) * 50 + Number(b.megaNanoChipFactory || 0) * 100 + Number(b.graphiteMine || 0) * 5 + Number(b.syntheticGraphitePlant || 0) * 10 + Number(b.lithiumBatteryFactory || 0) * 10 + crudeOilElectricityUse(id) + vehicleFactoryElectricityUse(id);
+  const demand = Number(b.hydroelectricPlant || 0) * 3 + Number(b.greenhouse || 0) * 2 + Number(b.luxuryFurnitureFactory || 0) * 5 + Number(b.forester || 0) * 2 + Number(b.woodcutter || 0) * 1 + Number(b.waterElectrolysis || 0) * 1 + Number(b.treeNursery || 0) * 1 + Number(b.nickelMine || 0) * 1 + Number(b.goldMine || 0) * 2 + Number(b.goldRefinery || 0) * 2 + Number(b.megaChipFactory || 0) * 50 + Number(b.megaNanoChipFactory || 0) * 100 + Number(b.graphiteMine || 0) * 5 + Number(b.syntheticGraphitePlant || 0) * 10 + Number(b.lithiumBatteryFactory || 0) * 10 + crudeOilElectricityUse(id) + vehicleFactoryElectricityUse(id);
   // Bei Strommangel wird die verfügbare Leistung anteilig auf strompflichtige
   // Gebäude verteilt, statt sämtliche Produktion abrupt auf null zu setzen.
   if (demand <= 0) return 1;
@@ -1601,7 +1588,6 @@ function electricityConsumptionBreakdown(id = state.selected) {
   const definitions = window.SF_ENERGY_CONSUMERS || [
     { key:'hydroelectricPlant', name:'Wasserkraftwerk', perBuilding:3 },
     { key:'greenhouse', name:'Gewächshaus', perBuilding:2 },
-    { key:'chocolateFactory', name:'Schokoladenfabrik', perBuilding:5 },
     { key:'luxuryFurnitureFactory', name:'Luxusmöbel-Fabrik', perBuilding:5 },
     { key:'forester', name:'Förster', perBuilding:2 },
     { key:'woodcutter', name:'Sägewerk', perBuilding:1 },
@@ -2646,6 +2632,7 @@ function renderSystem() {
       ${buildButton('aluminiumOxideRefinery')}
       ${buildButton('aluminiumSmelter')}
       ${buildButton('siliconMine')}
+      ${buildButton('germaniumMineI')}
       ${buildButton('lithiumMine')}
       ${buildButton('copperMine')}
       ${buildButton('copperSmelter')}
@@ -2678,7 +2665,6 @@ function renderSystem() {
       ${buildButton('iceMine')}
       ${buildButton('iceProcessingPlant')}
       
-      ${buildButton('chocolateFactory')}
       ${buildButton('luxuryFurnitureFactory')}
       ${buildButton('moonBase')}
       ${buildButton('crudeOilPump')}
@@ -2724,10 +2710,10 @@ function renderSystem() {
       { title: '🌲 Forstwirtschaft', keys: ['forester'] },
       { title: '🛢️ Verbrauch', keys: ['refinery'] },
 
-      { title: '⛏️ Rohstoffgewinnung', keys: ['iceMine','titanMine','nickelMine','graphiteMine','ironMine','goldMine','stoneQuarry','coalMine','gasPlant','siliconMine','lithiumMine','copperMine','heliumExtractor','crudeOilPump','uraniumMine','ioniumMine','bauxiteMine'] },
+      { title: '⛏️ Rohstoffgewinnung', keys: ['iceMine','titanMine','nickelMine','germaniumMineI','graphiteMine','ironMine','goldMine','stoneQuarry','coalMine','gasPlant','siliconMine','lithiumMine','copperMine','heliumExtractor','crudeOilPump','uraniumMine','ioniumMine','bauxiteMine'] },
       { title: '🏠 Wohnraum & Kolonisten', keys: ['residentialHouse','mediumResidentialHouse','residentialComplex','habitat'] },
       { title: '🌱 Landwirtschaft & Versorgung', keys: ['greenhouse','domeFarm','industrialBakery','grainFarmI','grainFarmII','domeFarmII','electronicsWorks','vineyard','domeVineyard','wineFactory','hydroelectricPlant','woodcutter'] },
-      { title: '🍫 Kolonistenversorgung', keys: ['chocolateFactory','luxuryFurnitureFactory'] },
+      { title: '🛋️ Kolonistenversorgung', keys: ['luxuryFurnitureFactory'] },
       { title: '🏭 Verarbeitung & Industrie', keys: ['lithiumBatteryFactory','syntheticGraphitePlant','titanProcessing','titanRefinery','goldRefinery','megaChipFactory','megaNanoChipFactory','steelworks','buildingMaterialsFactory','co2ProcessingPlant','aluminiumOxideRefinery','aluminiumSmelter','copperSmelter','lithiumRefinery','machineFactory','glassFactory','electronicsFactory','chipFactory','polymerFactory','rubberFactory','plasticFactory','vehicleFactory','foodFactory','iceProcessingPlant','algaeFarm','algaeFoodProcessor','uraniumProcessingPlant','nuclearFuelPlant','radioactiveStorageSurface','radioactiveStorageOrbit'] },
       { title: '⚡ Energie & Forschung', keys: ['batteryStorage','coalPowerPlant','gasPowerPlant','solarPlant','fusionReactor','nuclearReactor','nuclearReactorII','researchLab','observatory'] },
       { title: '📦 Lager', keys: ['gasCarbonStorage','liquidStorage'] },
@@ -3076,13 +3062,13 @@ function renderTopResources() {
   // Diese Funktion wird während des Spiels regelmäßig aufgerufen.
   // Deshalb darf der Klick auf "Rohstofflager anzeigen" nicht durch
   // einen kompletten DOM-Neuaufbau verloren gehen.
-  const miningBuildingKeys = ['ironMine','siliconMine','lithiumMine','copperMine','stoneQuarry','coalMine','gasPlant','iceMine','co2Extraction','orbitalCo2Extractor','crudeOilPump','uraniumMine','ioniumMine','bauxiteMine','titanMine','goldMine','goldRefinery','megaChipFactory','megaNanoChipFactory','graphiteMine','heliumExtractor','woodcutter'];
+  const miningBuildingKeys = ['ironMine','siliconMine','lithiumMine','copperMine','stoneQuarry','coalMine','gasPlant','iceMine','co2Extraction','orbitalCo2Extractor','crudeOilPump','uraniumMine','ioniumMine','bauxiteMine','titanMine','goldMine','germaniumMineI','goldRefinery','megaChipFactory','megaNanoChipFactory','graphiteMine','heliumExtractor','woodcutter'];
   const summaryResourceKeys = [
     'stone','ice','coal','gas','crudeOil','polymers','rubber','plastics','wood','biomass','co2','carbon','oxygen','iron','goldOre','gold','steel','silicon','lithium',
     'copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','microchip','nanochips',
     'hydrogen','helium','helium3','uranium','processedUranium','nuclearFuel','ionium','plutonium','bauxite','aluminiumOxide',
-    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread','cocoaBeans',
-    'vehicles','chocolate','luxuryFurniture'
+    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread',
+    'vehicles','luxuryFurniture'
   ];
   const planetRows = Object.entries(bodies)
     .filter(([id]) => id !== 'sun')
@@ -3109,7 +3095,7 @@ function renderTopResources() {
           const value = isLiquid
             ? Number(amount).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' L'
             : formatTons(Number(amount));
-          const category = ['vehicles','chocolate','luxuryFurniture'].includes(key) ? 'luxury' : ['rubber','plastics','polymers','wood','biomass','processedTitan','processedUranium','aluminiumOxide'].includes(key) ? 'intermediate' : ['stone','ice','coal','gas','crudeOil','iron','goldOre','silicon','lithium','copperOre','uranium','helium3','bauxite','titanOre','nickelOre','graphite','water','grain','vegetables','cocoaBeans'].includes(key) ? 'ore' : 'finished';
+          const category = ['vehicles','luxuryFurniture'].includes(key) ? 'luxury' : ['rubber','plastics','polymers','wood','biomass','processedTitan','processedUranium','aluminiumOxide'].includes(key) ? 'intermediate' : ['stone','ice','coal','gas','crudeOil','iron','goldOre','silicon','lithium','copperOre','uranium','helium3','bauxite','titanOre','nickelOre','graphite','water','grain','vegetables'].includes(key) ? 'ore' : 'finished';
           return `<span class="planet-resource-value resource-${category}" data-resource-key="${key}">${resourceIcons[key] || ''} ${resourceNames[key] || key}: <strong>${value}</strong></span>`;
         }).join('');
       const entries = makeEntries(storage, false);
@@ -3203,8 +3189,8 @@ function refreshTopResourceValues() {
     'stone','ice','coal','gas','crudeOil','polymers','rubber','plastics','wood','biomass','co2','carbon','oxygen','iron','goldOre','gold','steel','silicon','lithium',
     'copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','microchip','nanochips',
     'hydrogen','helium','helium3','uranium','processedUranium','nuclearFuel','ionium','plutonium','bauxite','aluminiumOxide',
-    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread','cocoaBeans',
-    'vehicles','chocolate','luxuryFurniture'
+    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread',
+    'vehicles','luxuryFurniture'
   ];
   let needsRebuild = !table;
   if (!needsRebuild) {
@@ -3234,7 +3220,7 @@ function refreshTopResourceValues() {
     line.querySelectorAll('[data-resource-key]').forEach(el => {
       const key = el.dataset.resourceKey;
       const amount = key === 'liquidFuel' ? liquidFuelAmount(id, line.dataset.orbitStorage === 'true' ? 'orbit' : 'surface') : Number(storage[key] || 0);
-      if (key !== 'vehicles' && key !== 'chocolate' && amount <= 0.000001) {
+      if (key !== 'vehicles' && amount <= 0.000001) {
         el.hidden = true;
         return;
       }
@@ -3285,7 +3271,7 @@ function buildingCost(key, planetId = state.selected) {
 // Neue/angepasste Preise müssen dadurch nicht noch einmal in einer Karten-Texttabelle gepflegt werden.
 const BUILDING_CARD_COST_KEYS = new Set([
   'stoneQuarry', 'coalMine', 'gasPlant', 'ironMine', 'nickelMine', 'graphiteMine', 'bauxiteMine',
-  'siliconMine', 'lithiumMine', 'copperMine', 'crudeOilPump', 'uraniumMine'
+  'siliconMine', 'lithiumMine', 'copperMine', 'crudeOilPump', 'uraniumMine', 'germaniumMineI'
 ]);
 
 function buildingCardCostText(key, planetId = state.selected) {
@@ -3294,6 +3280,7 @@ function buildingCardCostText(key, planetId = state.selected) {
   if (steelCost > 0) costs.steel = steelCost;
   // Zusatzkosten werden direkt aus dieser Kostenfunktion in der Gebäudekarte angezeigt.
   if (key === 'uraniumMine') costs.buildingMaterials = 200;
+  if (key === 'germaniumMineI') { costs.buildingMaterials = 3000; costs.chips = 150; costs.microchip = 100; }
   if (key === 'crudeOilPump') costs.buildingMaterials = 40;
   if (key === 'graphiteMine') { costs.buildingMaterials = 1100; costs.glass = 100; }
   if (key === 'habitat') costs.buildingMaterials = 250;
@@ -3303,7 +3290,7 @@ function buildingCardCostText(key, planetId = state.selected) {
     return 'Baukosten: kostenlos';
   }
 
-  const labels = { steel: 'Stahl', buildingMaterials: 'Baustoffe', glass: 'Glas' };
+  const labels = { steel: 'Stahl', buildingMaterials: 'Baustoffe', glass: 'Glas', chips: 'Chips', microchip: 'MicroChips' };
   const list = Object.entries(costs)
     .filter(([, amount]) => Number(amount) > 0)
     .map(([resource, amount]) => `${Number(amount).toLocaleString('de-DE')} t ${labels[resource] || resource}`)
@@ -3357,8 +3344,6 @@ function isBuildingAllowed(key, planetId = state.selected) {
   }
 
   // Gebäude mit Produktionsketten werden auf Oberflächen gebaut, niemals direkt im Orbit.
-  // Schokoladenfabrik ist zusätzlich auf feste Oberflächen begrenzt.
-  if (key === 'cocoaPlantation') return false;
   if (key === 'nickelMine') return state.viewMode === 'surface' && planetId !== 'sun' && !!state.research?.completed?.nickelMining && Number(bodies[planetId]?.resources?.nickelOre || 0) > 0;
   if (key === 'graphiteMine') return state.viewMode === 'surface' && ['earth','luna','mars','io'].includes(planetId) && Number(bodies[planetId]?.resources?.graphite || 0) > 0;
   if (key === 'syntheticGraphitePlant' && (state.viewMode !== 'surface' || planetId === 'sun' || !hasPlanetSurface(planetId))) return false;
@@ -3378,7 +3363,6 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'radioactiveStorageOrbit' && (state.viewMode !== 'orbit' || planetId === 'sun')) return false;
   if (key === 'chipFactory' && state.viewMode === 'orbit') return false;
   if (key === 'forester' && (state.viewMode === 'orbit' || planetId === 'sun' || planetTemperatureCelsius(planetId) >= 50)) return false;
-  if (['chocolateFactory'].includes(key) && (!['mercury','venus','earth','luna','mars','ceres'].includes(planetId) || state.viewMode === 'orbit')) return false;
   if (key === 'vehicleFactory') return planetId !== 'sun' && state.viewMode !== 'orbit' && !!state.research?.completed?.vehicleFactory;
   if (key === 'luxuryFurnitureFactory') return planetId !== 'sun' && state.viewMode !== 'orbit' && !!state.research?.completed?.luxuryFurnitureFactory && !!ensureResearchOrders().completed.kolonistenversorgung;
   if (key === 'ioniumMine' && (planetId !== 'io' || state.viewMode !== 'surface' || Number(getBuildingsOnPlanet(planetId).radioactiveStorageSurface || 0) < 1)) return false;
@@ -3398,8 +3382,8 @@ function isBuildingAllowed(key, planetId = state.selected) {
     if (key !== 'habitat' && !getColonistAtmosphereStatus(planetId).normalHousingAllowed) return false;
   }
   // Temperaturgrenze gilt ausschließlich für die Planetenoberfläche, niemals für den Orbit.
-  if (state.viewMode === 'surface' && planetId === 'mercury' && mercuryTemperature() > 50 && key !== 'habitat' && key !== 'solarSail' && key !== 'iceMine' && key !== 'co2ProcessingPlant' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'radioactiveStorageSurface' && key !== 'chocolateFactory' && key !== 'woodcutter' && key !== 'treeNursery' && key !== 'domeFarm' && key !== 'domeFarmII' && !['titanMine','titanProcessing','titanRefinery'].includes(key)) return false;
-  if (state.viewMode === 'surface' && planetId === 'venus' && venusTemperature() > 50 && key !== 'habitat' && key !== 'solarSail' && key !== 'iceMine' && key !== 'co2Extraction' && key !== 'co2ProcessingPlant' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'radioactiveStorageSurface' && key !== 'chocolateFactory' && key !== 'woodcutter' && key !== 'treeNursery' && key !== 'domeFarm' && key !== 'domeFarmII' && !['titanMine','titanProcessing','titanRefinery'].includes(key)) return false;
+  if (state.viewMode === 'surface' && planetId === 'mercury' && mercuryTemperature() > 50 && key !== 'habitat' && key !== 'solarSail' && key !== 'iceMine' && key !== 'co2ProcessingPlant' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'radioactiveStorageSurface' && key !== 'woodcutter' && key !== 'treeNursery' && key !== 'domeFarm' && key !== 'domeFarmII' && !['titanMine','titanProcessing','titanRefinery'].includes(key)) return false;
+  if (state.viewMode === 'surface' && planetId === 'venus' && venusTemperature() > 50 && key !== 'habitat' && key !== 'solarSail' && key !== 'iceMine' && key !== 'co2Extraction' && key !== 'co2ProcessingPlant' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'radioactiveStorageSurface' && key !== 'woodcutter' && key !== 'treeNursery' && key !== 'domeFarm' && key !== 'domeFarmII' && !['titanMine','titanProcessing','titanRefinery'].includes(key)) return false;
   // Die allgemeine Venus-Bausperre bei hohem Druck gilt nicht für Wohngebäude:
   // deren Freigabe wird wie auf allen anderen Planeten über 0,8–2,0 bar und 15–25 % O₂ geprüft.
   if (state.viewMode === 'surface' && planetId === 'venus' && venusAtmosphericPressure() >= 1 && ![...housingBuildingKeys,'solarSail','co2Extraction','radioactiveStorageSurface','habitat','treeNursery','domeFarm','domeFarmII'].includes(key)) return false;
@@ -3448,6 +3432,13 @@ function buildButton(key) {
 }
 
 function buildButtonUnsafe(key) {
+  if (key === 'germaniumMineI') {
+    const b = buildingTypes[key], count = Number(getBuildingsOnPlanet(state.selected).germaniumMineI || 0);
+    const storage = getPlanetStorage(state.selected);
+    const costs = { steel: 3000, buildingMaterials: 3000, chips: 150, microchip: 100 };
+    const affordable = isBuildingAllowed(key, state.selected) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
+    return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}</small><small>Aktuell gebaut: ${count}</small></div><button class="build-resource" data-building="germaniumMineI" ${affordable ? '' : 'disabled'}>Bauen</button></div>`;
+  }
   if (key === 'electronicsWorks') {
     const b = buildingTypes[key];
     const count = Number(getBuildingsOnPlanet(state.selected).electronicsWorks || 0);
@@ -3688,14 +3679,6 @@ function buildButtonUnsafe(key) {
     const costs = { steel: 1000, buildingMaterials: 800, electronics: 250, glass: 200 };
     const affordable = Number(count || 0) < 1 && isBuildingAllowed(key) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
     return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>${Number(count || 0) ? 'Gebaut' : 'Bauen'}</button></div>`;
-  }
-
-  if (key === 'chocolateFactory') {
-    const costs = { steel: 500, buildingMaterials: 300 };
-    const researched = !!ensureResearchOrders().completed.kolonistenversorgung && !!state.research?.completed?.chocolateFactory;
-    const affordable = researched && isBuildingAllowed(key) && Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount);
-    const status = researched ? '' : ' · Voraussetzung: Forschung „Schokoladenfabrik“';
-    return `<div class="build-card"><div><strong>${b.icon} ${b.name}</strong><small>${b.text}${status}</small></div><button class="build-resource" data-building="${key}" ${affordable ? '' : 'disabled'}>Bauen (${count || 0})</button></div>`;
   }
 
   if (key === 'polymerFactory') {
@@ -4084,7 +4067,7 @@ function renderInfo() {
 }
 
 function freightResourceLabel(key) {
-  const labels = { iron:'Eisen', ironOre:'Eisenerz', steel:'Stahl', stone:'Stein', silicon:'Silizium', lithium:'Lithium', copper:'Kupfer', copperOre:'Kupfererz', uranium:'Uran', helium3:'Helium-3', water:'Wasser', ice:'Eis', glass:'Glas', chips:'Chips', electronics:'Elektronik', computers:'Computer', plastic:'Kunststoff', polymers:'Polymere', rubber:'Gummi', wood:'Holz', biomass:'Biomasse', food:'Nahrung', oxygen:'Sauerstoff', hydrogen:'Wasserstoff', nitrogen:'Stickstoff', co2:'CO₂', fuel:'Treibstoff', ionium:'Ionium', cocoa:'Kakao', chocolate:'Schokolade', luxuryFurniture:'Luxusmöbel', vehicles:'Fahrzeuge', crudeOil:'Rohöl', gas:'Gas' };
+  const labels = { iron:'Eisen', ironOre:'Eisenerz', steel:'Stahl', stone:'Stein', silicon:'Silizium', lithium:'Lithium', copper:'Kupfer', copperOre:'Kupfererz', uranium:'Uran', helium3:'Helium-3', water:'Wasser', ice:'Eis', glass:'Glas', chips:'Chips', electronics:'Elektronik', computers:'Computer', plastic:'Kunststoff', polymers:'Polymere', rubber:'Gummi', wood:'Holz', biomass:'Biomasse', food:'Nahrung', oxygen:'Sauerstoff', hydrogen:'Wasserstoff', nitrogen:'Stickstoff', co2:'CO₂', fuel:'Treibstoff', ionium:'Ionium', luxuryFurniture:'Luxusmöbel', vehicles:'Fahrzeuge', crudeOil:'Rohöl', gas:'Gas' };
   return labels[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
 }
 function freightResourceKeys(id) {
@@ -4618,6 +4601,16 @@ function demolishBuilding(key = null, planetId = state.selected) {
 
 function buildResourceBuilding(key) {
   const planetId = state.selected;
+  if (key === 'germaniumMineI') {
+    const bld = getBuildingsOnPlanet(planetId), storage = getPlanetStorage(planetId);
+    const costs = { steel: 3000, buildingMaterials: 3000, chips: 150, microchip: 100 };
+    if (!isBuildingAllowed(key, planetId) || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
+    for (const [r, amount] of Object.entries(costs)) storage[r] = Math.max(0, Number(storage[r] || 0) - amount);
+    bld.germaniumMineI = Number(bld.germaniumMineI || 0) + 1;
+    playUiSound('build'); renderSystem(); renderInfo(); renderTopResources(); saveAfterBuild();
+    return;
+  }
+
   if (key === 'electronicsWorks') {
     const bld = getBuildingsOnPlanet(planetId);
     const storage = getPlanetStorage(planetId);
@@ -4973,10 +4966,6 @@ function buildResourceBuilding(key) {
     if (!state.research?.completed?.greenhouse) return;
     if (Number(storage.steel || 0) < 500 || Number(storage.polymers || 0) < 20 || Number(storage.buildingMaterials || 0) < 300) return;
     storage.steel -= 500; storage.polymers -= 20; storage.buildingMaterials -= 300;
-  } else if (key === 'chocolateFactory') {
-    const costs = { steel: 500, buildingMaterials: 300 };
-    if (!ensureResearchOrders().completed.kolonistenversorgung || !state.research?.completed?.chocolateFactory || !isBuildingAllowed(key, planetId) || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
-    for (const [r, amount] of Object.entries(costs)) storage[r] -= amount;
   } else if (key === 'solarPlant') {
     if (!state.research?.completed?.solarPlant) return;
     if (Number(storage.steel || 0) < 30 ||
@@ -6370,18 +6359,6 @@ function updateResources() {
         storage.wood = Number(storage.wood || 0) + 0.009 * Number(bld.woodcutter) * delta * factor;
       }
     }
-    // Schokoladenfabrik: wandelt lokale Kakaobohnen mit Strom in Schokolade um.
-    if (Number(bld.chocolateFactory || 0) > 0) {
-      const factories = Number(bld.chocolateFactory || 0);
-      const poweredFactories = factories * getBuildingPowerFactor(id, 'chocolateFactory');
-      const cocoaNeed = 0.02 * poweredFactories * delta;
-      const cocoaAvailable = Math.max(0, Number(storage.cocoaBeans || 0));
-      const factor = cocoaNeed > 0 ? Math.min(1, cocoaAvailable / cocoaNeed) : 0;
-      if (factor > 0) {
-        storage.cocoaBeans = Math.max(0, cocoaAvailable - cocoaNeed * factor);
-        storage.chocolate = Number(storage.chocolate || 0) + 0.05 * poweredFactories * delta * factor;
-      }
-    }
     // Luxusmöbelfabrik: verarbeitet Kunststoff und Bretter mit Strom zu Luxusmöbeln.
     if (Number(bld.luxuryFurnitureFactory || 0) > 0) {
       const factories = Number(bld.luxuryFurnitureFactory || 0);
@@ -6519,6 +6496,12 @@ function updateResources() {
         storage.gold = Math.max(0, Number(storage.gold || 0) - requested.gold * inputFactor);
         storage.nanochips = Number(storage.nanochips || 0) + 0.025 * count * delta * powerFactor * inputFactor;
       }
+    }
+
+    // Germanium-Mine I: produziert 0,00002 t Germanium pro Ingame-Sekunde und Mine.
+    if (Number(bld.germaniumMineI || 0) > 0 && delta > 0) {
+      const powerFactor = getBuildingPowerFactor(id, 'germaniumMineI');
+      storage.germanium = Number(storage.germanium || 0) + 0.00002 * Number(bld.germaniumMineI) * delta * powerFactor;
     }
 
     // Nickelabbau: 0,1 t/s je Mine, begrenzt durch das lokale Vorkommen und die Stromversorgung.
