@@ -17,6 +17,34 @@
     return {planet,storage,keys};
   }
   function setStatus(msg,error=false){ const e=$('galactic-market-status'); if(e){e.textContent=msg;e.classList.toggle('is-error',error);} }
+  function showMarketPopup(message, error=false){
+    let popup=$('galactic-market-feedback');
+    if(!popup){
+      popup=document.createElement('div');
+      popup.id='galactic-market-feedback';
+      popup.setAttribute('role','alert');
+      popup.setAttribute('aria-live','assertive');
+      Object.assign(popup.style,{
+        position:'fixed',left:'50%',top:'18px',transform:'translateX(-50%)',
+        zIndex:'100000',maxWidth:'min(92vw,440px)',width:'max-content',
+        padding:'14px 20px',borderRadius:'12px',fontWeight:'700',
+        fontSize:'15px',lineHeight:'1.4',textAlign:'center',
+        boxShadow:'0 8px 28px rgba(0,0,0,.35)',border:'1px solid rgba(255,255,255,.25)'
+      });
+      document.body.appendChild(popup);
+    }
+    popup.textContent=(error?'✖ ':'✔ ')+message;
+    popup.style.background=error?'#a92323':'#187a3c';
+    popup.style.color='#fff';
+    popup.style.display='block';
+    if(popup._hideTimer)clearTimeout(popup._hideTimer);
+    popup._hideTimer=setTimeout(()=>{popup.style.display='none';},6500);
+  }
+  function errorMessage(err){
+    if(!err)return 'Unbekannter Fehler.';
+    const parts=[err.message,err.details,err.hint,err.code].filter(Boolean);
+    return parts.length?parts.join(' – '):String(err);
+  }
   function isOwnOffer(o){ const p=profile(); if(!p)return false; const idMatch=String(o.player_id||'')===String(p.playerId||''); const companyMatch=String(o.company_name||'').trim().toLocaleLowerCase('de-DE')===String(p.companyName||'').trim().toLocaleLowerCase('de-DE'); return idMatch||companyMatch; }
   function fmtOffer(o){ const label=resourceNames[o.resource_key]||o.resource_key; const own=isOwnOffer(o); return `<article class="galactic-offer"><div class="galactic-offer-top"><strong>${o.side==='sell'?'🟢 Verkauf':'🔎 Kaufgesuch'} · ${resourceIcons[o.resource_key]||'📦'} ${label}</strong><span>${amount(o.amount_remaining)} ${unit(o.resource_key)}</span></div><div class="galactic-offer-meta"><span>${escapeHtml(o.company_name||'Unbekanntes Unternehmen')}</span><strong>${money(o.unit_price)} / t</strong></div><div class="galactic-offer-actions">${own?'':`<input type="text" inputmode="decimal" autocomplete="off" value="${Math.min(10,Number(o.amount_remaining))}" aria-label="Handelsmenge" data-qty="${o.id}"><button type="button" data-fill="${o.id}">${o.side==='sell'?'Kaufen':'Verkauf erfüllen'}</button>`}${own?`<button type="button" class="secondary" data-share-chat="${o.id}">💬 Einmalig im Chat posten</button><button type="button" class="secondary" data-cancel="${o.id}">Abbrechen</button>`:''}</div></article>`; }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -38,11 +66,26 @@
     $('galactic-market-filter').addEventListener('change',renderOffers);
     $('galactic-resource').addEventListener('change',()=>{$('galactic-unit').textContent=unit($('galactic-resource').value);});
     $('galactic-unit').textContent=unit($('galactic-resource').value);
-    $('galactic-create').addEventListener('click',createOffer);
+    $('galactic-create').addEventListener('click',async()=>{
+      const button=$('galactic-create');
+      if(button)button.disabled=true;
+      try{
+        await createOffer();
+        showMarketPopup('Angebot erfolgreich eingestellt!',false);
+      }catch(err){
+        const message=errorMessage(err);
+        setStatus(message,true);
+        showMarketPopup('Angebot nicht eingestellt: '+message,true);
+      }finally{
+        const current=$('galactic-create');
+        if(current)current.disabled=offers.filter(o=>isOwnOffer(o)).length>=4;
+      }
+    });
     panel.addEventListener('click',async e=>{const fill=e.target.closest('[data-fill]');const cancel=e.target.closest('[data-cancel]');const share=e.target.closest('[data-share-chat]');try{if(fill)await fillOffer(fill.dataset.fill);if(cancel)await cancelOffer(cancel.dataset.cancel);if(share){const offer=offers.find(o=>String(o.id)===String(share.dataset.shareChat));if(!offer)throw new Error('Marktangebot nicht mehr verfügbar.');share.disabled=true;try{if(!global.SFOGlobalChat?.postMarketOffer)throw new Error('Chat-Funktion ist nicht verfügbar.');await global.SFOGlobalChat.postMarketOffer(offer);setStatus('Angebot einmalig im globalen Chat gepostet.');}catch(err){share.disabled=false;throw err;}}}catch(err){setStatus(err.message||'Aktion fehlgeschlagen.',true);}});
   }
   async function createOffer(){
     if(busy)return; busy=true;
+    setStatus('Angebot wird eingestellt …');
     let reserved=0, resource='', storage=null, player=null, committed=false;
     try{
       player=ready(); const c=context(); storage=c.storage; resource=$('galactic-resource').value;
@@ -55,7 +98,7 @@
       saveGame(false);
       const {error}=await sb().rpc('sfo_galactic_market_create',{p_player_id:player.playerId,p_company_name:player.companyName,p_side:mode,p_resource_key:resource,p_quantity:qty,p_unit_price:price,p_planet_id:c.planet,p_storage_mode:state.viewMode==='orbit'?'orbit':'surface'});
       if(error)throw error; committed=true;
-      setStatus('Angebot eingestellt. Waren bzw. Geld sind reserviert.'); await load(); render();
+      await load(); render(); setStatus('Angebot eingestellt. Waren bzw. Geld sind reserviert.');
     }catch(err){
       if(reserved>0&&!committed){if(mode==='sell'&&storage)storage[resource]=Number(storage[resource]||0)+reserved;else if(mode==='buy')state.gunniDollar=Number(state.gunniDollar||0)+reserved;saveGame(false);} throw err;
     }finally{busy=false;}
