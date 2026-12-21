@@ -131,9 +131,18 @@ backgroundMusic.addEventListener('error', () => {
 
 function unlockAudio() {
   audioUnlocked = true;
+  document.dispatchEvent(new Event('sfo-audio-unlocked'));
   if (!backgroundMusic.src) setMusicTrack(currentMusicTrack, false);
   playCurrentMusic();
 }
+
+// Während des Weihnachtsschlittenflugs hat der Event-Song Vorrang vor der normalen Musik.
+document.addEventListener('sfo-christmas-music-start', () => {
+  backgroundMusic.pause();
+});
+document.addEventListener('sfo-christmas-music-stop', () => {
+  playCurrentMusic();
+});
 
 function playUiSound(type = 'click') {
   if (!audioSettings.soundsEnabled || !audioUnlocked) return;

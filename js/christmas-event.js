@@ -24,6 +24,93 @@
   let hoho = null;
   let lastMap = null;
 
+  // Eigener Event-Song: läuft ausschließlich während eines aktiven Schlittenflugs.
+  // Der Titel ist kürzer als die Galaxienreise und wird deshalb nahtlos wiederholt.
+  const christmasMusic = new Audio('assets/christmas-event.mp3');
+  christmasMusic.preload = 'auto';
+  christmasMusic.loop = true;
+  christmasMusic.volume = 0.35;
+  let christmasMusicActive = false;
+  let christmasMusicStarting = false;
+  let christmasMusicGeneration = 0;
+  let christmasMusicUnlocked = false;
+  let christmasMusicDucked = false;
+  let lastMusicEnabled = null;
+
+  function readMusicSettings() {
+    try {
+      const settings = JSON.parse(localStorage.getItem('solarFrontierAudio_v1') || '{}');
+      return {
+        enabled: settings.musicEnabled !== false,
+        volume: Math.max(0, Math.min(1, Number(settings.musicVolume ?? 0.35)))
+      };
+    } catch (_) {
+      return { enabled: true, volume: 0.35 };
+    }
+  }
+
+  function stopChristmasMusic() {
+    christmasMusicGeneration += 1;
+    if (christmasMusicActive || christmasMusicStarting) {
+      christmasMusic.pause();
+      try { christmasMusic.currentTime = 0; } catch (_) {}
+      christmasMusicActive = false;
+      christmasMusicStarting = false;
+    }
+    if (christmasMusicDucked) {
+      document.dispatchEvent(new Event('sfo-christmas-music-stop'));
+      christmasMusicDucked = false;
+    }
+  }
+
+  function updateChristmasMusic(inFlight) {
+    const settings = readMusicSettings();
+    christmasMusic.volume = settings.volume;
+
+    if (!inFlight || !settings.enabled) {
+      stopChristmasMusic();
+      lastMusicEnabled = settings.enabled;
+      return;
+    }
+
+    if (!christmasMusicDucked) {
+      document.dispatchEvent(new Event('sfo-christmas-music-start'));
+      christmasMusicDucked = true;
+    }
+
+    if (!christmasMusicActive && !christmasMusicStarting && christmasMusicUnlocked) {
+      christmasMusicStarting = true;
+      const generation = christmasMusicGeneration;
+      const attempt = christmasMusic.play();
+      if (attempt && typeof attempt.then === 'function') {
+        attempt.then(() => {
+          if (generation !== christmasMusicGeneration) {
+            christmasMusic.pause();
+            return;
+          }
+          christmasMusicStarting = false;
+          christmasMusicActive = true;
+        }).catch(error => {
+          if (generation !== christmasMusicGeneration) return;
+          christmasMusicStarting = false;
+          // Autoplay-Schutz: nach der nächsten echten Nutzeraktion erneut versuchen.
+          if (error && error.name !== 'NotAllowedError') {
+            console.warn('Weihnachtsmusik konnte nicht gestartet werden:', error);
+          }
+        });
+      } else {
+        christmasMusicStarting = false;
+        christmasMusicActive = true;
+      }
+    }
+    lastMusicEnabled = settings.enabled;
+  }
+
+  document.addEventListener('sfo-audio-unlocked', () => {
+    christmasMusicUnlocked = true;
+    if (christmasMusicDucked && !christmasMusicActive) updateChristmasMusic(true);
+  });
+
   function parseTime(value) {
     const time = Date.parse(value);
     return Number.isFinite(time) ? time : NaN;
@@ -135,6 +222,7 @@
     const start = parseTime(eventConfig.starts_at);
     const end = parseTime(eventConfig.ends_at);
     if (!eventConfig.enabled || !Number.isFinite(start) || !Number.isFinite(end) || now < start || now >= end) {
+      updateChristmasMusic(false);
       hideSleigh();
       return;
     }
@@ -146,8 +234,10 @@
     const cycleNumber = Math.floor(elapsedFromStart / intervalMs);
     const cycleStart = start + cycleNumber * intervalMs;
     const elapsedInFlight = now - cycleStart;
+    const inFlight = elapsedInFlight >= 0 && elapsedInFlight < totalFlightMs;
+    updateChristmasMusic(inFlight);
 
-    if (elapsedInFlight < 0 || elapsedInFlight >= totalFlightMs) {
+    if (!inFlight) {
       hideSleigh();
       return;
     }
