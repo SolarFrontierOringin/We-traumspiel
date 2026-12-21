@@ -5640,3 +5640,128 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
   .task-title strong{min-width:0}
   .task-title-actions{margin-left:auto}
 }
+
+
+/* Sonnensystem 3: schwarze Sternenkarte mit 20 festen gelb-grünen Neonsternen. */
+.solar-system.system3-expanded{
+  width:2100px;
+  height:2100px;
+  min-width:2100px;
+  min-height:2100px;
+  background:#000 !important;
+  background-image:none !important;
+  overflow:hidden;
+}
+.system3-neon-star{
+  position:absolute;
+  width:var(--star-size,11px);
+  height:var(--star-size,11px);
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  background:#dfff35;
+  border:1px solid rgba(238,255,130,.95);
+  box-shadow:0 0 7px 2px rgba(205,255,35,.95),
+             0 0 18px 6px rgba(164,255,0,.72),
+             0 0 38px 12px rgba(130,255,0,.35);
+  pointer-events:none;
+}
+
+
+/* Forschungsfortschritt in Forschung und Spielerprofil */
+.research-progress-card{
+  margin:14px 0 20px;padding:14px;border:1px solid #31547a;border-radius:14px;
+  background:linear-gradient(145deg,#102039,#0b1525);color:#e8eef8;
+}
+.research-progress-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.research-progress-card-head strong,.player-profile-research-head strong{font-size:16px}
+.research-progress-card-head span{color:#8fcaff;font-weight:800;font-variant-numeric:tabular-nums}
+.research-progress-counts,.player-profile-research-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.research-progress-counts>div,.player-profile-research-counts>div{
+  display:flex;flex-direction:column;gap:5px;padding:11px;border:1px solid #29415f;border-radius:10px;background:#091525;
+}
+.research-progress-counts small,.player-profile-research-counts span{color:#aab8ce;font-size:12px;line-height:1.35}
+.research-progress-counts strong,.player-profile-research-counts strong{font-size:25px;color:#75c5ff;font-variant-numeric:tabular-nums}
+.research-progress-lists,.player-profile-research-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.research-progress-lists>div,.player-profile-research-lists>div{min-width:0}
+.research-progress-lists>div>strong,.player-profile-research-lists>div>strong{font-size:13px;color:#dce8f8}
+.research-progress-lists ul,.player-profile-research-lists ul{margin:7px 0 0;padding-left:20px;color:#b9c9dc;font-size:12px;line-height:1.55}
+.research-progress-empty{color:#8495aa;list-style:none;margin-left:-20px}
+.player-profile-research{margin:14px 0;padding:14px;border:1px solid #31547a;border-radius:13px;background:#0c1b2e;color:#e8eef8}
+.player-profile-research-head{margin-bottom:2px}
+@media(max-width:520px){
+  .research-progress-lists,.player-profile-research-lists{grid-template-columns:1fr}
+}
+
+
+/* Sonnensystem 3: Nox – schwarzer Planet mit neongrünem Ring. */
+.system3-nox-orbit{
+  position:absolute;left:50%;top:50%;
+  width:2000px;height:2000px;
+  transform:translate(-50%,-50%);
+  border:1px solid rgba(80,255,90,.16);
+  border-radius:50%;
+  box-shadow:0 0 12px rgba(40,255,75,.08),inset 0 0 12px rgba(40,255,75,.025);
+  pointer-events:none;
+}
+.body.nox{
+  width:20px;height:20px;min-width:20px;min-height:20px;
+  border:1px solid rgba(90,255,105,.95);
+  border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,#252a27 0%,#090b09 42%,#000 78%);
+  box-shadow:inset -5px -4px 7px rgba(0,0,0,.98),0 0 7px rgba(40,255,70,.85),0 0 18px rgba(40,255,70,.58);
+  overflow:visible;
+}
+.body.nox::before{
+  content:"";position:absolute;inset:-5px;border:1px solid rgba(65,255,90,.95);
+  border-radius:50%;box-shadow:0 0 6px rgba(65,255,90,.95),0 0 14px rgba(35,255,70,.65);
+  pointer-events:none;
+}
+.body.nox .nox-planet-ring{
+  position:absolute;left:50%;top:50%;
+  width:34px;height:12px;transform:translate(-50%,-50%) rotate(-18deg);
+  border:1.5px solid rgba(75,255,95,.95);border-radius:50%;
+  box-shadow:0 0 7px rgba(50,255,75,.95),0 0 16px rgba(40,255,70,.65);
+  pointer-events:none;
+}
+
+
+/* Weihnachts-Event 2026 – Galaxienreise des Christkinds */
+.sfo-christmas-sleigh-layer{
+  position:absolute;left:0;top:0;width:2100px;height:2100px;
+  pointer-events:none;z-index:100000;overflow:visible;
+}
+.sfo-christmas-sleigh[hidden]{display:none!important}
+.sfo-christmas-sleigh{
+  position:absolute;left:0;top:760px;width:150px;height:100px;
+  transform:translate3d(-75px,0,0);will-change:transform;
+  display:flex;align-items:center;justify-content:center;gap:0;
+  filter:drop-shadow(0 0 12px rgba(255,215,120,.95));
+  white-space:nowrap;
+}
+.sfo-christmas-sleigh .sfo-reindeer{font-size:35px;line-height:1;transform:translateY(-13px)}
+.sfo-christmas-sleigh .sfo-sled{font-size:54px;line-height:1;margin-left:-7px}
+.sfo-christmas-sleigh .sfo-christkind{font-size:35px;line-height:1;margin-left:-9px;transform:translateY(-20px)}
+.sfo-christmas-sleigh::after{
+  content:"✦  ·  ✧  ·  ✦";position:absolute;right:100%;top:52px;
+  width:170px;color:#ffe7a0;font-size:19px;letter-spacing:7px;
+  text-shadow:0 0 10px #ffd36a,0 0 20px #fff;
+  animation:sfoChristmasSparkle 1.4s ease-in-out infinite alternate;
+}
+.sfo-christmas-hoho{
+  position:absolute;left:50%;bottom:100%;transform:translateX(-50%);
+  margin-bottom:8px;padding:8px 13px;border:1px solid rgba(255,220,145,.9);
+  border-radius:14px;background:linear-gradient(135deg,rgba(117,19,30,.97),rgba(40,13,28,.97));
+  color:#fff5d8;font-size:16px;font-weight:900;letter-spacing:.5px;
+  text-shadow:0 1px 3px #4c1010;box-shadow:0 0 18px rgba(255,190,75,.65);
+  white-space:nowrap;opacity:0;transition:opacity .25s ease;
+}
+.sfo-christmas-hoho::after{
+  content:"";position:absolute;left:50%;top:100%;border:7px solid transparent;
+  border-top-color:rgba(117,19,30,.97);transform:translateX(-50%);
+}
+.sfo-christmas-sleigh.sfo-hoho-visible .sfo-christmas-hoho{opacity:1}
+@keyframes sfoChristmasSparkle{from{opacity:.45;filter:brightness(.8)}to{opacity:1;filter:brightness(1.6)}}
+@media(prefers-reduced-motion:reduce){
+  .sfo-christmas-sleigh::after{animation:none}
+  .sfo-christmas-hoho{transition:none}
+}

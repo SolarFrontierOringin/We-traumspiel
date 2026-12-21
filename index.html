@@ -6,7 +6,7 @@
   <title>Solar Frontier: Origins</title>
   <meta name="theme-color" content="#02050b">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=colonist-satisfaction-20261213">
+  <link rel="stylesheet" href="style.css?v=christmas-event-2026-v1">
 </head>
 <body>
 
@@ -71,42 +71,21 @@
         </svg>
       </div>
       <section class="update-popup-page" data-update-page-content="1">
-        <div class="update-popup-kicker">VERSION 1.3.0 · 16. DEZEMBER 2026</div>
+        <div class="update-popup-kicker">VERSION 1.3.5 · 21. DEZEMBER 2026</div>
         <div class="update-popup-message">
-          <h3>🏭 Elektronikwerk &amp; Kolonistenversorgung</h3>
+          <h3>🎄 Weihnachtsevent: Das Christkind reist durch die Galaxie</h3>
           <ul class="update-checklist">
-            <li>☑ Das Elektronikwerk produziert Computer und ist im Baumenü verfügbar.</li>
-            <li>☑ Wein- und Computerversorgung lassen sich für jeden Planeten separat ein- und ausschalten.</li>
-            <li>☑ Die Spielstandmigration wurde auf Speicherformat 22 erhöht; bestehende Spielstände bleiben erhalten.</li>
+            <li>☑ Vom 21.12.2026 um 18:00 Uhr bis zum 26.12.2026 fliegt das Christkind alle 30 Minuten durch die drei Sonnensysteme.</li>
+            <li>☑ Der Schlitten fliegt mit 5 px pro Sekunde – insgesamt 21 Minuten, jeweils 7 Minuten pro Sonnensystem.</li>
+            <li>☑ Während des Fluges erscheint „HO HO HO! Frohe Weihnachten!“; unterstützte Browser geben den Ruf zusätzlich gesprochen aus.</li>
+            <li>☑ Das Event hat keine Aufgaben, Belohnungen oder Auswirkungen auf die Spielwirtschaft.</li>
           </ul>
         </div>
         <div class="update-popup-message">
-          <h3>🛰️ Planetenerkundung erweitert</h3>
+          <h3>🛠️ Spielstand &amp; Version</h3>
           <ul class="update-checklist">
-            <li>☑ Erkundungs-/Entdeckungssatelliten können im Satellitenzentrum produziert und auf Planetenorbits stationiert werden.</li>
-            <li>☑ Jeder Planet besitzt eine eigene Entdeckungsanzeige; mehrere Satelliten beschleunigen den Fortschritt.</li>
-            <li>☑ Ein Planet gilt erst bei 100 % als entdeckt und wird dann für die Nutzung freigeschaltet.</li>
-          </ul>
-        </div>
-        <div class="update-popup-message">
-          <h3>🪐 Entdeckungsfortschritt auf der Planetenkarte</h3>
-          <ul class="update-checklist">
-            <li>☑ Der Fortschrittsbalken zeigt den Entdeckungsstand in Prozent direkt in der Planeteninformation.</li>
-            <li>☑ Nicht entdeckte Planeten bleiben gesperrt; Rohstoffe, Oberfläche und weitere Planetendetails werden erst nach 100 % freigegeben.</li>
-          </ul>
-        </div>
-        <div class="update-popup-message">
-          <h3>🛠️ Versions- und Updateanzeige</h3>
-          <ul class="update-checklist">
-            <li>☑ Versionsnummer auf 1.3.0 angehoben.</li>
-            <li>☑ Interstellare Werft auf Nivaris und Rakete Nexus Space ergänzt.</li>
-          </ul>
-        </div>
-        <div class="update-popup-message">
-          <h3>💬 Globaler Spielerchat</h3>
-          <ul class="update-checklist">
-            <li>☑ Spieler können jetzt systemübergreifend live miteinander schreiben.</li>
-            <li>☑ Der Chat öffnet sich in einem eigenen Fenster und zeigt neue Nachrichten direkt an.</li>
+            <li>☑ Spielversion auf 1.3.5 angehoben.</li>
+            <li>☑ Speicherformat auf 24 angehoben. Bestehende Spielstände bleiben erhalten.</li>
           </ul>
         </div>
         <div class="news-footer">
@@ -298,7 +277,7 @@
       <div>
         <h1>🚀 Solar Frontier: Origins</h1>
         <div class="hint">Sonnensystem · Rohstoffe · Aufbau · Transport</div>
-        <div class="hint version-label">Version 1.3.2</div>
+        <div class="hint version-label">Version 1.3.5</div>
       </div>
       <div class="header-actions">
         <button id="online-player-indicator" class="online-player-indicator is-connecting" type="button" aria-label="Online-Spieler: Verbindung wird hergestellt" title="Aktuell online" disabled><span class="online-player-dot" aria-hidden="true"></span><span id="online-player-count">–</span></button>
@@ -353,6 +332,10 @@
           <button type="button" class="solar-system-selector-upcoming">
             🌌 Sonnensystem 2
             <span>Dieses Sonnensystem wird später erschlossen.</span>
+          </button>
+          <button type="button" class="solar-system-selector-third">
+            ✨ Sonnensystem 3
+            <span>Unbekanntes Sternensystem · 20 Neonsterne · keine Planeten</span>
           </button>
         </div>
       </div>
@@ -423,7 +406,7 @@
       </div>
 
       <div class="dev-status">
-        <div><span>📦 Aktuelle Version</span><strong>v1.3.2</strong></div>
+        <div><span>📦 Aktuelle Version</span><strong>v1.3.5</strong></div>
         <div><span>🚀 Nächstes Update</span><strong>v0.9</strong></div>
         <div><span>📅 Geplant</span><strong>Noch offen</strong></div>
       </div>
@@ -637,6 +620,17 @@
           <div class="player-profile-stat"><span>Gebäude auf allen Planeten</span><strong id="player-profile-building-count">0</strong></div>
           <div class="player-profile-stat"><span>Einzigartige Gebäude</span><strong id="player-profile-unique-building-count">0</strong></div>
         </div>
+        <section class="player-profile-research" id="player-profile-research">
+          <div class="player-profile-research-head"><strong>🔬 Forschungsfortschritt</strong></div>
+          <div class="player-profile-research-counts">
+            <div><span>Abgeschlossene Forschungen</span><strong id="player-profile-research-count">0/0</strong></div>
+            <div><span>Forschungsaufträge</span><strong id="player-profile-order-count">0/0</strong></div>
+          </div>
+          <div class="player-profile-research-lists">
+            <div><strong>Abgeschlossene Forschungen</strong><ul id="player-profile-completed-research"><li>Noch keine Forschung abgeschlossen</li></ul></div>
+            <div><strong>Abgeschlossene Forschungsaufträge</strong><ul id="player-profile-completed-orders"><li>Noch kein Forschungsauftrag abgeschlossen</li></ul></div>
+          </div>
+        </section>
         <div class="player-profile-name-editor">
           <label for="player-profile-company-input">Unternehmensnamen festlegen</label>
           <div class="player-profile-name-row"><input id="player-profile-company-input" type="text" minlength="3" maxlength="32" autocomplete="organization" placeholder="z. B. Galactic Industries"><button id="player-profile-company-save" type="button" class="small-button">Speichern</button></div>
@@ -764,17 +758,17 @@
   <script src="js/game-buildings.js?v=gaspowerplant-20261121-v9"></script>
   <script src="js/resource-registry.js?v=resource-registry-20261115-v2"></script>
   <script src="js/building-registry.js?v=building-registry-20261115-v2"></script>
-  <script src="js/game-save.js?v=nexus-space-save-20261215"></script>
-  <script src="js/game.js?v=nexus-space-20261215"></script>
+  <script src="js/game-save.js?v=surface-only-rockets-orbit-cleanup"></script>
+  <script src="js/game.js?v=surface-only-rockets-satellite40"></script>
   <script src="js/game-tasks.js?v=first-findings-timer-20261210"></script>
   <script src="js/game-research.js?v=research-orders-split-20261122"></script>
   <script src="js/game-workforce.js?v=workforce-powerlink-20261114"></script>
 <script src="js/game-colonists.js?v=colonist-satisfaction-20261213"></script>
-<script src="js/game-ai.js?v=tasks-overlay-window-20261210"></script>
+<script src="js/game-ai.js?v=surface-only-flight-center"></script>
 <script src="js/galactic-market.js?v=market-chat-owner-fix-20261217"></script>
 <script src="js/game-company.js?v=split-20261105"></script>
 <script src="js/game-orders.js?v=finance-researchers-1.1.2"></script>
-  <script src="js/unique-buildings.js?v=interstellar-werft-1"></script>
+  <script src="js/unique-buildings.js?v=satellite-orbit-capacity-40"></script>
 <script src="js/game-recruitment.js?v=recruitment-20261114"></script>
 <script src="js/game-language-ui.js?v=20261128-audio-unlock-fix01"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});</script>
@@ -849,6 +843,25 @@
       if(buildingNode)buildingNode.textContent='–';
       if(uniqueNode)uniqueNode.textContent='–';
     }
+    try{
+      const progress=typeof getResearchProgressData==='function'?getResearchProgressData():null;
+      const researchCount=document.getElementById('player-profile-research-count');
+      const orderCount=document.getElementById('player-profile-order-count');
+      const researchList=document.getElementById('player-profile-completed-research');
+      const orderList=document.getElementById('player-profile-completed-orders');
+      if(progress){
+        if(researchCount)researchCount.textContent=`${progress.completedResearch.length}/${progress.totalResearch}`;
+        if(orderCount)orderCount.textContent=`${progress.completedOrders.length}/${progress.totalOrders}`;
+        const fillList=(node,items,emptyText)=>{
+          if(!node)return;
+          node.replaceChildren();
+          if(!items.length){const li=document.createElement('li');li.textContent=emptyText;node.appendChild(li);return;}
+          items.forEach(item=>{const li=document.createElement('li');li.textContent=`${item.icon} ${item.name}`;node.appendChild(li);});
+        };
+        fillList(researchList,progress.completedResearch,'Noch keine Forschung abgeschlossen');
+        fillList(orderList,progress.completedOrders,'Noch kein Forschungsauftrag abgeschlossen');
+      }
+    }catch(error){console.warn('Forschungsfortschritt im Spielerprofil konnte nicht berechnet werden:',error);}
   }
   const profileHint=panel.querySelector('.player-profile-head .hint');
   const profileEditor=panel.querySelector('.player-profile-name-editor');
@@ -865,6 +878,8 @@
     if(profileHint)profileHint.textContent='Dein Unternehmen in Solar Frontier: Origins';
     if(profileEditor)profileEditor.hidden=false;
     if(profileNote)profileNote.hidden=false;
+    const researchTile=document.getElementById('player-profile-research');
+    if(researchTile)researchTile.hidden=false;
     if(profileDetails){
       const labels=profileDetails.querySelectorAll('div');
       if(labels[0])labels[0].querySelector('span').textContent='Gast-Unternehmens-ID';
@@ -884,6 +899,8 @@
       if(profileHint)profileHint.textContent='Spielerprofil · aktuell online';
       if(profileEditor)profileEditor.hidden=true;
       if(profileNote)profileNote.hidden=true;
+      const researchTile=document.getElementById('player-profile-research');
+      if(researchTile)researchTile.hidden=true;
       const name=document.getElementById('player-profile-company-name');
       if(name)name.textContent=player.companyName;
       if(profileId)profileId.textContent=player.playerId||'Nicht verfügbar';
@@ -911,5 +928,6 @@
   observer.observe(panel,{attributes:true,attributeFilter:['hidden']});
 })();
 </script>
+  <script src="js/christmas-event.js?v=christmas-event-2026-v1"></script>
 </body>
 </html>
