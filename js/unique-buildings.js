@@ -43,7 +43,7 @@
   const EXPLORATION_SATELLITE_COSTS = { steel: 200, batteries: 100 };
   const EXPLORATION_SATELLITE_RATE_MS = 30 * 60 * 1000;
   const SATELLITE_STORAGE_CAPACITY = 100;
-  const SATELLITE_ORBIT_CAPACITY = 20;
+  const SATELLITE_ORBIT_CAPACITY = 40;
 
   const INTERSTELLAR_WERFT_COSTS = {
     steel: 20000,
@@ -309,7 +309,7 @@
       root.innerHTML = '<p class="hint">Das Satellitenzentrum ist noch nicht fertiggestellt.</p>';
       return;
     }
-    const options = satelliteBodies().map(({ id, body }) => `<option value="${id}">${String(body.name || id)} · ${Array.isArray(body.orbitSatellites) ? body.orbitSatellites.length : 0}/20</option>`).join('');
+    const options = satelliteBodies().map(({ id, body }) => `<option value="${id}">${String(body.name || id)} · ${Array.isArray(body.orbitSatellites) ? body.orbitSatellites.length : 0}/40</option>`).join('');
     const orbitCount = satelliteBodies().reduce((sum, item) => sum + (Array.isArray(item.body.orbitSatellites) ? item.body.orbitSatellites.filter(s => s?.type === 'researchSatellite').length : 0), 0);
     const explorationOrbitCount = satelliteBodies().reduce((sum, item) => sum + (Array.isArray(item.body.orbitSatellites) ? item.body.orbitSatellites.filter(s => s?.type === 'explorationSatellite').length : 0), 0);
     const production = center.productionCompletesAt > gameNow()
@@ -334,7 +334,7 @@
         ${center.explorationProductionCompletesAt > gameNow() ? `<p class="hint">Entdeckungssatellit in Produktion · noch ${formatGameDuration(center.explorationProductionCompletesAt - gameNow())}</p>` : '<p class="hint">Derzeit kein Entdeckungssatellit in Produktion.</p>'}
         <button type="button" class="primary-button" data-start-exploration-satellite ${center.explorationProductionCompletesAt > gameNow() || center.storedExploration >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Entdeckungssatellit bauen</button>
         <h3>🪐 Satellitenverwaltung</h3>
-        <p class="hint">Jeder Planet besitzt eigene 20 Satellitenplätze – auch wenn mehrere Planeten dieselbe Umlaufbahn teilen.</p>
+        <p class="hint">Jeder Planet besitzt eigene 40 Satellitenplätze – auch wenn mehrere Planeten dieselbe Umlaufbahn teilen.</p>
         <label>Planet auswählen<br><select id="satellite-target-planet">${options}</select></label>
         <label>Anzahl<br><input id="satellite-transfer-count" type="number" min="1" max="20" value="1"></label>
         <div class="unique-building-actions">

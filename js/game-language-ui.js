@@ -76,14 +76,18 @@ function updateSolarSystemSelector() {
   if (!current || !upcoming) return;
   current.classList.toggle('active', activeSolarSystemId === 'system1');
   upcoming.classList.toggle('active', activeSolarSystemId === 'system2');
+  const third = document.querySelector('.solar-system-selector-third');
+  if (third) third.classList.toggle('active', activeSolarSystemId === 'system3');
   current.setAttribute('aria-current', activeSolarSystemId === 'system1' ? 'true' : 'false');
   upcoming.setAttribute('aria-current', activeSolarSystemId === 'system2' ? 'true' : 'false');
+  if (third) third.setAttribute('aria-current', activeSolarSystemId === 'system3' ? 'true' : 'false');
   const activeLabel = document.querySelector('#active-solar-system-label');
-  if (activeLabel) activeLabel.textContent = activeSolarSystemId === 'system2' ? 'Sonnensystem 2 · Vorschau' : 'Sonnensystem 1';
+  if (activeLabel) activeLabel.textContent = activeSolarSystemId === 'system2' ? 'Sonnensystem 2 · Vorschau' : activeSolarSystemId === 'system3' ? 'Sonnensystem 3' : 'Sonnensystem 1';
 }
 function setupSolarSystemSelector() {
   const current = document.querySelector('.solar-system-selector-current');
   const upcoming = document.querySelector('.solar-system-selector-upcoming');
+  const third = document.querySelector('.solar-system-selector-third');
   const dialog = document.querySelector('#solar-system-selector-dialog');
   const openButton = document.querySelector('#open-solar-system-selector');
   const closeButton = document.querySelector('#close-solar-system-selector');
@@ -106,6 +110,12 @@ function setupSolarSystemSelector() {
   });
   upcoming?.addEventListener('click', () => {
     activeSolarSystemId = 'system2';
+    state.buildMenuOpen = false;
+    renderSystem();
+    closeDialog();
+  });
+  third?.addEventListener('click', () => {
+    activeSolarSystemId = 'system3';
     state.buildMenuOpen = false;
     renderSystem();
     closeDialog();

@@ -5,8 +5,8 @@
 
 // Spiel- und Speicherformatversion getrennt halten:
 // appVersion = veröffentlichte Spielversion, schemaVersion = Struktur des JSON-Spielstands.
-const SFO_APP_VERSION = '1.3.2';
-const SFO_SAVE_SCHEMA_VERSION = 23;
+const SFO_APP_VERSION = '1.3.5';
+const SFO_SAVE_SCHEMA_VERSION = 24;
 const SFO_LAST_APP_VERSION_KEY = 'sfo_last_app_version_v1';
 
 function sfoCompareVersions(a, b) {
@@ -471,7 +471,8 @@ function loadGame(showMessage = true) {
     // und werden bei fehlenden Pflichtdaten pausiert, damit keine Fracht/Rakete verloren geht.
     const savedMissions = Array.isArray(data.orbitMissions) ? data.orbitMissions : [];
     const safeMissions = savedMissions.filter(m => m && typeof m === 'object' && !Array.isArray(m));
-    orbitMissions.splice(0, orbitMissions.length, ...safeMissions);
+    if (safeMissions.length) migratedLegacy = true;
+    orbitMissions.splice(0, orbitMissions.length);
     orbitMissionCounter = Math.max(1, Number(data.orbitMissionCounter) || 1);
     orbitMissions.forEach(m => {
       if (m.status === 'outbound' || m.status === 'returning') m.lastTick = gameNow();
@@ -689,7 +690,10 @@ function loadGame(showMessage = true) {
 
     rockets.length = 0;
     const savedRockets = Array.isArray(data.rockets) ? data.rockets : [];
+    if (savedRockets.some(r => r && typeof r === 'object' && (r.status === 'orbit' || r.sourceMode === 'orbit' || r.targetMode === 'orbit' || r.destinationMode === 'orbit'))) migratedLegacy = true;
     savedRockets.forEach(r => {
+      // Orbit-Raketen und Orbit-Flüge werden mit dieser Umstellung entfernt.
+      if (r && typeof r === 'object' && (r.status === 'orbit' || r.sourceMode === 'orbit' || r.targetMode === 'orbit' || r.destinationMode === 'orbit')) return;
       if (!r || typeof r !== 'object' || Array.isArray(r)) {
         console.warn('Ungültiger Raketen-Datensatz im Spielstand übersprungen.');
         return;
@@ -711,17 +715,18 @@ function loadGame(showMessage = true) {
     Object.keys(rocketBuildStarted).forEach(k => delete rocketBuildStarted[k]);
     Object.assign(rocketBuildStarted, data.rocketBuildStarted || {});
     Object.keys(rocketStock).forEach(k => delete rocketStock[k]);
-    Object.assign(rocketStock, data.rocketStock || {});
+    if (Object.keys(data.rocketStock || {}).some(k => k.endsWith('__orbit'))) migratedLegacy = true;
+    Object.assign(rocketStock, data.rocketStock || {}); Object.keys(rocketStock).filter(k => k.endsWith('__orbit')).forEach(k => delete rocketStock[k]);
     Object.keys(rocketStock2).forEach(k => delete rocketStock2[k]);
-    Object.assign(rocketStock2, data.rocketStock2 || {});
+    Object.assign(rocketStock2, data.rocketStock2 || {}); Object.keys(rocketStock2).filter(k => k.endsWith('__orbit')).forEach(k => delete rocketStock2[k]);
     Object.keys(rocketBuildQueue2).forEach(k => delete rocketBuildQueue2[k]);
     Object.assign(rocketBuildQueue2, data.rocketBuildQueue2 || {});
     Object.keys(rocketBuildStarted2).forEach(k => delete rocketBuildStarted2[k]);
     Object.assign(rocketBuildStarted2, data.rocketBuildStarted2 || {});
     Object.keys(rocketStockAtlas1).forEach(k => delete rocketStockAtlas1[k]);
-    Object.assign(rocketStockAtlas1, data.rocketStockAtlas1 || {});
+    Object.assign(rocketStockAtlas1, data.rocketStockAtlas1 || {}); Object.keys(rocketStockAtlas1).filter(k => k.endsWith('__orbit')).forEach(k => delete rocketStockAtlas1[k]);
     Object.keys(rocketStockTitan1).forEach(k => delete rocketStockTitan1[k]);
-    Object.assign(rocketStockTitan1, data.rocketStockTitan1 || {});
+    Object.assign(rocketStockTitan1, data.rocketStockTitan1 || {}); Object.keys(rocketStockTitan1).filter(k => k.endsWith('__orbit')).forEach(k => delete rocketStockTitan1[k]);
     Object.keys(rocketStockColonistShuttle).forEach(k => delete rocketStockColonistShuttle[k]);
     Object.assign(rocketStockColonistShuttle, data.rocketStockColonistShuttle || {});
     Object.keys(rocketStockMobileMiner).forEach(k => delete rocketStockMobileMiner[k]);
@@ -729,7 +734,10 @@ function loadGame(showMessage = true) {
     Object.keys(rocketStockTankRocket).forEach(k => delete rocketStockTankRocket[k]);
     Object.assign(rocketStockTankRocket, data.rocketStockTankRocket || {});
     Object.keys(rocketStockNexusSpace).forEach(k => delete rocketStockNexusSpace[k]);
-    Object.assign(rocketStockNexusSpace, data.rocketStockNexusSpace || {});
+    Object.assign(rocketStockNexusSpace, data.rocketStockNexusSpace || {}); Object.keys(rocketStockNexusSpace).filter(k => k.endsWith('__orbit')).forEach(k => delete rocketStockNexusSpace[k]);
+    [rocketStockAdler1, rocketStockColonistShuttle, rocketStockMobileMiner, rocketStockTankRocket].forEach(stockMap =>
+      Object.keys(stockMap).filter(k => k.endsWith('__orbit')).forEach(k => delete stockMap[k])
+    );
     Object.keys(liquidTankBuildQueue).forEach(k=>delete liquidTankBuildQueue[k]); Object.assign(liquidTankBuildQueue,data.liquidTankBuildQueue||{});
     Object.keys(liquidTankBuildStarted).forEach(k=>delete liquidTankBuildStarted[k]); Object.assign(liquidTankBuildStarted,data.liquidTankBuildStarted||{});
     Object.keys(bodies).forEach(id=>ensureLiquidTankData(id));
@@ -769,7 +777,7 @@ function loadGame(showMessage = true) {
       : [{ resource: 'stone', amount: 0 }, { resource: 'iron', amount: 0 }, { resource: 'steel', amount: 0 }];
     while (rocketCargoSlots.length < 3) rocketCargoSlots.push({ resource: 'stone', amount: 0 });
     rocketDestination = data.rocketDestination || 'mars';
-    rocketDestinationMode = data.rocketDestinationMode === 'orbit' ? 'orbit' : 'surface';
+    rocketDestinationMode = 'surface';
 
     // Alte Spielstände verwendeten verschiedene Echtzeit-Zeitstempel. Beim ersten
     // Laden werden laufende Timer auf die neue zentrale Spieluhr umgestellt.

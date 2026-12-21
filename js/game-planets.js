@@ -18,6 +18,32 @@ const bodies = {
   europa: { name: 'Europa', type: 'Mond des Jupiter', className: 'europa', diameterKm: 3122, temperature: '-100 °C', resources: { ice: 70000000, iron: 3000000, stone: 3000000, goldOre: 10000000, copperOre: 1000000 }, storage: {}, orbit: 820, moonOf: 'jupiter', sharedOrbitWith: 'jupiter' }
 };
 
+// Drittes Sonnensystem: Nox ist der erste Planet und bleibt bis zur vollständigen
+// Entdeckung durch Erkundungssatelliten gesperrt.
+bodies.nox = {
+  id: 'nox', name: 'Nox', type: 'Planet', className: 'nox',
+  diameterKm: 8000, temperature: 'Unbekannt', orbit: 1000,
+  resources: {}, storage: {}, orbitStorage: {}, orbitSatellites: [],
+  atmosphere: {
+    gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 },
+    totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1'
+  },
+  explorationProgress: 0, explorationUnlocked: false
+};
+
+// Drittes Sonnensystem: Stammdaten und feste Positionen der Neonsterne.
+// Die eigentliche Darstellung und Interaktion bleibt in game.js.
+const thirdSolarSystem = {
+  id: 'system3', name: 'Sonnensystem 3',
+  bodies: [bodies.nox],
+  neonStarPositions: [
+    [180, 190], [470, 120], [790, 260], [1120, 150], [1510, 210],
+    [1870, 330], [280, 590], [620, 760], [980, 610], [1390, 720],
+    [1770, 850], [150, 1120], [470, 1390], [820, 1080], [1190, 1320],
+    [1580, 1150], [1940, 1510], [250, 1810], [940, 1880], [1660, 1900]
+  ]
+};
+
 // Zweites Sonnensystem: Elyndra im Zentrum; Planetenpositionen werden als echte Radien vom Mittelpunkt gemessen.
 const futureSolarSystem = {
   id: 'system2', name: 'Sonnensystem 2',

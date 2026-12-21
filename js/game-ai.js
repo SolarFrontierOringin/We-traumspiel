@@ -805,7 +805,7 @@ function organizeFlightCenterTabs() {
     ['mobileMiner', 'Mobile Minerrakete'], ['tankRocket', 'Tankrakete']
   ];
   const source = state.selected;
-  const mode = state.viewMode === 'orbit' ? 'orbit' : 'surface';
+  const mode = 'surface';
   const available = stockTypes.reduce((sum, [type]) => sum + Math.max(0, Number(getRocketStockCount(type, source, type === 'colonistShuttle' ? 'surface' : mode)) || 0), 0);
   const activeFlights = (Array.isArray(rockets) ? rockets : []).filter(rocket =>
     rocket && typeof rocket === 'object' && rocket.status !== 'returned' && rocket.status !== 'error'
@@ -819,7 +819,7 @@ function organizeFlightCenterTabs() {
   const overview = document.createElement('div');
   overview.className = 'flight-center-overview';
   overview.innerHTML = `
-    <div class="flight-center-location"><span class="flight-center-kicker">AKTUELLER STANDORT</span><strong>📍 ${bodies[source]?.name || source}</strong><small>${mode === 'orbit' ? 'Orbit' : 'Oberfläche'} · Über die Planetenansicht änderbar</small></div>
+    <div class="flight-center-location"><span class="flight-center-kicker">AKTUELLER STANDORT</span><strong>📍 ${bodies[source]?.name || source}</strong><small>Oberfläche · Raketen starten ausschließlich von Planetenoberflächen</small></div>
     <div class="flight-center-metric"><span>Verfügbare Raketen</span><strong>${available.toLocaleString('de-DE')}</strong><small>am ausgewählten Standort</small></div>
     <div class="flight-center-metric"><span>Aktive Flüge</span><strong>${activeFlights.toLocaleString('de-DE')}</strong><small>im Sonnensystem</small></div>
     <div class="flight-center-metric"><span>Produktion</span><strong>${queue.length.toLocaleString('de-DE')}</strong><small>in der Warteschlange</small></div>
@@ -902,7 +902,7 @@ function organizeFlightCenterTabs() {
   fleetCards.innerHTML = stockTypes.map(([type, label]) => {
     const stockMode = type === 'colonistShuttle' ? 'surface' : mode;
     const count = Math.max(0, Number(getRocketStockCount(type, source, stockMode)) || 0);
-    return `<div class="flight-center-fleet-card"><span class="flight-center-fleet-icon">${rocketTypes[type]?.icon || '🚀'}</span><span><strong>${label}</strong><small>${mode === 'orbit' && type === 'colonistShuttle' ? 'Nur Oberfläche' : `Standort: ${mode === 'orbit' ? 'Orbit' : 'Oberfläche'}`}</small></span><b>${count}</b></div>`;
+    return `<div class="flight-center-fleet-card"><span class="flight-center-fleet-icon">${rocketTypes[type]?.icon || '🚀'}</span><span><strong>${label}</strong><small>Standort: Oberfläche</small></span><b>${count}</b></div>`;
   }).join('');
   panes.fleet.prepend(fleetCards);
 
@@ -1122,7 +1122,7 @@ function renderCyclicMissionsPanel() {
   const panel = document.querySelector('#cyclic-missions-panel');
   const content = document.querySelector('#cyclic-missions-content');
   if (!panel || !content) return;
-  const planetEntries = Object.entries(bodies).filter(([id]) => id !== 'sun');
+  const planetEntries = Object.entries(bodies).filter(([id]) => id !== 'sun' && hasPlanetSurface(id));
   const sourceOptions = planetEntries.map(([id, body]) => `<option value="${id}" ${id === state.selected ? 'selected' : ''}>${body.name}</option>`).join('');
   const resourceKeys = ['stone','ice','coal','gas','crudeOil','water','grain','vegetables','bread','polymers','rubber','plastics','wood','biomass','vehicles','co2','carbon','oxygen','iron','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','uranium','processedUranium','nuclearFuel','steel','bauxite','aluminiumOxide','aluminium','titanium','nickelOre','graphite'];
   const resourceOptions = resourceKeys.map(key => `<option value="${key}">${resourceIcons[key] || ''} ${resourceNames[key] || key}</option>`).join('');
@@ -1147,10 +1147,10 @@ function renderCyclicMissionsPanel() {
     <div class="cyclic-mission-overview"><div><small>Gesamt</small><strong>${total}</strong></div><div><small>Aktiv / wartend</small><strong>${active}</strong></div><div><small>Blockiert</small><strong>${waiting}</strong></div></div>
     <details class="cyclic-create-panel" open><summary>＋ Neue zyklische Mission einrichten</summary><div class="cyclic-create-grid">
       <label>Startplanet<select id="mission-source">${sourceOptions}</select></label>
-      <label>Startort<select id="mission-source-mode"><option value="surface" ${state.viewMode === 'orbit' ? '' : 'selected'}>🌍 Oberfläche</option><option value="orbit" ${state.viewMode === 'orbit' ? 'selected' : ''}>🛰️ Orbit</option></select></label>
+      <div class="hint">Start: Planetenoberfläche</div>
       <label>Rakete<select id="mission-rocket-type"><option value="hercules1">Herkules 1 · 120 t/L</option><option value="hercules2">Herkules 2 · 300 t/L</option><option value="atlas1">Atlas 1 · 500 t/L</option><option value="titan1">Titan 1 · 1.500 t/L</option></select></label>
-      <label>Zielplanet<select id="mission-destination">${planetEntries.filter(([id]) => id !== state.selected && flightTimes[id] !== undefined).map(([id,b]) => `<option value="${id}">${b.name}</option>`).join('')}</select></label>
-      <label>Zielort<select id="mission-destination-mode"><option value="surface">🌍 Oberfläche</option><option value="orbit">🛰️ Orbit</option></select></label>
+      <label>Zielplanet<select id="mission-destination">${planetEntries.filter(([id]) => id !== state.selected && hasPlanetSurface(id) && flightTimes[id] !== undefined).map(([id,b]) => `<option value="${id}">${b.name}</option>`).join('')}</select></label>
+      <div class="hint">Ziel: Planetenoberfläche</div>
       <label>Transportierter Rohstoff<select id="mission-resource">${resourceOptions}</select></label>
       <label>Frachtmenge (t/L)<input id="mission-amount" type="number" min="0.01" step="0.01" value="100"></label>
       <label>Wartezeit nach Rückkehr (Sekunden)<input id="mission-wait" type="number" min="0" step="1" value="60"></label>

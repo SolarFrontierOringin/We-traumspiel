@@ -115,6 +115,7 @@ function renderResearch() {
     <div class="stat"><span>🧪 Forschungspunkte</span><strong>${Number(state.research.points || 0).toFixed(0)}</strong></div>
     <div class="stat"><span>📈 Forschungspunktproduktion</span><strong>${researchPointProduction().toFixed(2)} /s</strong></div>
   </div>
+  ${renderResearchProgressCard()}
   ${active && activeDef ? `<div class="research-active"><strong>${activeDef.icon} ${activeDef.name}</strong><small>${formatResearchTime(remaining)} verbleiben · ${formatResearchTime(activeElapsedMs / 1000)} bereits erforscht</small><div class="research-progress"><i style="width:${progress}%"></i></div><button type="button" class="research-cancel-tree danger">Forschung abbrechen und später fortsetzen</button></div>` : ''}
 
   <h3>1️⃣ Industrielle Grundlagen</h3>
@@ -443,6 +444,48 @@ const RESEARCH_ORDER_DEFS = {
   }
 };
 
+function getResearchProgressData() {
+  const completedResearch = state?.research?.completed || {};
+  const researchEntries = Object.entries(researchTypes);
+  const completedResearchEntries = researchEntries
+    .filter(([key]) => !!completedResearch[key])
+    .map(([key, def]) => ({ key, name: def.name, icon: def.icon || '🔬' }));
+
+  const orders = ensureResearchOrders();
+  const orderEntries = Object.entries(RESEARCH_ORDER_DEFS);
+  const completedOrderEntries = orderEntries
+    .filter(([key]) => !!orders.completed?.[key])
+    .map(([key, def]) => ({ key, name: def.name, icon: def.icon || '📋' }));
+
+  return {
+    completedResearch: completedResearchEntries,
+    totalResearch: researchEntries.length,
+    completedOrders: completedOrderEntries,
+    totalOrders: orderEntries.length
+  };
+}
+
+function renderResearchProgressCard() {
+  const data = getResearchProgressData();
+  const researchList = data.completedResearch.length
+    ? data.completedResearch.map(item => `<li>${item.icon} ${item.name}</li>`).join('')
+    : '<li class="research-progress-empty">Noch keine Forschung abgeschlossen</li>';
+  const orderList = data.completedOrders.length
+    ? data.completedOrders.map(item => `<li>${item.icon} ${item.name}</li>`).join('')
+    : '<li class="research-progress-empty">Noch kein Forschungsauftrag abgeschlossen</li>';
+  return `<section class="research-progress-card">
+    <div class="research-progress-card-head"><strong>🏆 Forschungsfortschritt</strong><span>${data.completedResearch.length}/${data.totalResearch} Forschungen</span></div>
+    <div class="research-progress-counts">
+      <div><small>Abgeschlossene Forschungen</small><strong>${data.completedResearch.length}/${data.totalResearch}</strong></div>
+      <div><small>Forschungsaufträge</small><strong>${data.completedOrders.length}/${data.totalOrders}</strong></div>
+    </div>
+    <div class="research-progress-lists">
+      <div><strong>Abgeschlossene Forschungen</strong><ul>${researchList}</ul></div>
+      <div><strong>Abgeschlossene Forschungsaufträge</strong><ul>${orderList}</ul></div>
+    </div>
+  </section>`;
+}
+
 // Asteroiden-Archetypen verwenden vorhandene Rohstoffe.
 // Pro Archetyp werden variable Mengen beim Entdecken einmal ausgewürfelt und gespeichert.
 /* Asteroiden-Definitionen werden aus js/game-asteroids.js geladen. */function ensureResearchOrders() {
@@ -514,6 +557,7 @@ function renderResearchOrders(panel) {
     <button type="button" class="research-tab" data-research-tab="tree" role="tab" aria-selected="false">Forschungsbaum</button>
     <button type="button" class="research-tab active" data-research-tab="orders" role="tab" aria-selected="true">Forschungsaufträge</button>
   </div>
+  ${renderResearchProgressCard()}
   <section class="research-order-card ${orders.completed.regenerativeChange ? 'research-done' : ''}">
     <div class="research-order-title"><strong>🌳 Regenerative Veränderung</strong><span class="research-order-status">${orders.completed.regenerativeChange ? 'Abgeschlossen' : active?.key === 'regenerativeChange' ? 'Läuft' : hasLab ? 'Verfügbar' : 'Gesperrt'}</span></div>
     <p>Forschungsdauer: <strong>12 Ingame-Stunden</strong> · Forschungskosten: <strong>${RESEARCH_ORDER_DEFS.regenerativeChange.cost.toLocaleString('de-DE')} FP</strong></p>

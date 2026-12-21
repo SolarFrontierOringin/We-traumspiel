@@ -87,6 +87,40 @@ const taskTypes = {
       : '○ Warte auf den Abschluss von „Die Versorgung“',
     isComplete: () => !!state.tasks?.completed?.start_end_of_beginning
   },
+  lesson1_atmosphere_intro: {
+    group: 'lesson1',
+    name: 'Die Einführung',
+    description: 'Das Leben auf der Erde wird durch die Atmosphäre bestimmt.<br>Jede Veränderung in unserer Atmosphäre hat Auswirkungen auf das menschliche Leben.<br><br>Die Atmosphäre in Solar Frontier besteht aus einem Gasgemisch.<br><br><strong>Richtwerte:</strong><br>0,8–2 bar Druck brauchen Menschen, um zu leben.<br>Die Atmosphäre muss einen Sauerstoffanteil von mindestens 15 % bis maximal 25 % haben.<br><br>Große Industrien setzen CO₂ frei, was die Atmosphäre auf Dauer schädigt.<br><br><strong>AUFGABE:</strong><br>Klicke auf der Planetenkarte der Erde auf die Schaltfläche „Atmosphäre“ und sieh dir die Zusammensetzung an.',
+    target: 1,
+    unit: 'Atmosphäre geöffnet',
+    getProgress: () => state.tasks?.completed?.lesson1_atmosphere_intro ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.lesson1_atmosphere_intro
+      ? '✓ Erd-Atmosphäre geöffnet · Aufgabe dauerhaft abgeschlossen'
+      : '○ Öffne auf der Erde die Schaltfläche „Atmosphäre“',
+    isComplete: () => !!state.tasks?.completed?.lesson1_atmosphere_intro
+  },
+  lesson1_colonists: {
+    group: 'lesson1',
+    name: 'Kolonisten',
+    description: 'Kolonisten können auf Planeten in Habitaten wohnen. Für das Habitat ist keine Voraussetzung erforderlich.<br><br>Kolonisten vermehren sich auch ohne passenden Sauerstoff oder passende Atmosphäre.<br><br>Damit Kolonisten auf Planeten wie Luna ohne Kuppelgebäude leben können, benötigen sie neben der richtigen Temperatur (-10 bis 50 Grad) eine Atmosphäre.<br><br>Die Atmosphäre setzt sich aus Gasen zusammen. Welche Gase der Planet hat, ist nicht wichtig. Wichtig ist, dass später der Anteil von Sauerstoff passt.<br><br>Jeder Planet besitzt seine eigene Atmosphäre, die du je nach Stand anpassen musst.',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    getProgress: () => state.tasks?.completed?.lesson1_colonists ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.lesson1_colonists ? '✓ Aufgabe akzeptiert' : '○ Lies die Informationen und bestätige sie mit „Akzeptiert“.',
+    isComplete: () => !!state.tasks?.completed?.lesson1_colonists
+  },
+  lesson1_free_population: {
+    group: 'lesson1',
+    name: 'Freie Bevölkerung',
+    description: 'Die freie Bevölkerung kann nicht in Habitaten wohnen. Sie benötigt kleine, mittlere und große Wohnkomplexe.<br><br>Um auf einem Planeten – außer der Erde oder einem Gasplaneten – eine freie Bevölkerung zu erzeugen, musst du die Atmosphäre anpassen. Die freie Bevölkerung lässt sich erst ab diesen Bedingungen gründen:<br><br><strong>Atmosphäre:</strong> 0,8 bis 2 bar<br><strong>Sauerstoff:</strong> 15–25 %<br><br>Liegt der Wert darüber oder darunter, ist die Vermehrung der Weltbevölkerung pausiert.',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    getProgress: () => state.tasks?.completed?.lesson1_free_population ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.lesson1_free_population ? '✓ Aufgabe akzeptiert' : '○ Lies die Informationen und bestätige sie mit „Akzeptiert“.',
+    isComplete: () => !!state.tasks?.completed?.lesson1_free_population
+  },
   luna_introduction: {
     group: 'newHome',
     name: 'DIE EINLEITUNG',
@@ -333,7 +367,7 @@ const taskTypes = {
   },
   crazy_researcher_file: {
     group: 'crazyResearch',
-    name: 'Die Akte',
+    name: 'Die Akte (Voraussetzung: Erste Erkenntnisse abgeschlossen)',
     description: 'Wir werden die erhaltenen Unterlagen untersuchen. Bei der ersten Sichtung haben wir Anhaltspunkte für eine neue Forschung gesehen. Dr. Humpels schreibt in seinen Dokumenten von einem neuen, modernen Reaktor zur Stromerzeugung. Er soll deutlich effizienter sein als die aktuelle Technik.',
     target: 172800000,
     unit: 'Ingame-Zeit',
@@ -527,13 +561,14 @@ function renderTasks() {
   const view = panel.dataset.activeTaskView || 'home';
   const taskGroupLabels = {
     start: '🚀 Der Start',
+    lesson1: '📘 Lektion 1 – Die Atmosphäre',
     moon: '🌙 Griff nach dem Mond',
     newHome: '🌍 Die neue Heimat',
     atom: '⚛️ Projekt Atom',
     crazyResearch: '🧪 Der Verrückte Forscher',
     researchConcept: '📚 Forschungskonzept'
   };
-  const groupOrder = ['start', 'moon', 'newHome', 'atom', 'crazyResearch', 'researchConcept'];
+  const groupOrder = ['start', 'lesson1', 'moon', 'newHome', 'atom', 'crazyResearch', 'researchConcept'];
   const taskGroups = groupOrder.map(id => ({
     id, label: taskGroupLabels[id],
     keys: Object.keys(taskTypes).filter(key => taskTypes[key].group === id)
