@@ -13,7 +13,7 @@
     flight_seconds: 1260
   };
   const SYSTEM_WIDTH = 2100;
-  const SYSTEM_COUNT = 3;
+  const SYSTEM_COUNT = 2; // Der Weihnachtsmann besucht nur Sonnensystem 1 und 2.
   const SPEED_PX_PER_SECOND = 5;
   const SLEIGH_WIDTH = 150;
   let eventConfig = { ...FALLBACK_EVENT };

@@ -55,6 +55,8 @@ backgroundMusic.loop = false;
 backgroundMusic.preload = 'auto';
 backgroundMusic.volume = audioSettings.musicVolume;
 let audioUnlocked = false;
+// Die Eventmusik hat Vorrang; normale Musik darf währenddessen nicht neu starten.
+let christmasEventMusicPriority = false;
 let soundContext = null;
 let failedTrackAttempts = 0;
 
@@ -79,7 +81,7 @@ function saveAudioSettings() {
 }
 
 function playCurrentMusic() {
-  if (!audioSettings.musicEnabled || !audioUnlocked || !backgroundMusic.src) return;
+  if (christmasEventMusicPriority || !audioSettings.musicEnabled || !audioUnlocked || !backgroundMusic.src) return;
   backgroundMusic.volume = audioSettings.musicVolume;
   const playAttempt = backgroundMusic.play();
   if (playAttempt && typeof playAttempt.catch === 'function') {
@@ -138,9 +140,11 @@ function unlockAudio() {
 
 // Während des Weihnachtsschlittenflugs hat der Event-Song Vorrang vor der normalen Musik.
 document.addEventListener('sfo-christmas-music-start', () => {
+  christmasEventMusicPriority = true;
   backgroundMusic.pause();
 });
 document.addEventListener('sfo-christmas-music-stop', () => {
+  christmasEventMusicPriority = false;
   playCurrentMusic();
 });
 

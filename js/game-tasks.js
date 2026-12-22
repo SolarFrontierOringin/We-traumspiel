@@ -178,6 +178,30 @@ const taskTypes = {
     getDetails: () => `Eisenminen auf Luna: ${Math.min(10, Number(getBuildingsOnPlanet('luna').ironMine || 0))} / 10 · Steinbrüche auf Luna: ${Math.min(10, Number(getBuildingsOnPlanet('luna').stoneQuarry || 0))} / 10`,
     isComplete: () => Number(getBuildingsOnPlanet('luna').ironMine || 0) >= 10 && Number(getBuildingsOnPlanet('luna').stoneQuarry || 0) >= 10
   },
+  luna_rare_resources: {
+    group: 'newHome',
+    name: 'Reich an Seltenen Stoffen',
+    description: 'Wir haben Luna entdeckt. Unsere Auswertung sagte, dass Luna hohe Anteile an Silizium und Lithium hat. Luna kann somit unser neues Außenlager für die Glasproduktion werden.<br><br>Zudem kann Luna die Erde mit Lithium für die wachsende Energieinfrastruktur unterstützen.<br><br>Wir sollten sofort damit beginnen.<br><br><strong>AUFGABE:</strong><br>Baue 4 Siliziumminen auf Luna.<br>Baue 4 Glasfabriken auf Luna.',
+    target: 8,
+    unit: 'Gebäude',
+    requiresCompletedTask: 'luna_start',
+    getProgress: () => {
+      if (!taskIsComplete('luna_start')) return 0;
+      const buildings = getBuildingsOnPlanet('luna');
+      return Math.min(4, Number(buildings.siliconMine || 0)) +
+        Math.min(4, Number(buildings.glassFactory || 0));
+    },
+    getDetails: () => {
+      if (!taskIsComplete('luna_start')) return '🔒 Wird nach Abschluss von „Der Start“ freigeschaltet.';
+      const buildings = getBuildingsOnPlanet('luna');
+      const silicon = Math.min(4, Number(buildings.siliconMine || 0));
+      const glass = Math.min(4, Number(buildings.glassFactory || 0));
+      return `${silicon >= 4 ? '✓' : '○'} Siliziumminen auf Luna: ${silicon} / 4<br>${glass >= 4 ? '✓' : '○'} Glasfabriken auf Luna: ${glass} / 4`;
+    },
+    isComplete: () => taskIsComplete('luna_start') &&
+      Number(getBuildingsOnPlanet('luna').siliconMine || 0) >= 4 &&
+      Number(getBuildingsOnPlanet('luna').glassFactory || 0) >= 4
+  },
   moon_escape: {
     group: 'moon',
     name: 'Der Ausweg',
@@ -386,6 +410,35 @@ const taskTypes = {
       ? '✓ Die Akte wurde vollständig untersucht.'
       : '○ Die Unterlagen werden im Forschungszentrum untersucht.',
     isComplete: () => !!state.tasks?.completed?.crazy_researcher_file
+  },
+  crazy_researcher_first_info: {
+    group: 'crazyResearch',
+    name: 'Erste Info',
+    description: 'Meister!! Unser Forschungshauptquartier konnte die Unterlagen teilweise wiederherstellen. Dr. Humpels arbeitete an einem großen Projekt. Er erzählte in dem Schreiben von einem galaktischen Wunder. Und dass er sich mit jemandem treffen möchte.<br><br>Wo das Treffen stattfindet, sind wir uns nicht sicher, da die Entschlüsselung aller Daten keinen Bezug darauf gibt.<br><br>Wir vermuten, dass Dr. Humpels auf der Erde sein muss. Aber sicher sind wir uns nicht.<br><br>Wir werden uns bemühen, den Rest zu analysieren.<br><br>Was ein wichtiger Punkt ist: In dem Schreiben wurde nicht immer in ein und derselben Sprache geschrieben. Und er schreibt auf einer Seite, dass er verwundert ist, was aus dem Experiment wurde.<br><br><strong>AUFGABE:</strong><br>Analysiere die letzten Seiten.',
+    target: 86400000,
+    unit: 'Ingame-Zeit',
+    manualAccept: true,
+    timedAcceptDurationMs: 86400000,
+    timerStartedFlagKey: 'crazyResearcherFirstInfoStarted',
+    timerStartedAtKey: 'crazyResearcherFirstInfoStartedAt',
+    requiresCompletedTask: 'crazy_researcher_file',
+    researchAnalysisCosts: {
+      researchPoints: 10000,
+      gunniDollar: 100000,
+      researchers: 3
+    },
+    getProgress: () => {
+      if (state.tasks?.crazyResearcherFirstInfoStarted !== true) return 0;
+      const startedAt = Number(state.tasks?.crazyResearcherFirstInfoStartedAt);
+      if (!Number.isFinite(startedAt) || startedAt < 0) return 0;
+      return Math.min(86400000, Math.max(0, gameNow() - startedAt));
+    },
+    getDetails: () => state.tasks?.completed?.crazy_researcher_first_info
+      ? '✓ Die letzten Seiten wurden analysiert.'
+      : state.tasks?.crazyResearcherFirstInfoStarted
+        ? '○ Die letzten Seiten werden analysiert.'
+        : 'Kosten bei Annahme: 10.000 FP · 100.000 GD · 3 freie Forscher.',
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_first_info
   }
 };
 
@@ -587,6 +640,20 @@ function renderTasks() {
       ? state.tasks?.[t.timerStartedFlagKey || 'crazyResearcherFirstFindingsStarted'] === true
       : false;
     const remaining = t.timedAcceptDurationMs ? Math.max(0, t.timedAcceptDurationMs - progress) : 0;
+    const analysisHQ = t.researchAnalysisCosts ? state.uniqueBuildings?.researchHQ : null;
+    const analysisAssigned = analysisHQ
+      ? ['nuclear', 'space', 'atmosphere', 'probes'].reduce((sum, department) =>
+          sum + Math.max(0, Math.floor(Number(analysisHQ.departments?.[department]) || 0)), 0)
+      : 0;
+    const analysisAvailableResearchers = analysisHQ
+      ? Math.max(0, Math.floor(Number(analysisHQ.researchers) || 0) - analysisAssigned)
+      : 0;
+    const analysisCanAfford = !t.researchAnalysisCosts || (
+      Number(state.research?.points || 0) >= t.researchAnalysisCosts.researchPoints &&
+      Number(state.gunniDollar || 0) >= t.researchAnalysisCosts.gunniDollar &&
+      !!analysisHQ?.built &&
+      analysisAvailableResearchers >= t.researchAnalysisCosts.researchers
+    );
     const progressLabel = t.timedAcceptDurationMs
       ? (done ? 'Untersuchung abgeschlossen' : timedStarted ? `Verbleibend: ${formatGameDuration(remaining / 1000)}` : 'Warte auf Annahme')
       : (t.unit === 'Bedingung erfüllt'
@@ -603,7 +670,8 @@ function renderTasks() {
       <div class="task-progress"><i style="width:${percent}%"></i></div>
       <div class="task-progress-text"><span>${progressLabel}</span></div>
       ${t.getDetails ? `<div class="task-progress-text"><span>${t.getDetails()}</span></div>` : ''}
-      ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${(done || (t.timedAcceptDurationMs && timedStarted) || (t.requiresMediumResidentialHouse && !Object.keys(bodies).some(id => id !== 'sun' && Number(getBuildingsOnPlanet(id).mediumResidentialHouse || 0) > 0)) || (t.requiresCompletedTask && !state.tasks?.completed?.[t.requiresCompletedTask])) ? 'disabled' : ''}>${done ? 'Abgeschlossen ✓' : (t.timedAcceptDurationMs && timedStarted ? 'In Bearbeitung' : 'Akzeptieren')}</button>` : ''}
+      ${t.researchAnalysisCosts && !timedStarted && !done ? `<div class="task-progress-text"><span>Benötigt: ${Number(t.researchAnalysisCosts.researchPoints).toLocaleString('de-DE')} FP · ${Number(t.researchAnalysisCosts.gunniDollar).toLocaleString('de-DE')} GD · ${t.researchAnalysisCosts.researchers} freie Forscher</span></div>` : ''}
+      ${t.manualAccept ? `<button type="button" class="small-button" data-accept-task="${key}" ${(done || (t.timedAcceptDurationMs && timedStarted) || (t.requiresMediumResidentialHouse && !Object.keys(bodies).some(id => id !== 'sun' && Number(getBuildingsOnPlanet(id).mediumResidentialHouse || 0) > 0)) || (t.requiresCompletedTask && !state.tasks?.completed?.[t.requiresCompletedTask]) || !analysisCanAfford) ? 'disabled' : ''}>${done ? 'Abgeschlossen ✓' : (t.timedAcceptDurationMs && timedStarted ? 'In Bearbeitung' : 'Akzeptieren')}</button>` : ''}
       ${key === 'start_company' ? `<div class="task-company-name-entry"><label for="task-company-name-input">Unternehmensname (3–32 Zeichen)</label><div class="player-profile-name-row"><input id="task-company-name-input" type="text" minlength="3" maxlength="32" autocomplete="organization" placeholder="Name deines Unternehmens" value="${String((typeof SFOGuestProfile !== 'undefined' && SFOGuestProfile.getProfile()?.companyName) || state.companyName || '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}" ${done ? 'disabled' : ''}><button type="button" class="small-button" data-save-task-company ${done ? 'disabled' : ''}>${done ? 'Unternehmen benannt ✓' : 'Namen festlegen'}</button></div><p class="hint" data-task-company-status>${done ? 'Dein Unternehmensname wurde gespeichert.' : 'Der Name wird auf weltweite Einzigartigkeit geprüft.'}</p></div>` : ''}
       ${t.action === 'payResearch' ? `<button type="button" class="small-button" data-pay-humpels ${done ? 'disabled' : ''}>${done ? 'Forschungspunkte bezahlt' : '4.000 Forschungspunkte einzahlen'}</button>` : ''}
       ${key === 'research_concept_first_research' ? `<button type="button" class="small-button" data-open-research>🔬 Forschung</button>` : ''}
@@ -701,6 +769,42 @@ function renderTasks() {
     if (!task || !task.manualAccept || taskIsComplete(key)) return;
     if (task.requiresCompletedTask && !state.tasks?.completed?.[task.requiresCompletedTask]) {
       if (typeof showMarketToast === 'function') showMarketToast('Schließe zuerst die vorherige Aufgabe ab.', false);
+      return;
+    }
+    if (task.researchAnalysisCosts) {
+      const costs = task.researchAnalysisCosts;
+      const hq = state.uniqueBuildings?.researchHQ;
+      const researcherCount = Math.max(0, Math.floor(Number(hq?.researchers) || 0));
+      const assigned = ['nuclear', 'space', 'atmosphere', 'probes']
+        .reduce((sum, department) => sum + Math.max(0, Math.floor(Number(hq?.departments?.[department]) || 0)), 0);
+      const availableResearchers = Math.max(0, researcherCount - assigned);
+      if (!hq?.built) {
+        if (typeof showMarketToast === 'function') showMarketToast('Das Forschungshauptquartier ist nicht verfügbar.', false);
+        return;
+      }
+      if (Number(state.research?.points || 0) < costs.researchPoints ||
+          Number(state.gunniDollar || 0) < costs.gunniDollar ||
+          availableResearchers < costs.researchers) {
+        const message = `Benötigt werden 10.000 FP, 100.000 GD und 3 freie Forscher. Verfügbar: ${Number(state.research?.points || 0).toLocaleString('de-DE')} FP, ${Number(state.gunniDollar || 0).toLocaleString('de-DE')} GD und ${availableResearchers} freie Forscher.`;
+        if (typeof showMarketToast === 'function') showMarketToast(message, false);
+        else alert(message);
+        return;
+      }
+      // Die Kosten werden beim Start vollständig abgezogen; die Forscher stehen
+      // danach nicht mehr für andere Aufgaben oder Abteilungen zur Verfügung.
+      state.research.points = Number(state.research.points || 0) - costs.researchPoints;
+      state.gunniDollar = Number(state.gunniDollar || 0) - costs.gunniDollar;
+      hq.researchers = researcherCount - costs.researchers;
+      if (!state.tasks) state.tasks = {};
+      state.tasks.crazyResearcherFirstInfoStartedAt = gameNow();
+      state.tasks.crazyResearcherFirstInfoStarted = true;
+      saveGame(false);
+      if (typeof renderTopResources === 'function') renderTopResources();
+      if (typeof renderResearch === 'function') renderResearch();
+      renderTasks();
+      if (typeof showMarketToast === 'function') {
+        showMarketToast('Analyse gestartet. 10.000 FP, 100.000 GD und 3 Forscher wurden eingesetzt. Dauer: 1 Ingame-Tag.', true);
+      }
       return;
     }
     if (task.timedAcceptDurationMs) {
