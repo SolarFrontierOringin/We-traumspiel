@@ -5765,3 +5765,31 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
   .sfo-christmas-sleigh::after{animation:none}
   .sfo-christmas-hoho{transition:none}
 }
+
+
+/* Einzelverwaltung der Raketenflotte – für große Bestände mit Seitenansicht */
+.rocket-registry-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0;padding:12px;background:rgba(30,55,82,.35);border:1px solid rgba(120,170,220,.2);border-radius:12px}
+.rocket-registry-toolbar input,.rocket-registry-toolbar select{min-width:180px;flex:1;padding:10px 12px;border:1px solid rgba(130,170,210,.35);border-radius:8px;background:#101d2d;color:inherit}
+.rocket-registry-count{font-weight:700;white-space:nowrap;color:#9fc9f4}
+.rocket-registry-table-wrap{width:100%;overflow-x:auto;border:1px solid rgba(130,170,210,.2);border-radius:10px}
+.rocket-registry-table{width:100%;border-collapse:collapse;min-width:650px;font-size:.9rem}
+.rocket-registry-table th,.rocket-registry-table td{padding:10px 12px;text-align:left;border-bottom:1px solid rgba(130,170,210,.13)}
+.rocket-registry-table th{background:rgba(40,70,105,.55);position:sticky;top:0;z-index:1}
+.rocket-registry-table tbody tr:hover{background:rgba(90,145,205,.09)}
+.rocket-registry-status{display:inline-block;padding:4px 8px;border-radius:20px;background:rgba(65,130,190,.18);border:1px solid rgba(100,165,220,.3);font-size:.82rem;white-space:nowrap}
+.rocket-registry-delete{padding:6px 10px;white-space:nowrap}
+.rocket-registry-pagination{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0}
+.rocket-registry-pagination button{padding:8px 14px}
+.rocket-registry-pagination button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){.rocket-registry-toolbar{align-items:stretch}.rocket-registry-toolbar input,.rocket-registry-toolbar select{min-width:100%;width:100%}.rocket-registry-count{white-space:normal}}
+
+/* Forscherausbildung: klarer Hinweis bei fehlender Erdbevölkerung */
+.research-training-empty {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(245, 158, 11, .38);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, .08);
+  color: var(--text, #e5e7eb);
+  line-height: 1.5;
+}
