@@ -763,7 +763,8 @@ function organizeFlightCenterTabs() {
     { id: 'fleet', label: '🚀 Flotte', title: 'Raketenflotte' },
     { id: 'production', label: '🏭 Produktion', title: 'Raketenproduktion' },
     { id: 'flights', label: '🛰️ Aktive Flüge', title: 'Flugkontrolle' },
-    { id: 'stationing', label: '📍 Stationierung', title: 'Raketen stationieren' }
+    { id: 'stationing', label: '📍 Stationierung', title: 'Raketen stationieren' },
+    { id: 'registry', label: '🗂️ Raketenliste', title: 'Einzelverwaltung aller Raketen' }
   ];
   const panes = Object.fromEntries(tabs.map(tab => {
     const pane = document.createElement('section');
@@ -922,6 +923,7 @@ function organizeFlightCenterTabs() {
     tabBar.append(panes[tab.id]);
   });
   rocketWindow.append(tabBar);
+  renderRocketRegistryPane(panes.registry);
   // Auftragsplanung ist beim Öffnen die Standardansicht.
   const active = tabs.some(tab => tab.id === flightCenterActiveTab) ? flightCenterActiveTab : 'planning';
   const activeButton = content.querySelector(`[data-flight-tab="${active}"]`);
@@ -1078,6 +1080,139 @@ if (typeof window !== 'undefined' && !window.__solarFlightDiagnosticsInstalled) 
     recordFlightDiagnostic('Nicht behandelter Promise-Fehler',
       reason?.message || String(reason || 'Unbekannter Promise-Fehler'), reason?.stack || '');
   });
+}
+
+const ROCKET_REGISTRY_TYPES = [
+  ['hercules1','Herkules 1'],['hercules2','Herkules 2'],['atlas1','Atlas 1'],['titan1','Titan 1'],
+  ['adler1','Adler 1'],['nexusSpace','Nexus Space'],['colonistShuttle','Kolonisten-Shuttle'],
+  ['mobileMiner','Mobile Minerrakete'],['tankRocket','Tankrakete']
+];
+let rocketRegistryPage = 0;
+function createRocketRegistryRecord(type, location, status='Bereit') {
+  let id;
+  do { id = `RKT-${String(rocketRegistry.nextId++).padStart(6,'0')}`; } while (rocketRegistry.items.some(entry => entry.id === id));
+  const item = { id, type, location, status, createdAt: Date.now(), flightObjectId: null };
+  rocketRegistry.items.push(item);
+  return item;
+}
+function syncRocketRegistry() {
+  if (!Array.isArray(rocketRegistry.items)) rocketRegistry.items = [];
+  rocketRegistry.nextId = Math.max(1, Number(rocketRegistry.nextId) || 1);
+  // Mobile Minerraketen laufen über das Asteroiden-Auftragssystem statt über die Flugliste.
+  const mobileMinerOrders = ensureResearchOrders();
+  const mobileMiners = Array.isArray(mobileMinerOrders.mobileMiners) ? mobileMinerOrders.mobileMiners : [];
+  for (const miner of mobileMiners) {
+    if (!miner || typeof miner !== 'object') continue;
+    let item = rocketRegistry.items.find(entry => entry.id === miner.fleetId);
+    if (!item) item = rocketRegistry.items.find(entry => entry.type === 'mobileMiner' && entry.location === miner.source && entry.status === 'Bereit' && !entry.flightObjectId);
+    if (!item) item = createRocketRegistryRecord('mobileMiner', miner.source || 'Unbekannt');
+    miner.fleetId = item.id;
+    item.type = 'mobileMiner';
+    item.location = miner.destination || miner.source || item.location;
+    item.status = miner.status === 'waiting' ? 'Wartet' : miner.status === 'returning' ? 'Rückflug' : miner.status === 'paused' ? 'Pausiert' : 'Im Einsatz';
+    item.flightObjectId = `miner:${miner.id}`;
+  }
+  // IDs aus älteren Spielständen übernehmen bzw. fehlende IDs ergänzen.
+  for (const rocket of (Array.isArray(rockets) ? rockets : [])) {
+    if (!rocket || typeof rocket !== 'object' || ['returned','error'].includes(rocket.status)) continue;
+    let item = rocketRegistry.items.find(entry => entry.id === rocket.fleetId);
+    if (!item) item = rocketRegistry.items.find(entry => entry.type === rocket.type && entry.location === rocket.from && entry.status === 'Bereit' && !entry.flightObjectId);
+    if (!item) item = createRocketRegistryRecord(rocket.type || 'unknown', rocket.from || 'Unbekannt');
+    rocket.fleetId = item.id;
+    item.type = rocket.type || item.type;
+    item.location = rocket.to || rocket.from || item.location;
+    item.status = rocket.status === 'returning' ? 'Rückflug' : rocket.status === 'landed' ? 'Auf Oberfläche' : rocket.status === 'orbit' ? 'Im Orbit' : 'Hinflug';
+    item.flightObjectId = String(rocket.id);
+  }
+  // Rückgekehrte Raketen wieder als Bestand am Startort führen.
+  for (const rocket of (Array.isArray(rockets) ? rockets : [])) {
+    if (!rocket || rocket.status !== 'returned' || !rocket.fleetId) continue;
+    const item = rocketRegistry.items.find(entry => entry.id === rocket.fleetId);
+    if (item) { item.location = rocket.from; item.status = 'Bereit'; item.flightObjectId = null; }
+    rocket.fleetId = null;
+  }
+  // Bestand aus den existierenden Spielbeständen abgleichen; keine neuen Bestandsmechaniken.
+  for (const [type] of ROCKET_REGISTRY_TYPES) {
+    for (const location of Object.keys(bodies)) {
+      const desired = Math.max(0, Math.floor(Number(getRocketStockCount(type, location, 'surface')) || 0));
+      const ready = rocketRegistry.items.filter(item => item.type === type && item.location === location && item.status === 'Bereit' && !item.flightObjectId);
+      if (ready.length < desired) {
+        for (let i=ready.length; i<desired; i++) createRocketRegistryRecord(type, location);
+      } else if (ready.length > desired) {
+        const excess = ready.slice(desired);
+        for (const item of excess) rocketRegistry.items = rocketRegistry.items.filter(entry => entry !== item);
+      }
+    }
+  }
+  // IDs aus bestehenden Raketen übernehmen, damit auch alte Spielstände konsistent bleiben.
+  const used = new Set();
+  for (const item of rocketRegistry.items) {
+    const n = Number(String(item.id).replace(/^RKT-/,''));
+    if (Number.isFinite(n)) used.add(n);
+  }
+  while (used.has(rocketRegistry.nextId)) rocketRegistry.nextId++;
+}
+function rocketRegistryStatus(rocket) {
+  if (rocket.status === 'outbound') return 'Hinflug';
+  if (rocket.status === 'returning') return 'Rückflug';
+  if (rocket.status === 'landed') return 'Auf Oberfläche';
+  if (rocket.status === 'orbit') return 'Im Orbit';
+  if (rocket.status === 'error') return 'Fehler';
+  return rocket.status || 'Unbekannt';
+}
+function deleteRocketRegistryItem(id) {
+  const item = rocketRegistry.items.find(entry => entry.id === id);
+  if (!item) return;
+  if (!confirm(`Rakete ${id} (${rocketTypes[item.type]?.name || item.type}) wirklich löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.`)) return;
+  if (item.flightObjectId && String(item.flightObjectId).startsWith('miner:')) {
+    const minerId = String(item.flightObjectId).slice(6);
+    const mobileMinerOrders = ensureResearchOrders();
+    if (Array.isArray(mobileMinerOrders.mobileMiners)) mobileMinerOrders.mobileMiners = mobileMinerOrders.mobileMiners.filter(miner => String(miner.id) !== minerId);
+  } else if (item.flightObjectId) {
+    const index = rockets.findIndex(rocket => String(rocket.id) === String(item.flightObjectId));
+    if (index >= 0) rockets.splice(index, 1);
+  } else {
+    const map = getRocketStockMap(item.type);
+    if (map) {
+      const key = rocketStockKey(item.location, 'surface');
+      map[key] = Math.max(0, Number(map[key] || 0) - 1);
+    }
+  }
+  rocketRegistry.items = rocketRegistry.items.filter(entry => entry.id !== id);
+  saveGame(false);
+  renderFlightCenter();
+}
+function renderRocketRegistryPane(pane) {
+  syncRocketRegistry();
+  const all = rocketRegistry.items.slice().sort((a,b) => a.id.localeCompare(b.id));
+  pane.innerHTML = `<div class="rocket-registry-toolbar"><input id="rocket-registry-search" type="search" placeholder="Nach Raketen-ID oder Typ suchen …" aria-label="Raketen suchen"><select id="rocket-registry-status" aria-label="Nach Status filtern"><option value="">Alle Status</option><option>Bereit</option><option>Hinflug</option><option>Rückflug</option><option>Auf Oberfläche</option><option>Im Orbit</option><option>Wartet</option><option>Im Einsatz</option><option>Pausiert</option></select><span class="rocket-registry-count">${all.length.toLocaleString('de-DE')} Raketen registriert</span></div><div id="rocket-registry-list"></div><div class="rocket-registry-pagination"><button type="button" id="rocket-registry-prev">← Zurück</button><span id="rocket-registry-page-label"></span><button type="button" id="rocket-registry-next">Weiter →</button></div><p class="hint">Jede Rakete erhält eine dauerhaft eindeutige ID. Gelöschte IDs werden niemals erneut vergeben. Die Verwaltung ist für mindestens 1.000 Raketen ausgelegt.</p>`;
+  const search = pane.querySelector('#rocket-registry-search');
+  const status = pane.querySelector('#rocket-registry-status');
+  const list = pane.querySelector('#rocket-registry-list');
+  const pageLabel = pane.querySelector('#rocket-registry-page-label');
+  const prev = pane.querySelector('#rocket-registry-prev');
+  const next = pane.querySelector('#rocket-registry-next');
+  const pageSize = 50;
+  const draw = () => {
+    const q = search.value.trim().toLocaleLowerCase('de-DE');
+    const filtered = all.filter(item => {
+      const name = rocketTypes[item.type]?.name || item.type;
+      return (!q || item.id.toLowerCase().includes(q) || name.toLocaleLowerCase('de-DE').includes(q) || (bodies[item.location]?.name || item.location).toLocaleLowerCase('de-DE').includes(q)) && (!status.value || item.status === status.value);
+    });
+    const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    rocketRegistryPage = Math.min(rocketRegistryPage, pages-1);
+    const rows = filtered.slice(rocketRegistryPage*pageSize, (rocketRegistryPage+1)*pageSize);
+    list.innerHTML = rows.length ? `<div class="rocket-registry-table-wrap"><table class="rocket-registry-table"><thead><tr><th>Feste ID</th><th>Rakete</th><th>Standort / Ziel</th><th>Status</th><th>Aktion</th></tr></thead><tbody>${rows.map(item => `<tr><td><strong>${item.id}</strong></td><td>${rocketTypes[item.type]?.icon || '🚀'} ${rocketTypes[item.type]?.name || item.type}</td><td>${bodies[item.location]?.name || item.location || 'Unbekannt'}</td><td><span class="rocket-registry-status">${item.status}</span></td><td><button type="button" class="danger rocket-registry-delete" data-rocket-registry-id="${item.id}">Löschen</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="cyclic-empty-state">Keine passenden Raketen gefunden.</div>';
+    pageLabel.textContent = `${filtered.length.toLocaleString('de-DE')} Treffer · Seite ${rocketRegistryPage+1} / ${pages}`;
+    prev.disabled = rocketRegistryPage <= 0;
+    next.disabled = rocketRegistryPage >= pages-1;
+  };
+  search.addEventListener('input', () => { rocketRegistryPage=0; draw(); });
+  status.addEventListener('change', () => { rocketRegistryPage=0; draw(); });
+  prev.addEventListener('click', () => { rocketRegistryPage=Math.max(0,rocketRegistryPage-1); draw(); });
+  next.addEventListener('click', () => { rocketRegistryPage++; draw(); });
+  list.addEventListener('click', event => { const button=event.target.closest('[data-rocket-registry-id]'); if(button) deleteRocketRegistryItem(button.dataset.rocketRegistryId); });
+  draw();
 }
 
 function renderFlightCenter() {

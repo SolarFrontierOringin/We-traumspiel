@@ -878,6 +878,8 @@ function addRocketToStock(type, preferredId, mode = 'surface') {
 }
 
 const rockets = [];
+// Dauerhafte Einzelverwaltung aller gebauten Raketen (unabhängig von der Flottenansicht).
+const rocketRegistry = { nextId: 1, items: [] };
 // Dauerhafte, zyklische Orbitmissionen; Zeitstempel in Echtzeit ermöglichen Fortsetzung nach Neustart.
 const orbitMissions = [];
 let orbitMissionCounter = 1;

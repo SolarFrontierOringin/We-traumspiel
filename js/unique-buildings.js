@@ -524,7 +524,9 @@
     const count = Math.floor(Number(amount));
     if (!hq.built) return notify('Baue zuerst das Hauptquartier Forschung.', false);
     if (!Number.isFinite(count) || count < 1) return notify('Bitte eine gültige Anzahl Forscher eingeben.', false);
-    if (count > earthPopulation()) return notify('Es gibt nicht genügend Kolonisten auf der Erde.', false);
+    const availableEarthColonists = earthPopulation();
+    if (availableEarthColonists < 1) return notify('Auf der Erde sind keine Kolonisten verfügbar. Bringe zuerst Kolonisten zur Erde.', false);
+    if (count > availableEarthColonists) return notify(`Auf der Erde sind nur ${fmt(availableEarthColonists)} Kolonisten verfügbar.`, false);
     const cost = count * 10000;
     if (Number(state.gunniDollar || 0) < cost) return notify(`Nicht genügend GünniDollar. Benötigt werden ${fmt(cost)} GD.`, false);
 
@@ -819,7 +821,7 @@
       return `<div class="research-training-item">
         <div class="research-training-head"><strong>Ausbildungsgruppe ${index + 1} · ${fmt(count)} Kolonisten</strong><span>${fmt(progress, 1)} %</span></div>
         <div class="research-training-track"><span style="width:${progress}%"></span></div>
-        <small>Noch ${fmt(remainingDays, 2)} Ingame-Tage · Abschluss nach 2 Ingame-Tagen</small>
+        <small>Noch ${fmt(remainingDays, 2)} Ingame-Tage (${formatGameDuration(remaining)}) · Gesamtdauer: 2 Ingame-Tage</small>
       </div>`;
     }).join('');
     const departments = DEPARTMENTS.map(department => {
@@ -858,14 +860,15 @@
         <div class="research-hq-stats research-hq-training-stats">
           <div><span>Kolonisten auf der Erde</span><strong>${fmt(population)}</strong></div>
           <div><span>Kosten je Forscher</span><strong>10.000 GD</strong></div>
-          <div><span>Ausbildungsdauer</span><strong>2 Ingame-Tage</strong></div>
+          <div><span>Ausbildungsdauer je Gruppe</span><strong>2 Ingame-Tage</strong></div>
         </div>
         <div class="research-training-controls">
-          <label for="research-training-count">Anzahl Kolonisten</label>
-          <input id="research-training-count" type="number" min="1" max="${population}" step="1" value="${population > 0 ? Math.min(10, population) : 1}" ${population < 1 ? 'disabled' : ''}>
+          <label for="research-training-count">Anzahl Kolonisten von der Erde</label>
+          <input id="research-training-count" type="number" min="1" max="${population}" step="1" value="${population > 0 ? Math.min(10, population) : 0}" ${population < 1 ? 'disabled' : ''}>
           <button type="button" data-start-research-training ${population < 1 ? 'disabled' : ''}>Ausbildung starten</button>
         </div>
-        ${queue ? `<h4>Laufende Ausbildungsgruppen</h4>${queue}` : '<p class="hint">Aktuell läuft keine Ausbildung. Mehrere Ausbildungsgruppen können gleichzeitig laufen.</p>'}
+        ${population < 1 ? '<p class="research-training-empty">Auf der Erde sind derzeit <strong>0 Kolonisten</strong> verfügbar. Eine Ausbildung ist erst möglich, wenn Kolonisten auf der Erde leben. Kolonisten anderer Planeten können hierfür nicht verwendet werden.</p>' : `<p class="hint">Verfügbar auf der Erde: ${fmt(population)} Kolonisten · Kosten je Ausbildungsgruppe: 10.000 GD pro Kolonist.</p>`}
+        ${queue ? `<h4>Laufende Ausbildungsgruppen</h4>${queue}` : '<p class="hint">Aktuell läuft keine Ausbildung. Jede Gruppe benötigt 2 Ingame-Tage. Mehrere Gruppen können gleichzeitig laufen.</p>'}
       </section>
       <section class="research-departments-panel">
         <h3>🔬 Forschungsabteilungen</h3>

@@ -291,6 +291,7 @@ function getSaveData() {
     state: { ...state, lastUpdate: undefined, buildMenuOpen: false, buildings: { ...state.buildings } },
     bodies,
     rockets,
+    rocketRegistry,
     orbitMissions,
     orbitMissionCounter,
     rocketBuildQueue,
@@ -735,6 +736,10 @@ function loadGame(showMessage = true) {
     Object.assign(rocketStockTankRocket, data.rocketStockTankRocket || {});
     Object.keys(rocketStockNexusSpace).forEach(k => delete rocketStockNexusSpace[k]);
     Object.assign(rocketStockNexusSpace, data.rocketStockNexusSpace || {}); Object.keys(rocketStockNexusSpace).filter(k => k.endsWith('__orbit')).forEach(k => delete rocketStockNexusSpace[k]);
+    if (data.rocketRegistry && typeof data.rocketRegistry === 'object') {
+      rocketRegistry.nextId = Math.max(1, Number(data.rocketRegistry.nextId) || 1);
+      rocketRegistry.items = Array.isArray(data.rocketRegistry.items) ? data.rocketRegistry.items.filter(item => item && typeof item === 'object' && typeof item.id === 'string') : [];
+    } else { rocketRegistry.nextId = 1; rocketRegistry.items = []; }
     [rocketStockAdler1, rocketStockColonistShuttle, rocketStockMobileMiner, rocketStockTankRocket].forEach(stockMap =>
       Object.keys(stockMap).filter(k => k.endsWith('__orbit')).forEach(k => delete stockMap[k])
     );

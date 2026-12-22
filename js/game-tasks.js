@@ -615,13 +615,14 @@ function renderTasks() {
   const taskGroupLabels = {
     start: '🚀 Der Start',
     lesson1: '📘 Lektion 1 – Die Atmosphäre',
+    lesson2: '🌱 Lektion 2 – Regenerative Veränderung',
     moon: '🌙 Griff nach dem Mond',
     newHome: '🌍 Die neue Heimat',
     atom: '⚛️ Projekt Atom',
     crazyResearch: '🧪 Der Verrückte Forscher',
     researchConcept: '📚 Forschungskonzept'
   };
-  const groupOrder = ['start', 'lesson1', 'moon', 'newHome', 'atom', 'crazyResearch', 'researchConcept'];
+  const groupOrder = ['start', 'lesson1', 'lesson2', 'moon', 'newHome', 'atom', 'crazyResearch', 'researchConcept'];
   const taskGroups = groupOrder.map(id => ({
     id, label: taskGroupLabels[id],
     keys: Object.keys(taskTypes).filter(key => taskTypes[key].group === id)
