@@ -15,7 +15,7 @@
   const SYSTEM_WIDTH = 2100;
   const SYSTEM_COUNT = 2; // Der Weihnachtsmann besucht nur Sonnensystem 1 und 2.
   const SPEED_PX_PER_SECOND = 5;
-  const SLEIGH_WIDTH = 150;
+  const SLEIGH_WIDTH = 60;
   let eventConfig = { ...FALLBACK_EVENT };
   let lastSpokenSegmentKey = '';
   let lastHohoSegmentKey = '';
@@ -169,19 +169,15 @@
     layer.setAttribute('aria-hidden', 'true');
     sleigh = document.createElement('div');
     sleigh.className = 'sfo-christmas-sleigh';
-    const reindeer = document.createElement('span');
-    reindeer.className = 'sfo-reindeer';
-    reindeer.textContent = '🦌';
-    const sled = document.createElement('span');
-    sled.className = 'sfo-sled';
-    sled.textContent = '🛷';
-    const christkind = document.createElement('span');
-    christkind.className = 'sfo-christkind';
-    christkind.textContent = '👼';
+    const santaImage = document.createElement('img');
+    santaImage.className = 'sfo-christmas-santa-image';
+    santaImage.src = 'assets/santa-sleigh.png';
+    santaImage.alt = '';
+    santaImage.draggable = false;
     hoho = document.createElement('span');
     hoho.className = 'sfo-christmas-hoho';
     hoho.textContent = 'HO HO HO! Frohe Weihnachten!';
-    sleigh.append(reindeer, sled, christkind, hoho);
+    sleigh.append(santaImage, hoho);
     layer.appendChild(sleigh);
     map.appendChild(layer);
     lastMap = map;

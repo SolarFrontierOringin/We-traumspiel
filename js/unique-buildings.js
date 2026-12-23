@@ -35,6 +35,8 @@
   }
 
   const SILO_COSTS = { steel: 19000, buildingMaterials: 22000, glass: 6000, electronics: 2000, chips: 7000 };
+  const NUCLEAR_ROCKET_COSTS = { steel: 15000, graphite: 3000, uranium: 2000, buildingMaterials: 10000, chips: 1000, microchip: 500, electronics: 1500 };
+  const NUCLEAR_ROCKET_BUILD_MS = 24 * 60 * 60 * 1000;
   const SATELLITE_CENTER_COSTS = { steel: 5000, buildingMaterials: 5000, batteries: 600 };
   const RESEARCH_SATELLITE_COSTS = { steel: 1300, glass: 400, chips: 300 };
   const SATELLITE_CENTER_BUILD_MS = 12 * 60 * 60 * 1000;
@@ -118,6 +120,10 @@
     if (!silo || typeof silo !== 'object') silo = state.uniqueBuildings.rocketSilo = {};
     silo.built = Boolean(silo.built);
     silo.everBuilt = Boolean(silo.everBuilt || silo.built);
+    silo.rocketStock = Math.max(0, Math.floor(Number(silo.rocketStock) || 0));
+    if (!Array.isArray(silo.rocketQueue)) silo.rocketQueue = [];
+    silo.rocketProductionStartedAt = Math.max(0, Number(silo.rocketProductionStartedAt) || 0);
+    silo.rocketProductionCompletesAt = Math.max(0, Number(silo.rocketProductionCompletesAt) || 0);
     return silo;
   }
 
@@ -404,43 +410,57 @@
     renderSiloWindow();
   }
 
-  function renderSiloWindow() {
-    const root = document.querySelector('#rocket-silo-window');
-    if (!root) return;
+  function enqueueNuclearRockets(amount) {
     const silo = ensureSilo();
-    if (!silo.built) {
-      root.innerHTML = '<p class="hint">Das Raketen-Silo wurde noch nicht gebaut.</p>';
-      return;
+    if (!silo.built) return notify('Baue zuerst das Raketen-Silo auf der Erde.', false);
+    const count = Math.max(1, Math.min(100, Math.floor(Number(amount) || 1)));
+    const storage = getPlanetStorage('earth');
+    const missing = Object.entries(NUCLEAR_ROCKET_COSTS).filter(([key,cost]) => Number(storage[key] || 0) < cost * count);
+    if (missing.length) {
+      const names = {steel:'Stahl',graphite:'Graphit',uranium:'Uran',buildingMaterials:'Baustoffe',chips:'Chips',microchip:'MicroChips',electronics:'Elektronik'};
+      return notify('Nicht genügend Rohstoffe für '+count+' Atomrakete(n). Es fehlen: '+missing.map(([key,cost]) => `${fmt(cost*count-Number(storage[key]||0))} t ${names[key]||key}`).join(', '), false);
     }
-    root.innerHTML = `
-      <section class="research-hq-dashboard rocket-silo-dashboard">
-        <div class="research-hq-heading">
-          <div><span class="unique-building-kicker">STRATEGISCHE RAUMFAHRTANLAGE · ERDE</span><h3>🚀 Raketen Silo</h3></div>
-          <span class="unique-building-status is-built">Gebaut · Erde</span>
-        </div>
-        <div class="research-hq-stats">
-          <div><span>Standort</span><strong>Erde</strong></div>
-          <div><span>Gebäudeanzahl</span><strong>1 / 1</strong></div>
-          <div><span>Raketenbau</span><strong>Nuklear I gesperrt</strong></div>
-          <div><span>Bauzeit je Rakete</span><strong>24 Ingame-Stunden</strong></div>
-        </div>
-      </section>
-      <section class="research-training-panel rocket-silo-locked">
-        <h3>☢️ Nuklear I</h3>
-        <div class="rocket-silo-lock">🔒 <strong>AKTUELL NOCH GESPERRT</strong></div>
-        <p>Diese Raketenstufe wird durch eine spätere Forschung freigeschaltet. Produktion und Warteschlange sind bis dahin deaktiviert.</p>
-        <div class="unique-building-meta">
-          <div><span>Bauzeit pro Rakete</span><strong>24 Ingame-Stunden</strong></div>
-          <div><span>Warteschlange</span><strong>Mehrere Aufträge möglich</strong></div>
-          <div><span>Rohstoffabbuchung</span><strong>Bei Auftragserteilung</strong></div>
-          <div><span>Produktionsablauf</span><strong>Nacheinander</strong></div>
-        </div>
-        <p class="unique-building-note">Sobald Nuklear I freigeschaltet ist, können mehrere Raketen eingereiht werden. Die Rohstoffe werden direkt beim Einreihen abgezogen; jede Rakete benötigt einen Ingame-Tag.</p>
-      </section>
-      <section class="research-training-panel">
-        <h3>📋 Bauwarteschlange</h3>
-        <p class="hint">Keine Bauaufträge · Die Warteschlange wird mit der Freischaltung von Nuklear I aktiviert.</p>
-      </section>`;
+    for (const [key,cost] of Object.entries(NUCLEAR_ROCKET_COSTS)) storage[key] = Number(storage[key]||0) - cost*count;
+    for (let i=0;i<count;i++) silo.rocketQueue.push({id:`nuke-${Date.now()}-${i}-${Math.random().toString(36).slice(2,7)}`,status:'queued'});
+    startNextNuclearRocket(); saveGame(false); renderSiloWindow();
+    notify(`${count} Atomrakete(n) in die Bauwarteschlange aufgenommen.`);
+  }
+  function startNextNuclearRocket() {
+    const silo = ensureSilo();
+    if (!silo.built || silo.rocketProductionCompletesAt > 0 || !silo.rocketQueue.length) return;
+    const next = silo.rocketQueue.find(item => item.status === 'queued');
+    if (!next) return;
+    next.status='building'; silo.rocketProductionStartedAt=gameNow();
+    silo.rocketProductionCompletesAt=silo.rocketProductionStartedAt+NUCLEAR_ROCKET_BUILD_MS;
+  }
+  function updateNuclearRocketProduction(now=gameNow()) {
+    const silo=ensureSilo();
+    if (!silo.built) return;
+    if (silo.rocketProductionCompletesAt>0 && now>=silo.rocketProductionCompletesAt) {
+      silo.rocketStock+=1; silo.rocketQueue=silo.rocketQueue.filter(item=>item.status!=='building');
+      silo.rocketProductionStartedAt=0; silo.rocketProductionCompletesAt=0;
+      startNextNuclearRocket(); saveGame(false);
+      notify('Eine Atomrakete wurde fertiggestellt und im Raketen-Silo eingelagert.');
+      renderSiloWindow();
+    }
+  }
+  function consumeNuclearRocketForAsteroid() {
+    const silo=ensureSilo();
+    if (!silo.built) return {ok:false,message:'Das Raketen-Silo ist nicht gebaut.'};
+    if (silo.rocketStock<1) return {ok:false,message:'Keine fertige Atomrakete im Lager.'};
+    silo.rocketStock-=1; saveGame(false); renderSiloWindow(); return {ok:true};
+  }
+  function renderSiloWindow() {
+    const root=document.querySelector('#rocket-silo-window'); if (!root) return;
+    const silo=ensureSilo();
+    if (!silo.built) {root.innerHTML='<p class="hint">Das Raketen-Silo wurde noch nicht gebaut.</p>';return;}
+    const now=gameNow(), remaining=silo.rocketProductionCompletesAt>now?formatResearchTime((silo.rocketProductionCompletesAt-now)/1000):'Bereit';
+    const queued=silo.rocketQueue.filter(item=>item.status==='queued').length;
+    const labels={steel:'Stahl',graphite:'Graphit',uranium:'Uran',buildingMaterials:'Baustoffe',chips:'Chips',microchip:'MicroChips',electronics:'Elektronik'};
+    const costs=Object.entries(NUCLEAR_ROCKET_COSTS).map(([key,value])=>`<div><span>${labels[key]}</span><strong>${fmt(value)} t</strong></div>`).join('');
+    root.innerHTML=`<section class="research-hq-dashboard rocket-silo-dashboard"><div class="research-hq-heading"><div><span class="unique-building-kicker">STRATEGISCHE RAUMFAHRTANLAGE · ERDE</span><h3>🚀 Raketen-Silo</h3></div><span class="unique-building-status is-built">Gebaut · Erde</span></div><div class="research-hq-stats"><div><span>Atomraketen auf Lager</span><strong>${fmt(silo.rocketStock)}</strong></div><div><span>Aktuelle Produktion</span><strong>${remaining}</strong></div><div><span>Warteschlange</span><strong>${queued}</strong></div><div><span>Bauzeit je Rakete</span><strong>24 Ingame-Stunden</strong></div></div></section>
+    <section class="research-training-panel"><h3>☢️ Atomrakete · Nuklear I</h3><p>Aktuell ausschließlich zur Zerstörung entdeckter Asteroiden einsetzbar. Militärische Funktionen sind noch nicht aktiviert.</p><div class="unique-building-meta">${costs}</div><label>Anzahl produzieren <input id="nuclear-rocket-count" type="number" min="1" max="100" value="1"></label><button type="button" class="primary-button" data-build-nuclear-rockets>Produktion starten / einreihen</button><p class="unique-building-note">Kosten werden beim Einreihen vollständig abgezogen. Mehrere Raketen können nacheinander produziert werden.</p></section>
+    <section class="research-training-panel"><h3>📋 Bauwarteschlange</h3>${silo.rocketQueue.length?`<p>${silo.rocketQueue.some(x=>x.status==='building')?'Eine Rakete befindet sich in Produktion.':'Wartet auf Produktionsstart.'} ${queued} weitere Rakete(n) warten.</p>`:'<p class="hint">Keine Bauaufträge.</p>'}</section>`;
   }
 
   function fmt(value, digits = 0) {
@@ -982,6 +1002,7 @@
       if (event.target.closest('[data-return-research-satellites]')) return returnResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       const siloBuild = event.target.closest('[data-build-rocket-silo]');
       if (siloBuild) return buildRocketSilo();
+      if (event.target.closest('[data-build-nuclear-rockets]')) return enqueueNuclearRockets(document.querySelector('#nuclear-rocket-count')?.value);
       const siloDemolish = event.target.closest('[data-demolish-rocket-silo]');
       if (siloDemolish) return demolishRocketSilo();
       if (event.target.closest('[data-open-rocket-silo]')) return openSiloWindow();
@@ -1034,6 +1055,7 @@
     window.setInterval(() => {
       const now = gameNow();
       ensureInterstellarWerft();
+      updateNuclearRocketProduction(now);
       if (now !== lastObservedGameTime) {
         lastObservedGameTime = now;
         processTime(now);
@@ -1053,6 +1075,8 @@
     getResearcherCount: () => ensureHQ().researchers,
     getDailyWages: () => ensureHQ().researchers * WAGE_PER_RESEARCHER_DAY,
     isResearchHQBuilt: () => ensureHQ().built,
-    isInterstellarWerftBuilt: () => ensureInterstellarWerft().built
+    isInterstellarWerftBuilt: () => ensureInterstellarWerft().built,
+    hasNuclearRocket: () => ensureSilo().rocketStock > 0,
+    consumeNuclearRocketForAsteroid
   };
 })();
