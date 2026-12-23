@@ -1,3 +1,5 @@
+Sonne liegt im Mittelpunk der Galaxie
+
 Sonne als Mittelpunkt 
 | Planet | Durchmesser | Position | Geschwindigkeit | Planetengröße | Atmosphäre |
 |---|---:|---:|---:|---:|---:|
