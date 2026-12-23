@@ -14,7 +14,6 @@
   };
   const SYSTEM_WIDTH = 2100;
   const SYSTEM_COUNT = 2; // Der Weihnachtsmann besucht nur Sonnensystem 1 und 2.
-  const SPEED_PX_PER_SECOND = 5;
   const SLEIGH_WIDTH = 110;
   let eventConfig = { ...FALLBACK_EVENT };
   let lastSpokenSegmentKey = '';
@@ -359,8 +358,11 @@
     }
 
     const segmentElapsedMs = elapsedInFlight - segmentIndex * oneSystemMs;
-    const elapsedSeconds = segmentElapsedMs / 1000;
-    const x = Math.min(SYSTEM_WIDTH, elapsedSeconds * SPEED_PX_PER_SECOND);
+    // Die Flugstrecke wird gleichmäßig über die gesamte Segmentdauer verteilt.
+    // Eine feste Pixelgeschwindigkeit ließ den Schlitten vor Segmentende am
+    // Kartenrand stehen bleiben, sobald die berechnete Strecke 2100 px erreichte.
+    const segmentProgress = Math.min(1, Math.max(0, segmentElapsedMs / oneSystemMs));
+    const x = -SLEIGH_WIDTH / 2 + segmentProgress * (SYSTEM_WIDTH + SLEIGH_WIDTH);
     sleigh.hidden = false;
     sleigh.style.transform = `translate3d(${x - SLEIGH_WIDTH / 2}px,0,0)`;
 
