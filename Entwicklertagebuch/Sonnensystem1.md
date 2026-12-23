@@ -10,6 +10,9 @@ Sonne als Mittelpunkt
 | Jupiter | - | 410 | 10 | - | - |
 | Europa | - | 410 | 10 | - | - |
 | Saturn | - | 670 | 10 | - | - |
+| io | - | 710 | 11 | - | - |
+| Uranus | - | 730 | 10 | - | - |
+| Neptun | - | 750 | 12 | - | - |
 | - | - | - | - | - | - |
 
 
