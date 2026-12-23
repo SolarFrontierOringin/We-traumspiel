@@ -611,10 +611,22 @@
         <button id="player-profile-close" class="icon-button" type="button" aria-label="Profil schließen">✕</button>
       </div>
       <div id="player-profile-content" class="player-profile-content">
-        <div class="player-profile-identity">
-          <div class="player-profile-avatar" aria-hidden="true">🏢</div>
-          <div><strong id="player-profile-company-name">Noch kein Online-Unternehmen</strong><small>Unternehmensprofil</small></div>
+        <div class="player-profile-overview-tiles">
+          <div class="player-profile-identity">
+            <div class="player-profile-avatar" aria-hidden="true">🏢</div>
+            <div><strong id="player-profile-company-name">Noch kein Online-Unternehmen</strong><small>Unternehmensprofil</small></div>
+          </div>
+          <button class="player-profile-medals-tile" id="player-profile-medals-button" type="button" aria-expanded="false" aria-controls="player-profile-medals">
+            <span class="player-profile-medals-icon" aria-hidden="true">🏅</span>
+            <span><strong>Medaillen</strong><small>Auszeichnungen & Erfolge</small></span>
+            <span class="player-profile-medals-count" id="player-profile-medals-count">0</span>
+          </button>
         </div>
+        <section class="player-profile-medals" id="player-profile-medals" hidden>
+          <div class="player-profile-research-head"><strong>🏅 Medaillensammlung</strong></div>
+          <p>Hier werden künftig deine Auszeichnungen und besonderen Erfolge gesammelt.</p>
+          <div class="player-profile-medals-empty">Noch keine Medaillen freigeschaltet.</div>
+        </section>
         <div class="player-profile-value"><span>Unternehmenswert</span><strong id="player-profile-company-value">Wird berechnet …</strong></div>
         <div class="player-profile-stats">
           <div class="player-profile-stat"><span>Gebäude auf allen Planeten</span><strong id="player-profile-building-count">0</strong></div>
@@ -746,7 +758,18 @@
     </form>
     <div class="global-chat-foot">Max. 280 Zeichen · Bitte respektvoll bleiben</div>
   </section>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <section id="player-medals-window" hidden aria-label="Medaillensammlung">
+  <div class="player-medals-window-card" role="dialog" aria-modal="true" aria-labelledby="player-medals-window-title">
+    <div class="player-medals-window-head">
+      <div><h2 id="player-medals-window-title">🏅 Meine Medaillen</h2><div class="hint">Deine Auszeichnungen und besonderen Erfolge</div></div>
+      <button id="player-medals-window-close" class="icon-button" type="button" aria-label="Medaillen schließen">✕</button>
+    </div>
+    <div id="player-medals-window-content">
+      <div class="player-medals-empty">Noch keine Medaillen freigeschaltet.</div>
+    </div>
+  </div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/cloud-sync.js?v=cloud-restore-pagehide-fix-20261116"></script>
    <script src="js/online-status.js?v=online-company-profile-click-20261217"></script>
   <script src="js/guest-profile.js?v=guest-profile-20261216-1.2.6"></script>
@@ -868,6 +891,25 @@
   const profileNote=panel.querySelector('.player-profile-note');
   const profileId=document.getElementById('player-profile-company-id');
   const profileDetails=panel.querySelector('.player-profile-details');
+  const medalsButton=document.getElementById('player-profile-medals-button');
+  const medalsPanel=document.getElementById('player-profile-medals');
+  const medalsWindow=document.getElementById('player-medals-window');
+  const medalsWindowClose=document.getElementById('player-medals-window-close');
+  if(medalsButton&&medalsWindow){
+    medalsButton.addEventListener('click',()=>{
+      medalsWindow.hidden=false;
+      document.body.classList.add('player-medals-window-open');
+      medalsButton.setAttribute('aria-expanded','true');
+    });
+  }
+  function closeMedalsWindow(){
+    if(medalsWindow)medalsWindow.hidden=true;
+    document.body.classList.remove('player-medals-window-open');
+    if(medalsButton)medalsButton.setAttribute('aria-expanded','false');
+  }
+  if(medalsWindowClose)medalsWindowClose.addEventListener('click',closeMedalsWindow);
+  if(medalsWindow)medalsWindow.addEventListener('click',event=>{if(event.target===medalsWindow)closeMedalsWindow();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&medalsWindow&&!medalsWindow.hidden)closeMedalsWindow();});
   function prepareProfileWindow(){
     panel.hidden=false;
     otherPanels.forEach(selector=>{const el=document.querySelector(selector);if(el)el.hidden=true;});
