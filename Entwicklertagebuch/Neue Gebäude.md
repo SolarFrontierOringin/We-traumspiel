@@ -14,3 +14,4 @@ Arbeiter: 25
 Kat.- Forsrwirtschaft  
 Holz-Biomasse-Generator I 
 kostet 4.500 Stahl 5.000 Baustoffe 300 Glas 200 chips 
+Verbraucht: 0,
