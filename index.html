@@ -273,11 +273,9 @@
   </section>
 
   <main id="app">
-    <header>
-      <div>
-        <h1>🚀 Solar Frontier: Origins</h1>
-        <div class="hint">Sonnensystem · Rohstoffe · Aufbau · Transport</div>
-        <div class="hint version-label">Version 1.3.6</div>
+    <header class="sfo-main-header">
+      <div class="sfo-brand-area">
+        <h1 class="sfo-brand-title">🚀 Solar Frontier: Origins<span class="sfo-brand-version">Version 1.3.6</span></h1>
       </div>
       <div class="header-actions">
         <button id="online-player-indicator" class="online-player-indicator is-connecting" type="button" aria-label="Online-Spieler: Verbindung wird hergestellt" title="Aktuell online" disabled><span class="online-player-dot" aria-hidden="true"></span><span id="online-player-count">–</span></button>
@@ -285,6 +283,7 @@
         <button id="market-button" class="market-header-button" type="button">🛒 Markt</button>
         <button id="main-menu-button" class="small-button menu-button" type="button" onclick="const m=document.getElementById('main-menu'); if(m) m.hidden=!m.hidden;">☰ Menü</button>
       </div>
+      <div class="hint sfo-header-tagline">Sonnensystem · Rohstoffe · Aufbau · Transport</div>
     </header>
 
     <section id="online-companies-panel" class="online-companies-panel" hidden role="dialog" aria-modal="true" aria-labelledby="online-companies-title">

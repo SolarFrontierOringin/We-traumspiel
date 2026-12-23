@@ -5865,3 +5865,122 @@ body.player-medals-window-open{overflow:hidden}
 .sfo-permanent-medal{display:flex;align-items:center;gap:14px;padding:14px;margin:10px 0;
   border:1px solid rgba(255,215,100,.35);border-radius:12px;background:rgba(255,190,60,.08);}
 .sfo-permanent-medal-icon{font-size:32px;}
+
+
+/* Hauptkopf: Spieltitel als neon-grün umrandetes Feld, Navigation darunter */
+.sfo-main-header{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:10px;
+  margin-bottom:12px;
+}
+.sfo-brand-area{min-width:0;width:100%}
+.sfo-brand-title{
+  display:block;
+  width:100%;
+  margin:0 0 7px;
+  padding:13px 15px;
+  border:1.5px solid rgba(105,220,145,.58);
+  border-radius:6px;
+  background:linear-gradient(110deg,rgba(8,30,24,.98),rgba(5,16,17,.98));
+  color:#f0fff5;
+  font-size:clamp(23px,6vw,32px);
+  line-height:1.2;
+  overflow-wrap:anywhere;
+  text-shadow:0 0 3px rgba(105,220,145,.10);
+  box-shadow:0 0 2px rgba(105,220,145,.12),inset 0 0 5px rgba(105,220,145,.025);
+}
+.sfo-brand-area>.hint{padding-left:3px}
+.sfo-main-header .header-actions{
+  display:flex;
+  align-items:stretch;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:8px;
+  width:100%;
+}
+@media(max-width:520px){
+  .sfo-main-header .header-actions{flex-wrap:wrap;gap:7px}
+}
+
+
+/* Organbisa – beweglicher Stern in Sonnensystem 2.
+   Der Lichtschein hat einen Radius von 300 px; der Stern besitzt weder Oberfläche noch Orbitansicht. */
+.organbisa-star{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:600px;
+  height:600px;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:3;
+  background:radial-gradient(circle,
+    rgba(255,244,177,.20) 0%,
+    rgba(255,203,91,.13) 28%,
+    rgba(255,164,45,.075) 58%,
+    rgba(255,142,32,.025) 78%,
+    transparent 100%);
+}
+.organbisa-star::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:48px;
+  height:48px;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fffde0 0 12%,#fff0a0 28%,#ffb52e 62%,#e96a13 100%);
+  box-shadow:0 0 18px 7px rgba(255,210,105,.95),0 0 42px 18px rgba(255,157,45,.72),0 0 90px 35px rgba(255,132,25,.35);
+}
+.organbisa-label{
+  position:absolute;
+  left:50%;
+  top:calc(50% + 34px);
+  transform:translateX(-50%);
+  white-space:nowrap;
+  color:#ffe7a6;
+  font-size:13px;
+  font-weight:800;
+  text-shadow:0 1px 5px #000,0 0 8px rgba(255,177,62,.9);
+}
+
+/* HD-BDR-048 – rot-grün leuchtender, entdeckbarer Planet in Sonnensystem 2. */
+.body.hd-bdr-048{
+  width:34px;height:34px;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#eaffc8 0 7%,#ff5a45 24%,#b51f38 48%,#174b35 70%,#071c18 100%);
+  border:1px solid rgba(255,135,105,.9);
+  box-shadow:0 0 9px 3px rgba(255,55,65,.58),0 0 18px 6px rgba(75,255,125,.42),inset -5px -5px 10px rgba(0,0,0,.62);
+}
+.body.hd-bdr-048.planet-undiscovered{filter:saturate(.55) brightness(.72)}
+.body.hd-bdr-048 .body-label{color:#d9ffd9;text-shadow:0 0 5px rgba(80,255,120,.5),0 1px 4px #000}
+
+/* Header-Hierarchie: Marke, Aktionskacheln, danach Spielbeschreibung. */
+.sfo-brand-title{
+  display:block;
+  text-align:left;
+  padding:13px 15px 9px;
+  margin:0;
+}
+.sfo-brand-version{
+  display:block;
+  margin:5px 0 0 43px;
+  font-size:clamp(11px,3.2vw,14px);
+  line-height:1.15;
+  font-weight:400;
+  font-style:italic;
+  letter-spacing:.03em;
+  color:rgba(220,235,229,.72);
+  text-shadow:none;
+}
+.sfo-header-tagline{
+  order:3;
+  padding-left:3px;
+  margin-top:-2px;
+}
+.sfo-main-header .header-actions{order:2}
+.sfo-main-header .sfo-brand-area{order:1}
