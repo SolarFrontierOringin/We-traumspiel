@@ -268,21 +268,34 @@ function renderResearch() {
   headings.forEach((heading, index) => {
     const tree = heading.nextElementSibling;
     if (!tree || !tree.classList.contains('research-tree')) return;
-    const category = document.createElement('details');
+    const category = document.createElement('section');
     category.className = 'research-category';
-    const summary = document.createElement('summary');
-    summary.className = 'research-category-summary';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'research-category-toggle';
+    toggle.setAttribute('aria-expanded', 'false');
     const cards = Array.from(tree.querySelectorAll('.research-card'));
     const doneCount = cards.filter(card => card.classList.contains('research-done')).length;
     const title = heading.textContent.trim();
-    summary.innerHTML = `<span class="research-category-title">${title}</span><span class="research-category-count">${doneCount}/${cards.length} abgeschlossen</span>`;
-    category.appendChild(summary);
+    toggle.innerHTML = `<span class="research-category-title">${title}</span><span class="research-category-count">${doneCount}/${cards.length} abgeschlossen</span>`;
+    tree.classList.add('research-category-content');
+    tree.hidden = true;
+    category.appendChild(toggle);
     category.appendChild(tree);
     category.dataset.categoryTitle = title;
     categoryList.appendChild(category);
     heading.remove();
-    if (index === 0) category.open = true;
-    if (active && cards.some(card => card.querySelector(`[data-research="${active.key}"]`))) category.open = true;
+    const shouldOpen = index === 0 || (!!active && cards.some(card => card.querySelector(`[data-research="${active.key}"]`)));
+    if (shouldOpen) {
+      category.classList.add('is-open');
+      toggle.setAttribute('aria-expanded', 'true');
+      tree.hidden = false;
+    }
+    toggle.addEventListener('click', () => {
+      const isOpen = category.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      tree.hidden = !isOpen;
+    });
   });
   if (tabs) {
     const ordered = [tabs];
