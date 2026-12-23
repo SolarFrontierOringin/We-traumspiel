@@ -2409,6 +2409,29 @@ function renderSystem() {
     // Animationsschleife aktualisiert. Die Geschwindigkeiten sind tangentiale
     // Geschwindigkeiten in Pixeln pro Sekunde, exakt nach der Nutzertabelle.
     const system2AnimatedBodies = [];
+    // Organbisa: zusätzlicher Stern auf einer kreisförmigen Bahn (ohne sichtbare Orbitlinie).
+    // Die Beleuchtung reicht 300 px um den Sternmittelpunkt.
+    const organbisa = document.createElement('div');
+    organbisa.className = 'organbisa-star';
+    organbisa.setAttribute('aria-label', 'Organbisa');
+    organbisa.title = 'Organbisa';
+    const organbisaLabel = document.createElement('span');
+    organbisaLabel.className = 'organbisa-label';
+    organbisaLabel.textContent = 'Organbisa';
+    organbisa.appendChild(organbisaLabel);
+    const organbisaInitialAngle = 0;
+    const organbisaOrbitRadius = 500;
+    organbisa.style.left = `calc(50% + ${Math.cos(organbisaInitialAngle) * organbisaOrbitRadius}px)`;
+    organbisa.style.top = `calc(50% + ${Math.sin(organbisaInitialAngle) * organbisaOrbitRadius}px)`;
+    solarSystem.appendChild(organbisa);
+    system2AnimatedBodies.push({
+      id: 'organbisa',
+      element: organbisa,
+      orbitRadius: organbisaOrbitRadius,
+      speed: 55,
+      angle: organbisaInitialAngle
+    });
+
     const system2OrbitSpeeds = {
       noxaris: 40,
       pyrophor: 40,
@@ -2416,7 +2439,8 @@ function renderSystem() {
       rethroxid: 35,
       verdantia: 25,
       terogoda: 10,
-      terragosil: 10
+      terragosil: 10,
+      'hd-bdr-048': 70
     };
     const system2InitialAngles = {
       themepatin: 145,
@@ -2425,7 +2449,8 @@ function renderSystem() {
       pyrophor: 50,
       verdantia: 50,
       terogoda: 230,
-      terragosil: 328
+      terragosil: 328,
+      'hd-bdr-048': 18
     };
     if (!system2OrbitAngles) {
       system2OrbitAngles = Object.fromEntries(
