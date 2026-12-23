@@ -1256,7 +1256,7 @@ function refreshPlanetStorageDisplay() {
 function formatStorage(id) {
   const mode = state.viewMode === 'orbit' ? 'orbit' : 'surface';
   const st = mode === 'orbit' ? getOrbitStorage(id) : getPlanetStorage(id);
-  const keys = ['stone','ice','coal','crudeOil','polymers','rubber','plastics','wood','biomass','iron','goldOre','gold','microchip','nanochips','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','steel','helium3','chips','germanium','bauxite','aluminiumOxide','aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread','vehicles','luxuryFurniture'];
+  const keys = ['stone','ice','coal','crudeOil','polymers','rubber','plastics','wood','biomass','iron','goldOre','gold','microchip','nanochips','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','steel','helium3','chips','germanium','bauxite','aluminiumOxide','aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','grapes','wine','vegetables','bread','vehicles','luxuryFurniture'];
   const resourceCategory = k => ['stone','ice','coal','crudeOil','iron','goldOre','silicon','lithium','copperOre','uranium','helium3','bauxite','titanOre','nickelOre','graphite','water','grain','vegetables'].includes(k) ? 'ore' : ['vehicles','luxuryFurniture'].includes(k) ? 'luxury' : ['rubber','plastics','polymers','wood','biomass','processedTitan','processedUranium','aluminiumOxide'].includes(k) ? 'intermediate' : 'finished';
   const rows = keys.filter(k => Number(st[k] || 0) > 0.000001).map(k => `<div class="stat resource-tile resource-${resourceCategory(k)}"><span>${resourceIcons[k] || ''} ${resourceNames[k] || k}</span><strong>${k === 'water' ? Number(st[k]).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' L' : formatTons(st[k])}</strong></div>`);
   const gasCapacity = gasCarbonStorageCapacity(id, mode);
@@ -2328,9 +2328,35 @@ function renderSystem() {
       star.setAttribute('aria-hidden', 'true');
       star.style.left = `${x}px`;
       star.style.top = `${y}px`;
-      star.style.setProperty('--star-size', `${[9, 11, 13, 10, 15][index % 5]}px`);
+      star.style.setProperty('--star-size', `${[3, 4, 5, 3, 6][index % 5]}px`);
       solarSystem.appendChild(star);
     });
+
+    // Asteroidengürtel von 850 bis 980 px Abstand zum Systemzentrum.
+    const asteroidBelt = document.createElement('div');
+    asteroidBelt.className = 'system3-asteroid-belt';
+    asteroidBelt.setAttribute('aria-hidden', 'true');
+    solarSystem.appendChild(asteroidBelt);
+    for (let i = 0; i < 150; i++) {
+      const angle = i * 2.399963229728653;
+      const radius = 850 + ((i * 47) % 130);
+      const asteroid = document.createElement('i');
+      asteroid.className = 'system3-asteroid';
+      asteroid.style.left = `calc(50% + ${Math.cos(angle) * radius}px)`;
+      asteroid.style.top = `calc(50% + ${Math.sin(angle) * radius}px)`;
+      asteroid.style.setProperty('--rock-size', `${1 + (i % 4)}px`);
+      asteroid.style.setProperty('--rock-alpha', `${0.35 + (i % 6) * 0.1}`);
+      asteroidBelt.appendChild(asteroid);
+    }
+    [850, 980].forEach((radius, index) => {
+      const boundary = document.createElement('div');
+      boundary.className = `system3-belt-boundary${index === 0 ? ' system3-belt-boundary-inner' : ' system3-belt-boundary-outer'}`;
+      boundary.style.width = `${radius * 2}px`;
+      boundary.style.height = `${radius * 2}px`;
+      boundary.setAttribute('aria-hidden', 'true');
+      solarSystem.appendChild(boundary);
+    });
+
     // Nox liegt exakt 1.000 px vom Mittelpunkt entfernt. Der Ring markiert
     // seine Umlaufbahn; der Planet selbst trägt zusätzlich seinen Neonring.
     const noxOrbit = document.createElement('div');
