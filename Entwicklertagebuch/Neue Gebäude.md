@@ -21,5 +21,10 @@ Auf allen oberflächen Baubar
 
 Kat. - Forstwirtschaft
 Holzfäller I 
-Verbrsucht: 0,005t Bäume
+Verbrsucht: 0,005t Bäume vom Planeten 
+erzeugt: 0,005 t/s Holz
+
+Kat.- Verbrauch 
+
+
 
