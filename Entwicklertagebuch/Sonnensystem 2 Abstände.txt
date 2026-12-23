@@ -15,6 +15,7 @@ Verdantia.   /640px.  / 25px
 Terogpda.    / 620px.  /10px
 Terragosil.  /620px.  /10px
 Organbisa.   500px / 50px
+Hd-BDr-048.  / 310 px / 70Px 
 
 Asteroidengürtel    von 350 px bis   450 Px
 (Asteroidengürtel soll Innen Schwarz sein, die Grenze innen aussen Rot umrandet. Im schwarz sollen kleine Sterne sein.)
