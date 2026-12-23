@@ -597,6 +597,8 @@ const state = {
   aluminium: 0,
   water: 0,
   grain: 0,
+  grapes: 0,
+  wine: 0,
   vegetables: 0,
   luxuryFurniture: 0,
   batteryStorageData: {}, // Ladestand und Hybridsteuerung je Planet
@@ -700,6 +702,33 @@ const state = {
     steelProduced: 0,
     companyOrdersCompleted: 0,
     companyNameChosen: false
+  }
+};
+
+// Weihnachts-Event: Belohnungen werden direkt dem Erd-Lager gutgeschrieben.
+window.SFOChristmasReward = function () {
+  try {
+    const previous = {
+      steel: Number(state.steel || 0),
+      wine: Number(state.wine || 0),
+      chips: Number(state.chips || 0)
+    };
+    state.steel = previous.steel + 1000;
+    state.wine = previous.wine + 1000;
+    state.chips = previous.chips + 500;
+    const saved = typeof saveGame === 'function' ? saveGame(false) : false;
+    if (!saved) {
+      state.steel = previous.steel;
+      state.wine = previous.wine;
+      state.chips = previous.chips;
+      return false;
+    }
+    if (typeof renderTopResources === 'function') renderTopResources();
+    if (typeof renderInfo === 'function') renderInfo();
+    return true;
+  } catch (error) {
+    console.error('Weihnachtsbelohnung konnte nicht gutgeschrieben werden:', error);
+    return false;
   }
 };
 

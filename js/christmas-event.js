@@ -15,7 +15,7 @@
   const SYSTEM_WIDTH = 2100;
   const SYSTEM_COUNT = 2; // Der Weihnachtsmann besucht nur Sonnensystem 1 und 2.
   const SPEED_PX_PER_SECOND = 5;
-  const SLEIGH_WIDTH = 60;
+  const SLEIGH_WIDTH = 110;
   let eventConfig = { ...FALLBACK_EVENT };
   let lastSpokenSegmentKey = '';
   let lastHohoSegmentKey = '';
@@ -23,6 +23,94 @@
   let sleigh = null;
   let hoho = null;
   let lastMap = null;
+  let activeFlightKey = '';
+  let clickClaimedThisFlight = false;
+  const MEDALS_KEY = 'sfo_permanent_medals_v1';
+  const CLAIMS_KEY = 'sfo_christmas_claimed_flights_2026_v1';
+
+  function readStoredArray(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(value) ? value : [];
+    } catch (_) { return []; }
+  }
+
+  function renderPermanentMedals() {
+    const medals = readStoredArray(MEDALS_KEY);
+    const count = document.getElementById('player-profile-medals-count');
+    const content = document.getElementById('player-medals-window-content');
+    if (count) count.textContent = String(medals.length);
+    if (!content) return;
+    if (!medals.length) {
+      content.innerHTML = '<div class="player-medals-empty">Noch keine Medaillen freigeschaltet.</div>';
+      return;
+    }
+    content.innerHTML = medals.map(medal =>
+      '<article class="sfo-permanent-medal"><div class="sfo-permanent-medal-icon">🏅</div>' +
+      '<div><strong>' + String(medal.name || 'Auszeichnung').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</strong>' +
+      '<div class="hint">' + String(medal.description || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])) + '</div></div></article>'
+    ).join('');
+  }
+
+  function unlockChristmasMedal() {
+    const medals = readStoredArray(MEDALS_KEY);
+    if (!medals.some(medal => medal && medal.id === 'christmas_2026')) {
+      medals.push({
+        id: 'christmas_2026',
+        name: 'Weihnachtsmedaille 2026',
+        description: 'Für die Teilnahme am Weihnachts-Event 2026.',
+        unlockedAt: new Date().toISOString()
+      });
+      try { localStorage.setItem(MEDALS_KEY, JSON.stringify(medals)); }
+      catch (error) { console.warn('Weihnachtsmedaille konnte nicht gespeichert werden:', error); }
+    }
+    renderPermanentMedals();
+  }
+
+  function showChristmasRewardMessage() {
+    const message = 'Ho ho ho! Das gesamte Team von Solar Frontier: Origins wünscht dir frohe Weihnachten! Vielen Dank, dass du Teil unseres Universums bist! Du erhältst 1.000 t Stahl, 1.000 t Wein und 500 t Chips.';
+    let toast = document.getElementById('sfo-christmas-reward-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'sfo-christmas-reward-toast';
+      toast.className = 'sfo-christmas-reward-toast';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('visible');
+    window.clearTimeout(toast._hideTimer);
+    toast._hideTimer = window.setTimeout(() => toast.classList.remove('visible'), 7000);
+  }
+
+  function claimFlightReward() {
+    if (!activeFlightKey || clickClaimedThisFlight) return;
+    const claims = readStoredArray(CLAIMS_KEY);
+    if (claims.includes(activeFlightKey)) {
+      clickClaimedThisFlight = true;
+      return;
+    }
+    if (typeof window.SFOChristmasReward !== 'function' || !window.SFOChristmasReward()) {
+      let toast = document.getElementById('sfo-christmas-reward-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'sfo-christmas-reward-toast';
+        toast.className = 'sfo-christmas-reward-toast';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = 'Das Geschenk konnte gerade nicht gespeichert werden. Bitte versuche es erneut.';
+      toast.classList.add('visible');
+      window.clearTimeout(toast._hideTimer);
+      toast._hideTimer = window.setTimeout(() => toast.classList.remove('visible'), 5000);
+      return;
+    }
+    claims.push(activeFlightKey);
+    try { localStorage.setItem(CLAIMS_KEY, JSON.stringify(claims.slice(-200))); }
+    catch (error) { console.warn('Weihnachtsflug-Belohnung konnte nicht gespeichert werden:', error); }
+    clickClaimedThisFlight = true;
+    unlockChristmasMedal();
+    showChristmasRewardMessage();
+  }
 
   // Eigener Event-Song: läuft ausschließlich während eines aktiven Schlittenflugs.
   // Der Titel ist kürzer als die Galaxienreise und wird deshalb nahtlos wiederholt.
@@ -166,7 +254,7 @@
     }
     layer = document.createElement('div');
     layer.className = 'sfo-christmas-sleigh-layer';
-    layer.setAttribute('aria-hidden', 'true');
+    layer.setAttribute('aria-hidden', 'false');
     sleigh = document.createElement('div');
     sleigh.className = 'sfo-christmas-sleigh';
     const santaImage = document.createElement('img');
@@ -179,6 +267,21 @@
     hoho.textContent = 'HO HO HO! Frohe Weihnachten!';
     sleigh.append(santaImage, hoho);
     layer.appendChild(sleigh);
+    sleigh.setAttribute('role', 'button');
+    sleigh.setAttribute('tabindex', '0');
+    sleigh.setAttribute('aria-label', 'Weihnachtsmann anklicken und Weihnachtsgeschenk erhalten');
+    sleigh.title = 'Anklicken: Weihnachtsgeschenk erhalten';
+    sleigh.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      claimFlightReward();
+    });
+    sleigh.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        claimFlightReward();
+      }
+    });
     map.appendChild(layer);
     lastMap = map;
   }
@@ -228,6 +331,11 @@
     const oneSystemMs = totalFlightMs / SYSTEM_COUNT;
     const elapsedFromStart = now - start;
     const cycleNumber = Math.floor(elapsedFromStart / intervalMs);
+    const flightKey = String(cycleNumber);
+    if (flightKey !== activeFlightKey) {
+      activeFlightKey = flightKey;
+      clickClaimedThisFlight = readStoredArray(CLAIMS_KEY).includes(flightKey);
+    }
     const cycleStart = start + cycleNumber * intervalMs;
     const elapsedInFlight = now - cycleStart;
     const inFlight = elapsedInFlight >= 0 && elapsedInFlight < totalFlightMs;
@@ -271,6 +379,7 @@
   }
 
   function boot() {
+    renderPermanentMedals();
     loadEventConfig();
     const map = document.getElementById('solar-system');
     if (map) {
