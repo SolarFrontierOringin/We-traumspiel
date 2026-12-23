@@ -1007,7 +1007,7 @@ function runBuildAction(action) {
 const resourceNames = { ice: 'Eis', titanOre: 'Titanerz', processedTitan: 'Aufbereitetes Titan', titanium: 'Titan', bauxite: 'Bauxit', aluminiumOxide: 'Aluminiumoxid', aluminium: 'Aluminium', co2: 'CO₂', carbon: 'Kohlenstoff', oxygen: 'Sauerstoff', stone: 'Stein', coal: 'Kohle', gas: 'Gas', iron: 'Eisen', goldOre: 'Golderz', gold: 'Gold', microchip: 'Mikrochip', nanochips: 'Nanochips', silicon: 'Silizium', lithium: 'Lithium', copperOre: 'Kupfererz', copper: 'Kupfer', batteries: 'Batterien', lithiumBatteries: 'Lithium-Batterien', buildingMaterials: 'Baustoffe', machines: 'Maschinen', glass: 'Glas', electronics: 'Elektronik', computers: 'Computer', computers: 'Computer', steel: 'Stahl', hydrogen: 'Wasserstoff', helium3: 'Helium-3', nitrogen: 'Stickstoff', crudeOil: 'Rohöl', polymers: 'Polymere', rubber: 'Gummi', plastics: 'Kunststoff', wood: 'Bretter', biomass: 'Biomasse', vehicles: 'Fahrzeuge', luxuryFurniture: 'Luxusmöbel', nickelOre: 'Nickelerz', graphite: 'Graphit', liquidFuel: 'Treibstoff', trees: 'Bäume', uranium: 'Uran', plutonium: 'Plutonium', processedUranium: 'Aufbereitetes Uran', nuclearFuel: 'Kernbrennstoff', ionium: 'Ionium', germanium: 'Germanium', chips: 'Chips', water: 'Wasser', grain: 'Getreide', grapes: 'Trauben', wine: 'Wein', vegetables: 'Gemüse', bread: 'Brot' };
 const resourceIcons = { ice: '🧊', titanOre: '⚙️', processedTitan: '⚗️', titanium: '🔩', bauxite: '🪨', aluminiumOxide: '⚗️', aluminium: '🥈', co2: '🌫️', carbon: '⚫', oxygen: '🫧', stone: '🪨', coal: '⚫', gas: '🔥', iron: '🧲', goldOre: '🟨', gold: '🪙', microchip: '💠', nanochips: '🔬', silicon: '🔷', lithium: '🔋', copperOre: '🟠', copper: '🟤', batteries: '🔋', lithiumBatteries: '🔋', buildingMaterials: '🧱', machines: '⚙️', glass: '🪟', electronics: '💻', computers: '🖥️', computers: '🖥️', steel: '🔩', hydrogen: '💨', helium3: '🧪', nitrogen: '🌬️', crudeOil: '🛢️', polymers: '🧬', rubber: '⚫', plastics: '🧴', wood: '🪵', biomass: '🌿', vehicles: '🚗', luxuryFurniture: '🛋️', nickelOre: '🪨', graphite: '⚫', liquidFuel: '🛢️', trees: '🌳', uranium: '☢️', plutonium: '☢️', processedUranium: '🧪', nuclearFuel: '⚛️', ionium: '☢️', germanium: '💎', chips: '💾', water: '💧', grain: '🌾', grapes: '🍇', wine: '🍷', vegetables: '🥦', bread: '🍞' };
 
-function formatTons(value) { return `${value.toFixed(2)} t`; }
+function formatTons(value) { return `${Number(value || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} t`; }
 function formatLargeTons(value) {
   const n = Number(value || 0);
   if (Math.abs(n) >= 1e12) return `${(n / 1e12).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Billionen t`;
@@ -1229,7 +1229,7 @@ function formatStorage(id) {
   const st = mode === 'orbit' ? getOrbitStorage(id) : getPlanetStorage(id);
   const keys = ['stone','ice','coal','crudeOil','polymers','rubber','plastics','wood','biomass','iron','goldOre','gold','microchip','nanochips','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','steel','helium3','chips','germanium','bauxite','aluminiumOxide','aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread','vehicles','luxuryFurniture'];
   const resourceCategory = k => ['stone','ice','coal','crudeOil','iron','goldOre','silicon','lithium','copperOre','uranium','helium3','bauxite','titanOre','nickelOre','graphite','water','grain','vegetables'].includes(k) ? 'ore' : ['vehicles','luxuryFurniture'].includes(k) ? 'luxury' : ['rubber','plastics','polymers','wood','biomass','processedTitan','processedUranium','aluminiumOxide'].includes(k) ? 'intermediate' : 'finished';
-  const rows = keys.filter(k => Number(st[k] || 0) > 0.000001).map(k => `<div class="stat resource-tile resource-${resourceCategory(k)}"><span>${resourceIcons[k] || ''} ${resourceNames[k] || k}</span><strong>${k === 'water' ? Number(st[k]).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' L' : formatTons(st[k])}</strong></div>`);
+  const rows = keys.filter(k => Number(st[k] || 0) > 0.000001).map(k => `<div class="stat resource-tile resource-${resourceCategory(k)}"><span>${resourceIcons[k] || ''} ${resourceNames[k] || k}</span><strong>${k === 'water' ? Number(st[k]).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' L' : formatTons(st[k])}</strong></div>`);
   const gasCapacity = gasCarbonStorageCapacity(id, mode);
   const gasKeys = ATMOSPHERIC_STORAGE_GASES;
   const gasUsed = gasKeys.reduce((sum, key) => sum + Math.max(0, Number(st[key] || 0)), 0);
@@ -2829,7 +2829,8 @@ function renderSystem() {
     // Gebäudeübersicht Konzept 1.1: planetenabhängige, durchsuchbare Kategorien.
     const buildCategories = [
       { title: '🏢 Unternehmensverwaltung', keys: ['companyHeadquarters'] },
-      { title: '🌍 Terraforming', keys: ['atmosphereRegulator','waterElectrolysis','gasRemoval','treeNursery','treeNurseryII','domeTreeNurseryI'] },
+      { title: '🌍 Terraforming', keys: ['gasRemoval','treeNursery','treeNurseryII','domeTreeNurseryI'] },
+      { title: '🌫️ Atmosphäre & Umwelt', keys: ['waterElectrolysis','atmosphereRegulator'] },
       { title: '🌲 Forstwirtschaft', keys: ['forester'] },
       { title: '🛢️ Verbrauch', keys: ['refinery'] },
 
