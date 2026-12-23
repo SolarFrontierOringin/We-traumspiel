@@ -12,6 +12,14 @@ Arbeiter: 25
 
 
 Kat.- Forsrwirtschaft  
-Holz-Biomasse-Generator I 
+Holz-Biomasse-Anlage I 
 kostet 4.500 Stahl 5.000 Baustoffe 300 Glas 200 chips 
-Verbraucht: 0,
+Verbraucht: 0,01 t/s Holz 
+Prodoziert: 0,005 t /s Biomasse 
+Auf allen oberflächen Baubar 
+
+
+Kat. - Forstwirtschaft
+Holzfäller I 
+Verbrsucht: 0,005t Bäume
+
