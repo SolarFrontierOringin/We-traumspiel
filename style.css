@@ -1470,15 +1470,16 @@ body > .planet-build-menu .planet-build-header {
 .research-section-heading strong{font-size:22px;letter-spacing:.1px}
 .research-section-heading small{color:#aab8ce;line-height:1.4}
 .research-categories{display:grid;gap:10px}
-.research-category{border:1px solid #2a3d59;border-radius:15px;background:#091321;overflow:hidden}
-.research-category[open]{border-color:#3c5e87}
-.research-category-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;padding:14px;background:linear-gradient(110deg,#102039,#0c1627);font-weight:800}
-.research-category-summary::-webkit-details-marker{display:none}
-.research-category-summary::before{content:'＋';color:#8fbfff;font-size:16px;flex:0 0 18px}
-.research-category[open]>.research-category-summary::before{content:'−'}
+.research-category{border:1px solid #2a3d59;border-radius:15px;background:#091321;overflow:hidden;min-width:0}
+.research-category.is-open{border-color:#3c5e87}
+.research-category-toggle{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;margin:0;border:0;border-radius:0;text-align:left;color:inherit;list-style:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;padding:14px;background:linear-gradient(110deg,#102039,#0c1627);font:inherit;font-weight:800}
+.research-category-toggle::before{content:'＋';color:#8fbfff;font-size:16px;flex:0 0 18px}
+.research-category.is-open>.research-category-toggle::before{content:'−'}
+.research-category-toggle:focus-visible{outline:2px solid #36cfff;outline-offset:-3px}
 .research-category-title{flex:1;min-width:0;line-height:1.35}
 .research-category-count{font-size:11px;font-weight:700;color:#aab8ce;text-align:right;white-space:nowrap}
 .research-category>.research-tree{display:grid;gap:10px;padding:12px;position:relative}
+.research-category>.research-tree[hidden]{display:none!important}
 .research-card{position:relative;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border-radius:13px;background:#0d192a;border-color:#293e5c;box-shadow:inset 3px 0 0 #3a6594}
 .research-card::before{content:'';position:absolute;left:-12px;top:50%;width:10px;border-top:1px solid #42658d}
 .research-card strong{display:block;line-height:1.4}
@@ -1500,7 +1501,7 @@ body > .planet-build-menu .planet-build-header {
 @media(max-width:560px){
   .research-panel{padding:12px}
   .research-overview{grid-template-columns:1fr;padding:8px 12px}
-  .research-category-summary{padding:12px 10px;gap:7px}
+  .research-category-toggle{padding:12px 10px;gap:7px}
   .research-category-count{font-size:10px;white-space:normal;max-width:100px}
   .research-category>.research-tree{padding:9px;gap:9px}
   .research-card{grid-template-columns:1fr;padding:12px}
