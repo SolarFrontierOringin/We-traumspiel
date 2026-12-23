@@ -2612,13 +2612,14 @@ body > .planet-build-menu .planet-build-header {
 /* Einheitliches Lager-Raster: zwei Rohstoffe pro Zeile und vier Produktklassen */
 .planet-storage-grid,.resource-tile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .planet-storage-grid .stat{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;padding:9px;border:1px solid rgba(255,255,255,.08);border-radius:9px}
-.resource-tile{border-bottom:0!important}
+.resource-tile{border-bottom:0!important;min-height:58px}
+.resource-tile span,.resource-tile strong{font-size:calc(1em + 5px);line-height:1.3}
 .resource-ore{background:#263b30!important;border-color:#42634e!important;color:#d7f0df}
 .resource-finished{background:#263a59!important;border-color:#405d85!important;color:#d8e7ff}
 .resource-luxury{background:#49345f!important;border-color:#6a4c89!important;color:#eee0ff}
 .resource-intermediate{background:#594323!important;border-color:#806437!important;color:#ffebc4}
 .planet-resource-value{display:block;min-width:0;overflow-wrap:anywhere}
-@media(max-width:360px){.planet-storage-grid,.resource-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.planet-resource-value{font-size:11px;padding:5px 6px}}
+@media(max-width:360px){.planet-storage-grid,.resource-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.planet-resource-value{font-size:11px;padding:5px 6px}.resource-tile span,.resource-tile strong{font-size:16px}}
 
 
 /* Elyndra – zentraler mystischer Gesteinsplanet mit langsamer sichtbarer Eigenrotation. */
