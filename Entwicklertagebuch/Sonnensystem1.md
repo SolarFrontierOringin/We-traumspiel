@@ -3,4 +3,4 @@
 |---|---:|---:|---:|---:|---:|
 
 Sonne Mittelpunkt 
-|  Merkur |
+|  Merkur | - | - | - | - | - |
