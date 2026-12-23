@@ -32,6 +32,10 @@ arbeiter 5
 Kat.- Verbrauch 
 E-Fuel-Treibstoff I
 7000 Baustoffe 6500 Stahl 400 chips
+Verbrsucht:0,01 t/s Biomasse 
+erzeugt: 0,006 Liter Treibstoff (Teibstofflager) ist kein treobstofflager gebaut wird die Porduktion gestoppt auch wenn das Öager voll ist
+
+
 
 
 
