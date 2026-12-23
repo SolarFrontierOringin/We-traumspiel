@@ -21,10 +21,19 @@ Auf allen oberflächen Baubar
 
 Kat. - Forstwirtschaft
 Holzfäller I 
+1500 Baustoffe 2000 Stahl
 Verbrsucht: 0,005t Bäume vom Planeten 
 erzeugt: 0,005 t/s Holz
+Strom 4mw 
+arbeiter 5
+
+
 
 Kat.- Verbrauch 
+E-Fuel-Treibstoff I
+7000 Baustoffe 6500 Stahl 400 chips
+
+
 
 
 
