@@ -5656,16 +5656,32 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
 }
 .system3-neon-star{
   position:absolute;
-  width:var(--star-size,11px);
-  height:var(--star-size,11px);
+  width:var(--star-size,4px);
+  height:var(--star-size,4px);
   border-radius:50%;
   transform:translate(-50%,-50%);
-  background:#dfff35;
-  border:1px solid rgba(238,255,130,.95);
-  box-shadow:0 0 7px 2px rgba(205,255,35,.95),
-             0 0 18px 6px rgba(164,255,0,.72),
-             0 0 38px 12px rgba(130,255,0,.35);
+  background:#fff;
+  border:1px solid rgba(255,255,255,.98);
+  box-shadow:0 0 4px 1px rgba(255,255,255,.98),
+             0 0 11px 3px rgba(210,230,255,.72),
+             0 0 24px 6px rgba(175,205,255,.32);
   pointer-events:none;
+}
+.system3-asteroid-belt{
+  position:absolute;inset:0;pointer-events:none;z-index:1;
+}
+.system3-asteroid{
+  position:absolute;width:var(--rock-size,2px);height:var(--rock-size,2px);
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:rgba(190,190,190,var(--rock-alpha,.6));
+  box-shadow:0 0 3px rgba(220,220,220,.45);
+}
+.system3-belt-boundary{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  border:1.5px solid rgba(255,35,55,.95);border-radius:50%;
+  box-shadow:0 0 6px rgba(255,20,45,.95),0 0 15px rgba(255,0,35,.65),
+             inset 0 0 5px rgba(255,0,35,.16);
+  pointer-events:none;z-index:2;
 }
 
 
@@ -5706,7 +5722,7 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
   pointer-events:none;
 }
 .body.nox{
-  width:20px;height:20px;min-width:20px;min-height:20px;
+  width:50px;height:50px;min-width:50px;min-height:50px;
   border:1px solid rgba(90,255,105,.95);
   border-radius:50%;
   background:radial-gradient(circle at 32% 28%,#252a27 0%,#090b09 42%,#000 78%);
@@ -5720,7 +5736,7 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
 }
 .body.nox .nox-planet-ring{
   position:absolute;left:50%;top:50%;
-  width:34px;height:12px;transform:translate(-50%,-50%) rotate(-18deg);
+  width:85px;height:30px;transform:translate(-50%,-50%) rotate(-18deg);
   border:1.5px solid rgba(75,255,95,.95);border-radius:50%;
   box-shadow:0 0 7px rgba(50,255,75,.95),0 0 16px rgba(40,255,70,.65);
   pointer-events:none;
@@ -5984,3 +6000,40 @@ body.player-medals-window-open{overflow:hidden}
 }
 .sfo-main-header .header-actions{order:2}
 .sfo-main-header .sfo-brand-area{order:1}
+
+/* Kalender als fünfte Aktionskachel direkt neben Online, Chat, Markt und Menü. */
+.sfo-main-header .header-actions{
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:2px;
+}
+.sfo-main-header .header-actions::-webkit-scrollbar{display:none}
+.sfo-main-header .header-actions > #online-player-indicator,
+.sfo-main-header .header-actions > #global-chat-toggle,
+.sfo-main-header .header-actions > #market-button,
+.sfo-main-header .header-actions > #main-menu-button{
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+.sfo-main-header .header-actions > .game-clock-panel{
+  flex:0 0 210px;
+  width:210px;
+  min-width:210px;
+  box-sizing:border-box;
+  margin:0;
+}
+.sfo-main-header .header-actions > .game-clock-panel .game-clock-summary{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+  align-content:center;
+  gap:3px 6px;
+  min-height:58px;
+  padding:7px 0;
+}
+.sfo-main-header .header-actions > .game-clock-panel .game-clock-caption{grid-column:1;grid-row:1;width:auto}
+.sfo-main-header .header-actions > .game-clock-panel .game-clock-summary strong{grid-column:1;grid-row:2;font-size:13px;white-space:nowrap}
+.sfo-main-header .header-actions > .game-clock-panel .game-clock-chevron{grid-column:2;grid-row:1 / span 2}
