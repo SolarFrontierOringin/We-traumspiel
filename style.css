@@ -5734,8 +5734,8 @@ body.player-profile-window-open .solar-system,body.player-profile-window-open .s
 }
 .sfo-christmas-sleigh[hidden]{display:none!important}
 .sfo-christmas-sleigh{
-  position:absolute;left:0;top:760px;width:150px;height:100px;
-  transform:translate3d(-75px,0,0);will-change:transform;
+  position:absolute;left:0;top:760px;width:110px;height:90px;
+  transform:translate3d(-55px,0,0);will-change:transform;
   display:flex;align-items:center;justify-content:center;gap:0;
   filter:drop-shadow(0 0 12px rgba(255,215,120,.95));
   white-space:nowrap;
@@ -5846,5 +5846,22 @@ body.player-medals-window-open{overflow:hidden}
 
 /* Weihnachts-Event: Santa-Schlitten in 60 x 40 Pixel */
 .sfo-christmas-sleigh{width:60px!important;height:40px!important;display:block!important;filter:drop-shadow(0 0 5px rgba(255,215,120,.5))!important}
-.sfo-christmas-santa-image{display:block;width:60px;height:40px;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.sfo-christmas-santa-image{display:block;width:110px;height:90px;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .sfo-christmas-hoho{z-index:2}
+
+
+/* Weihnachtsgeschenk 2026 */
+.sfo-christmas-sleigh{pointer-events:auto;cursor:pointer;z-index:3;}
+.sfo-christmas-sleigh:focus-visible{outline:3px solid #ffe7a0;outline-offset:5px;border-radius:10px;}
+.sfo-christmas-reward-toast{
+  position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);
+  width:min(92vw,560px);padding:16px 20px;border-radius:14px;
+  background:linear-gradient(135deg,#153b2a,#205c3b);color:#fff;
+  border:1px solid rgba(255,230,150,.75);box-shadow:0 12px 36px rgba(0,0,0,.4);
+  z-index:200000;font-weight:700;text-align:center;line-height:1.45;
+  opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
+}
+.sfo-christmas-reward-toast.visible{opacity:1;transform:translate(-50%,0);}
+.sfo-permanent-medal{display:flex;align-items:center;gap:14px;padding:14px;margin:10px 0;
+  border:1px solid rgba(255,215,100,.35);border-radius:12px;background:rgba(255,190,60,.08);}
+.sfo-permanent-medal-icon{font-size:32px;}
