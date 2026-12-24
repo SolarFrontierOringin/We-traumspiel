@@ -302,6 +302,7 @@ function getSaveData() {
     rocketBuildStarted2,
     rocketStockAtlas1,
     rocketStockTitan1,
+    rocketStockAdler1,
     rocketStockColonistShuttle,
     rocketStockMobileMiner,
     rocketStockTankRocket,
@@ -728,6 +729,8 @@ function loadGame(showMessage = true) {
     Object.assign(rocketStockAtlas1, data.rocketStockAtlas1 || {}); Object.keys(rocketStockAtlas1).filter(k => k.endsWith('__orbit')).forEach(k => delete rocketStockAtlas1[k]);
     Object.keys(rocketStockTitan1).forEach(k => delete rocketStockTitan1[k]);
     Object.assign(rocketStockTitan1, data.rocketStockTitan1 || {}); Object.keys(rocketStockTitan1).filter(k => k.endsWith('__orbit')).forEach(k => delete rocketStockTitan1[k]);
+    Object.keys(rocketStockAdler1).forEach(k => delete rocketStockAdler1[k]);
+    Object.assign(rocketStockAdler1, data.rocketStockAdler1 || {}); Object.keys(rocketStockAdler1).filter(k => k.endsWith('__orbit')).forEach(k => delete rocketStockAdler1[k]);
     Object.keys(rocketStockColonistShuttle).forEach(k => delete rocketStockColonistShuttle[k]);
     Object.assign(rocketStockColonistShuttle, data.rocketStockColonistShuttle || {});
     Object.keys(rocketStockMobileMiner).forEach(k => delete rocketStockMobileMiner[k]);

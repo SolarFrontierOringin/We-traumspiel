@@ -2293,6 +2293,8 @@ let solarOrbitAngles = null;
 // Umlaufwinkel von Sonnensystem 2 bleiben auch bei einem Neuaufbau der
 // Planetenansicht erhalten (z. B. nach dem Anklicken eines Planeten).
 let system2OrbitAngles = null;
+// Umlaufwinkel des nicht anklickbaren Sterns HD-OLIK in Sonnensystem 3.
+let system3HdOlikAngle = -Math.PI / 2;
 
 function renderSystem() {
   // Scrollpositionen vor dem DOM-Neuaufbau sichern. Auf Mobilgeräten kann
@@ -2363,6 +2365,46 @@ function renderSystem() {
     noxOrbit.className = 'system3-nox-orbit';
     noxOrbit.setAttribute('aria-hidden', 'true');
     solarSystem.appendChild(noxOrbit);
+
+    // HD-OLIK: nicht anklickbarer Leuchtstern auf einer Umlaufbahn mit 820 px Radius.
+    const hdOlikOrbit = document.createElement('div');
+    hdOlikOrbit.className = 'system3-hd-olik-orbit';
+    hdOlikOrbit.setAttribute('aria-hidden', 'true');
+    solarSystem.appendChild(hdOlikOrbit);
+
+    const hdOlikLight = document.createElement('div');
+    hdOlikLight.className = 'system3-hd-olik-light';
+    hdOlikLight.setAttribute('aria-hidden', 'true');
+    solarSystem.appendChild(hdOlikLight);
+
+    const hdOlik = document.createElement('div');
+    hdOlik.className = 'system3-hd-olik-star';
+    hdOlik.setAttribute('aria-hidden', 'true');
+    hdOlik.title = 'HD-OLIK';
+    const hdOlikLabel = document.createElement('span');
+    hdOlikLabel.className = 'system3-hd-olik-label';
+    hdOlikLabel.textContent = 'HD-OLIK';
+    hdOlik.appendChild(hdOlikLabel);
+    solarSystem.appendChild(hdOlik);
+
+    // 85 px/s tangentiale Geschwindigkeit auf der 820-px-Bahn.
+    let previousHdOlikFrameTime = null;
+    const animateHdOlik = (timestamp) => {
+      if (!solarSystem.isConnected || !hdOlik.isConnected || !hdOlikLight.isConnected) return;
+      if (previousHdOlikFrameTime !== null) {
+        const deltaSeconds = Math.min(0.1, (timestamp - previousHdOlikFrameTime) / 1000);
+        system3HdOlikAngle += (85 / 820) * deltaSeconds;
+      }
+      const x = Math.cos(system3HdOlikAngle) * 820;
+      const y = Math.sin(system3HdOlikAngle) * 820;
+      hdOlik.style.left = `calc(50% + ${x}px)`;
+      hdOlik.style.top = `calc(50% + ${y}px)`;
+      hdOlikLight.style.left = `calc(50% + ${x}px)`;
+      hdOlikLight.style.top = `calc(50% + ${y}px)`;
+      previousHdOlikFrameTime = timestamp;
+      requestAnimationFrame(animateHdOlik);
+    };
+    requestAnimationFrame(animateHdOlik);
 
     const nox = bodies.nox;
     const noxPlanet = document.createElement('button');
@@ -3620,7 +3662,8 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'moonBase' && ['sun', 'earth'].includes(planetId)) return false;
   if (planetId === 'sun') return false;
   if (key === 'landingPad') return state.viewMode !== 'orbit' && planetId !== 'sun';
-  if (key !== 'nuclearReactor' && key !== 'nuclearReactorII' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && key !== 'orbitalCo2Extractor' && key !== 'iceMine' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'treeNursery' && key !== 'refinery' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && planetId !== 'earth' && key !== 'outpost' && key !== 'domeFarm' && key !== 'domeFarmII' && key !== 'solarSail' && key !== 'warmingSail' && Number(getBuildingsOnPlanet(planetId).outpost || 0) < 1) return false;
+  // Baumschule I und II benötigen keinen Außenposten; beide dürfen direkt auf geeigneten Oberflächen gebaut werden.
+  if (key !== 'nuclearReactor' && key !== 'nuclearReactorII' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && key !== 'orbitalCo2Extractor' && key !== 'iceMine' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'treeNursery' && key !== 'treeNurseryII' && key !== 'refinery' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && planetId !== 'earth' && key !== 'outpost' && key !== 'domeFarm' && key !== 'domeFarmII' && key !== 'solarSail' && key !== 'warmingSail' && Number(getBuildingsOnPlanet(planetId).outpost || 0) < 1) return false;
   if (key === 'heliumExtractor' && !['luna','venus','jupiter'].includes(planetId)) return false;
    if (key === 'crudeOilPump' && planetId !== 'earth') return false;
   if (key === 'hydroelectricPlant' && planetId !== 'earth') return false;
@@ -5356,6 +5399,7 @@ function ensureRocketData(planetId) {
   if (rocketStockColonistShuttle[planetId] === undefined) rocketStockColonistShuttle[planetId] = 0;
   if (rocketStockMobileMiner[planetId] === undefined) rocketStockMobileMiner[planetId] = 0;
   if (rocketStockTankRocket[planetId] === undefined) rocketStockTankRocket[planetId] = 0;
+  if (rocketStockAdler1[planetId] === undefined) rocketStockAdler1[planetId] = 0;
   if (rocketStockNexusSpace[planetId] === undefined) rocketStockNexusSpace[planetId] = 0;
   if (rocketBuildQueueAtlas1[planetId] === undefined) rocketBuildQueueAtlas1[planetId] = 0;
   if (rocketBuildStartedAtlas1[planetId] === undefined) rocketBuildStartedAtlas1[planetId] = 0;
@@ -6288,7 +6332,7 @@ function updateRockets(now) {
       if (type === 'hercules2') rocketStock2[id] = (rocketStock2[id] || 0) + 1;
       if (type === 'atlas1') rocketStockAtlas1[id] = (rocketStockAtlas1[id] || 0) + 1;
       if (type === 'titan1') rocketStockTitan1[id] = (rocketStockTitan1[id] || 0) + 1;
-      if (type === 'adler1') rocketStockAdler1[id] = (rocketStockAdler1[id] || 0) + 1;
+      if (type === 'adler1') changeRocketStock('adler1', id, 'surface', 1);
       if (type === 'nexusSpace') rocketStockNexusSpace[id] = (rocketStockNexusSpace[id] || 0) + 1;
       if (type === 'colonistShuttle') rocketStockColonistShuttle[id] = (rocketStockColonistShuttle[id] || 0) + 1;
       if (type === 'mobileMiner') { rocketStockMobileMiner[id] = (rocketStockMobileMiner[id] || 0) + 1; if (!document.querySelector('#asteroids-panel')?.hidden) renderAsteroidsPanel(); }

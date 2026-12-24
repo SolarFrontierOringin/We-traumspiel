@@ -286,7 +286,7 @@ document.addEventListener('visibilitychange', () => {
     if (!gesture || gesture.kind !== 'pinch' || !pendingTouch) return;
     const e = pendingTouch;
     const a=point(e.touches[0]), b=point(e.touches[1]), m=mid(a,b);
-    const minZoom=system.classList.contains('system2-expanded')?0.2:0.35;
+    const minZoom=system.classList.contains('system2-expanded')?0.2:(system.classList.contains('system3-expanded')?0.25:0.35);
     const rawZoom=Math.max(minZoom,Math.min(2.2,gesture.zoom*dist(a,b)/gesture.distance));
     // Sonnensystem 1: winzige Subpixel-Änderungen zusammenfassen. Das vermeidet
     // unnötige Layout-Neuberechnungen auf Android, ohne die Zoom-Geste sichtbar
