@@ -299,8 +299,31 @@
       </div>
     </details>
       </div>
-      <div class="hint sfo-header-tagline">Sonnensystem · Rohstoffe · Aufbau · Transport</div>
     </header>
+
+    <nav class="sfo-shortcut-tiles" aria-label="Schnellzugriff">
+      <button id="open-solar-system-selector" class="sfo-shortcut-tile" type="button" aria-expanded="false" aria-controls="solar-system-selector-dialog">
+        <span class="sfo-shortcut-icon">🌌</span><strong>Sonnensystem</strong>
+        <small id="active-solar-system-label">Sonnensystem 1</small>
+      </button>
+      <button id="shortcut-resource-toggle" class="sfo-shortcut-tile" type="button" aria-expanded="false" aria-controls="planet-resources-dropdown">
+        <span class="sfo-shortcut-icon">📦</span><strong>Rohstofflager</strong>
+        <small>Bestände anzeigen</small>
+      </button>
+      <button id="shortcut-construction-toggle" class="sfo-shortcut-tile" type="button" aria-expanded="false" aria-controls="construction-queue-panel">
+        <span class="sfo-shortcut-icon">🏗️</span><strong>Bauwarteschlange</strong>
+        <small>Bauaufträge ansehen</small>
+      </button>
+    </nav>
+    <div class="hint sfo-header-tagline">Sonnensystem · Rohstoffe · Aufbau · Transport</div>
+    <section id="top-resources" class="top-resources" aria-label="Rohstoffübersicht"></section>
+    <section id="construction-queue-panel" class="construction-queue-panel" aria-label="Bauwarteschlange" hidden>
+      <div class="construction-queue-head">
+        <div><h2>🏗️ Bauwarteschlange</h2><div id="construction-queue-planet" class="hint">Bauaufträge des ausgewählten Planeten</div></div>
+        <button id="construction-queue-refresh" class="small-button" type="button">Aktualisieren</button>
+      </div>
+      <div id="construction-queue-content"></div>
+    </section>
 
     <section id="online-companies-panel" class="online-companies-panel" hidden role="dialog" aria-modal="true" aria-labelledby="online-companies-title">
       <div class="online-companies-head">
@@ -311,11 +334,6 @@
       <div id="online-companies-list" class="online-companies-list"></div>
     </section>
 
-
-    <button id="open-solar-system-selector" class="solar-system-open-button" type="button" aria-expanded="false" aria-controls="solar-system-selector-dialog">
-      🌌 Sonnensysteme
-      <span id="active-solar-system-label">Sonnensystem 1</span>
-    </button>
 
     <section id="solar-system-selector-dialog" class="solar-system-selector-dialog" hidden aria-label="Sonnensystem auswählen">
       <div class="solar-system-selector-dialog-card">
@@ -655,8 +673,6 @@
       </div>
     </section>
 
-    <section id="top-resources" class="top-resources" aria-label="Rohstoffübersicht"></section>
-
     <section id="save-menu" class="save-menu" hidden>
       <div class="save-menu-head">
         <strong>Spielstände</strong>
@@ -726,14 +742,6 @@
         </div>
         <p class="cloud-sync-note">Deine lokalen Spielstände bleiben erhalten. Cloud-Sicherungen werden getrennt nach Speicherplatz abgelegt.</p>
       </section>
-    </section>
-
-    <section id="construction-queue-panel" class="construction-queue-panel" aria-label="Bauwarteschlange">
-      <div class="construction-queue-head">
-        <div><h2>🏗️ Bauwarteschlange</h2><div id="construction-queue-planet" class="hint">Bauaufträge des ausgewählten Planeten</div></div>
-        <button id="construction-queue-refresh" class="small-button" type="button">Aktualisieren</button>
-      </div>
-      <div id="construction-queue-content"></div>
     </section>
 
     <section class="game-layout">
@@ -814,6 +822,29 @@
       dialog.classList.remove('is-open');
       document.getElementById('open-solar-system-selector')?.setAttribute('aria-expanded', 'false');
     }
+  });
+})();
+</script>
+<script>
+/* Schnellzugriff-Kacheln für Rohstofflager und Bauwarteschlange. */
+(function(){
+  const resourceButton=document.getElementById('shortcut-resource-toggle');
+  const queueButton=document.getElementById('shortcut-construction-toggle');
+  const queuePanel=document.getElementById('construction-queue-panel');
+  resourceButton?.addEventListener('click',()=>{
+    const toggle=document.getElementById('toggle-planet-resources');
+    if(toggle) toggle.click();
+    const dropdown=document.getElementById('planet-resources-dropdown');
+    const isOpen=!!dropdown && !dropdown.hidden;
+    resourceButton.setAttribute('aria-expanded',String(isOpen));
+    resourceButton.querySelector('small').textContent=isOpen?'Bestände ausblenden':'Bestände anzeigen';
+  });
+  queueButton?.addEventListener('click',()=>{
+    if(!queuePanel) return;
+    queuePanel.hidden=!queuePanel.hidden;
+    queueButton.setAttribute('aria-expanded',String(!queuePanel.hidden));
+    queueButton.querySelector('small').textContent=queuePanel.hidden?'Bauaufträge ansehen':'Bauaufträge ausblenden';
+    if(!queuePanel.hidden && typeof renderConstructionQueue==='function') renderConstructionQueue();
   });
 })();
 </script>

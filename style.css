@@ -6037,3 +6037,108 @@ body.player-medals-window-open{overflow:hidden}
 .sfo-main-header .header-actions > .game-clock-panel .game-clock-caption{grid-column:1;grid-row:1;width:auto}
 .sfo-main-header .header-actions > .game-clock-panel .game-clock-summary strong{grid-column:1;grid-row:2;font-size:13px;white-space:nowrap}
 .sfo-main-header .header-actions > .game-clock-panel .game-clock-chevron{grid-column:2;grid-row:1 / span 2}
+
+/* Schnellzugriff-Kacheln im Stil von Chat, Markt und Menü */
+.sfo-shortcut-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 13px 12px}
+.sfo-shortcut-tile{min-width:0;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 6px;border:1px solid #315477;border-radius:16px;background:linear-gradient(145deg,#10243a,#0b1728);color:#f2f7ff;text-align:center;box-shadow:0 5px 16px rgba(0,0,0,.22);cursor:pointer}
+.sfo-shortcut-tile:active{transform:translateY(1px);filter:brightness(1.15)}
+.sfo-shortcut-tile strong{font-size:clamp(12px,3.1vw,15px);line-height:1.2}
+.sfo-shortcut-tile small{font-size:10px;color:#b8c9df;line-height:1.2}
+.sfo-shortcut-icon{font-size:23px;line-height:1.1}
+.sfo-shortcut-tile:first-child{background:linear-gradient(145deg,#1765b5,#287ed8);border-color:#438ed7}
+.sfo-shortcut-tile:nth-child(2){background:linear-gradient(145deg,#168d78,#20b594);border-color:#55d2b5}
+.sfo-shortcut-tile:nth-child(3){background:linear-gradient(145deg,#1765b5,#287ed8);border-color:#438ed7}
+.top-resources{margin:0 13px 8px}
+.top-resource-toggle{display:none!important}
+#construction-queue-panel{margin:0 13px 10px}
+@media(max-width:430px){.sfo-shortcut-tiles{gap:7px;margin-left:13px;margin-right:13px}.sfo-shortcut-tile{min-height:82px;padding:8px 3px;border-radius:14px}.sfo-shortcut-icon{font-size:21px}.sfo-shortcut-tile strong{font-size:12px}.sfo-shortcut-tile small{font-size:9px}}
+
+
+/* Kompakte Schnellzugriff-Kacheln – Größen wie Chat, Markt und Menü */
+.sfo-shortcut-tiles{
+  display:flex;
+  flex-wrap:nowrap;
+  gap:10px;
+  margin:10px 13px 12px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+.sfo-shortcut-tiles::-webkit-scrollbar{display:none}
+.sfo-shortcut-tile{
+  flex:0 0 145px;
+  width:145px;
+  min-height:104px;
+  height:104px;
+  padding:8px 7px;
+  border-radius:16px;
+  gap:4px;
+}
+.sfo-shortcut-icon{font-size:21px}
+.sfo-shortcut-tile strong{font-size:13px}
+.sfo-shortcut-tile small{font-size:9px}
+@media(max-width:430px){
+  .sfo-shortcut-tile{flex-basis:138px;width:138px;min-height:98px;height:98px}
+}
+
+
+/* Finaler kompakter Schnellzugriff: schmale Leiste statt großer Karten */
+.sfo-shortcut-tiles{
+  display:flex !important;
+  flex-wrap:nowrap !important;
+  gap:7px !important;
+  margin:8px 13px 6px !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  scrollbar-width:none;
+}
+.sfo-shortcut-tile{
+  box-sizing:border-box !important;
+  flex:0 0 104px !important;
+  width:104px !important;
+  min-width:104px !important;
+  min-height:58px !important;
+  height:58px !important;
+  padding:5px 4px !important;
+  gap:2px !important;
+  border-radius:12px !important;
+  box-shadow:none !important;
+}
+.sfo-shortcut-icon{font-size:15px !important;line-height:1 !important}
+.sfo-shortcut-tile strong{font-size:10px !important;line-height:1.05 !important}
+.sfo-shortcut-tile small{font-size:8px !important;line-height:1 !important}
+.sfo-header-tagline{
+  display:block !important;
+  margin:4px 18px 10px !important;
+  padding:0 !important;
+  font-size:14px !important;
+  line-height:1.25 !important;
+}
+
+
+/* Sonnensystem 3 – HD-OLIK, umlaufender nicht anklickbarer Leuchtstern. */
+.system3-hd-olik-orbit{
+  position:absolute;left:50%;top:50%;width:1640px;height:1640px;
+  transform:translate(-50%,-50%);border:1px solid rgba(120,190,255,.22);
+  border-radius:50%;box-shadow:0 0 9px rgba(100,175,255,.12);
+  pointer-events:none;z-index:3;
+}
+.system3-hd-olik-light{
+  position:absolute;left:50%;top:50%;width:800px;height:800px;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,244,190,.30) 0%,rgba(255,220,130,.18) 18%,rgba(125,190,255,.09) 48%,rgba(70,140,255,.025) 72%,rgba(0,0,0,0) 100%);
+  pointer-events:none;z-index:4;
+}
+.system3-hd-olik-star{
+  position:absolute;left:50%;top:50%;width:65px;height:65px;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#fff 0%,#fff9d6 13%,#ffe68a 35%,#ffb52e 66%,#e97816 100%);
+  box-shadow:0 0 12px 4px rgba(255,231,150,.95),0 0 30px 12px rgba(255,190,75,.72),0 0 75px 28px rgba(110,175,255,.24);
+  pointer-events:none;z-index:5;
+}
+.system3-hd-olik-label{
+  position:absolute;left:50%;top:calc(100% + 7px);transform:translateX(-50%);
+  color:#fff1bd;font-size:12px;font-weight:800;white-space:nowrap;
+  text-shadow:0 0 5px #ffbd54,0 1px 4px #000;pointer-events:none;
+}
