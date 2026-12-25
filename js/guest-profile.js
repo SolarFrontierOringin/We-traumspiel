@@ -8,6 +8,8 @@
   const NAME_MAX = 32;
   let profile = null;
   let busy = false;
+  let registrationPromise = null;
+  let serverRegistered = false;
   const $ = id => global.document.getElementById(id);
 
   function getClient() {
@@ -56,28 +58,49 @@
     global.dispatchEvent(new CustomEvent('sfo:guest-profile-updated', { detail: { ...profile } }));
   }
   async function setCompanyName(value) {
+    if (busy && registrationPromise) return registrationPromise;
     if (busy) throw new Error('Die Namensprüfung läuft bereits.');
     const companyName = validateName(value);
     busy = true; updateUi(); setStatus('Unternehmensname wird geprüft …', false);
-    try {
-      const { data, error } = await getClient().rpc('sfo_register_guest_profile', {
-        p_player_id: profile.playerId,
-        p_company_name: companyName
-      });
-      if (error) throw error;
-      const result = Array.isArray(data) ? data[0] : data;
-      if (result && result.error) throw new Error(result.error);
-      profile.companyName = result && result.company_name ? result.company_name : companyName;
-      profile.createdAt = result && result.created_at ? result.created_at : (profile.createdAt || new Date().toISOString());
-      persist();
-      try { if (typeof state !== 'undefined' && state) { state.companyName = profile.companyName; if (typeof saveGame === 'function') saveGame(false); } } catch (_) {}
-      updateUi();
-      setStatus('Unternehmen erfolgreich angelegt. Der Name ist jetzt für den Global Chat reserviert.', false);
-      return profile;
-    } catch (error) {
-      setStatus(error.message || 'Unternehmensname konnte nicht gespeichert werden.', true);
-      throw error;
-    } finally { busy = false; updateUi(); }
+    registrationPromise = (async () => {
+      try {
+        const { data, error } = await getClient().rpc('sfo_register_guest_profile', {
+          p_player_id: profile.playerId,
+          p_company_name: companyName
+        });
+        if (error) throw error;
+        const result = Array.isArray(data) ? data[0] : data;
+        if (result && result.error) throw new Error(result.error);
+        profile.companyName = result && result.company_name ? result.company_name : companyName;
+        profile.createdAt = result && result.created_at ? result.created_at : (profile.createdAt || new Date().toISOString());
+        persist();
+        serverRegistered = true;
+        try { if (typeof state !== 'undefined' && state) { state.companyName = profile.companyName; if (typeof saveGame === 'function') saveGame(false); } } catch (_) {}
+        updateUi();
+        setStatus('Unternehmen erfolgreich angelegt. Der Name ist jetzt für den Global Chat reserviert.', false);
+        return profile;
+      } catch (error) {
+        serverRegistered = false;
+        setStatus(error.message || 'Unternehmensname konnte nicht gespeichert werden.', true);
+        throw error;
+      } finally {
+        busy = false;
+        registrationPromise = null;
+        updateUi();
+      }
+    })();
+    return registrationPromise;
+  }
+  async function ensureRegistered() {
+    if (!profile) profile = readProfile();
+    if (!profile.companyName) {
+      try { if (typeof state !== 'undefined' && state && state.companyName) profile.companyName = String(state.companyName).trim(); } catch (_) {}
+      if (profile.companyName) persist();
+    }
+    if (!profile.companyName) throw new Error('Lege zuerst im Spielerprofil deinen Unternehmensnamen fest.');
+    if (registrationPromise) return registrationPromise;
+    if (serverRegistered) return profile;
+    return setCompanyName(profile.companyName);
   }
   function getProfile() { return profile ? { ...profile } : null; }
   function isReady() { return !!(profile && profile.playerId && profile.companyName); }
@@ -100,7 +123,7 @@
       setCompanyName(profile.companyName).catch(error => console.warn('Gastprofil-Synchronisierung:', error));
     }
   }
-  global.SFOGuestProfile = Object.freeze({ getProfile, isReady, setCompanyName, validateName });
+  global.SFOGuestProfile = Object.freeze({ getProfile, isReady, setCompanyName, ensureRegistered, validateName });
   if (global.document.readyState === 'loading') global.document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
 })(window);

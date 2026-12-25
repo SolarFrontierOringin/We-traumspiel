@@ -173,8 +173,16 @@
     lastSentAt = now;
     const sentAt = new Date().toISOString();
     try {
+      // Sicherstellen, dass das lokale Gastprofil serverseitig existiert.
+      // Das verhindert P0001, wenn Chat und Profil-Synchronisierung gleichzeitig starten.
+      const registeredGuest = global.SFOGuestProfile && typeof global.SFOGuestProfile.ensureRegistered === 'function'
+        ? await global.SFOGuestProfile.ensureRegistered()
+        : guest;
+      if (!registeredGuest || !registeredGuest.playerId || !registeredGuest.companyName) {
+        throw new Error('Gastprofil konnte nicht beim Server registriert werden. Bitte Unternehmensnamen im Spielerprofil speichern.');
+      }
       const { data, error } = await client.from(TABLE).insert({
-        player_id: guest.playerId, username: companyLabel(), company: companyLabel(), message: text, sent_at: sentAt
+        player_id: registeredGuest.playerId, username: registeredGuest.companyName, company: registeredGuest.companyName, message: text, sent_at: sentAt
       }).select('id, company, message, sent_at').single();
       if (error) throw error;
       const payload = { id: String(data.id), company: data.company, text: data.message, sentAt: data.sent_at };

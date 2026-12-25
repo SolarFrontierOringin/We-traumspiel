@@ -31,11 +31,25 @@ bodies.nox = {
   explorationProgress: 0, explorationUnlocked: false
 };
 
+// Mel-Mir: mystischer, grünlich leuchtender Alienplanet im dritten Sonnensystem.
+// Bleibt bis zur vollständigen Entdeckung durch Erkundungssatelliten gesperrt.
+bodies['mel-mir'] = {
+  id: 'mel-mir', name: 'Mel-Mir', type: 'Mystischer Planet', className: 'mel-mir',
+  diameterKm: 10000, temperature: 'Unbekannt', orbit: 540,
+  resources: { iron: 6000000, copperOre: 10000000, lithium: 5000000, uranium: 40000000, stone: 100000000 },
+  storage: {}, orbitStorage: {}, orbitSatellites: [],
+  atmosphere: {
+    gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 },
+    totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1'
+  },
+  explorationProgress: 0, explorationUnlocked: false
+};
+
 // Drittes Sonnensystem: Stammdaten und feste Positionen der Neonsterne.
 // Die eigentliche Darstellung und Interaktion bleibt in game.js.
 const thirdSolarSystem = {
   id: 'system3', name: 'Sonnensystem 3',
-  bodies: [bodies.nox],
+  bodies: [bodies['mel-mir'], bodies.nox],
   neonStarPositions: [
     [180, 190], [470, 120], [790, 260], [1120, 150], [1510, 210],
     [1870, 330], [280, 590], [620, 760], [980, 610], [1390, 720],

@@ -2295,6 +2295,7 @@ let solarOrbitAngles = null;
 let system2OrbitAngles = null;
 // Umlaufwinkel des nicht anklickbaren Sterns HD-OLIK in Sonnensystem 3.
 let system3HdOlikAngle = -Math.PI / 2;
+let system3MelMirAngle = -Math.PI / 2;
 
 function renderSystem() {
   // Scrollpositionen vor dem DOM-Neuaufbau sichern. Auf Mobilgeräten kann
@@ -2406,6 +2407,48 @@ function renderSystem() {
     };
     requestAnimationFrame(animateHdOlik);
 
+    // Mel-Mir: mystischer Alienplanet auf 540 px Umlaufbahn, 60 px/s.
+    const melMirOrbit = document.createElement('div');
+    melMirOrbit.className = 'system3-mel-mir-orbit';
+    melMirOrbit.setAttribute('aria-hidden', 'true');
+    solarSystem.appendChild(melMirOrbit);
+
+    const melMir = bodies['mel-mir'];
+    const melMirPlanet = document.createElement('button');
+    melMirPlanet.type = 'button';
+    const melMirDiscovered = isPlanetDiscovered('mel-mir');
+    melMirPlanet.className = `body mel-mir${melMirDiscovered ? '' : ' planet-undiscovered'}`;
+    melMirPlanet.setAttribute('aria-label', 'Mel-Mir');
+    melMirPlanet.title = melMirDiscovered ? 'Mel-Mir' : `Mel-Mir · noch nicht entdeckt (${Math.max(0, Number(melMir.explorationProgress) || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %)`;
+    const melMirLabel = document.createElement('span');
+    melMirLabel.className = 'body-label';
+    melMirLabel.textContent = 'Mel-Mir';
+    melMirPlanet.appendChild(melMirLabel);
+    melMirPlanet.addEventListener('click', () => {
+      state.selected = 'mel-mir';
+      state.viewMode = 'orbit';
+      state.buildMenuOpen = false;
+      renderSystem();
+      renderInfo();
+    });
+    solarSystem.appendChild(melMirPlanet);
+
+    let previousMelMirFrameTime = null;
+    const animateMelMir = (timestamp) => {
+      if (!solarSystem.isConnected || !melMirPlanet.isConnected) return;
+      if (previousMelMirFrameTime !== null) {
+        const deltaSeconds = Math.min(0.1, (timestamp - previousMelMirFrameTime) / 1000);
+        system3MelMirAngle += (60 / 540) * deltaSeconds;
+      }
+      const x = Math.cos(system3MelMirAngle) * 540;
+      const y = Math.sin(system3MelMirAngle) * 540;
+      melMirPlanet.style.left = `calc(50% + ${x}px)`;
+      melMirPlanet.style.top = `calc(50% + ${y}px)`;
+      previousMelMirFrameTime = timestamp;
+      requestAnimationFrame(animateMelMir);
+    };
+    requestAnimationFrame(animateMelMir);
+
     const nox = bodies.nox;
     const noxPlanet = document.createElement('button');
     noxPlanet.type = 'button';
@@ -2434,10 +2477,12 @@ function renderSystem() {
 
     const buildMenuTriggerButton = document.querySelector('#open-build-menu-button');
     if (buildMenuTriggerButton) {
-      buildMenuTriggerButton.disabled = !noxDiscovered;
-      buildMenuTriggerButton.textContent = noxDiscovered ? '🏗️ Gebäudeübersicht öffnen' : '🔒 Nox muss zuerst entdeckt werden';
+      const selectedPlanetId = state.selected === 'mel-mir' ? 'mel-mir' : 'nox';
+      const selectedPlanetDiscovered = isPlanetDiscovered(selectedPlanetId);
+      buildMenuTriggerButton.disabled = !selectedPlanetDiscovered;
+      buildMenuTriggerButton.textContent = selectedPlanetDiscovered ? '🏗️ Gebäudeübersicht öffnen' : `🔒 ${bodies[selectedPlanetId].name} muss zuerst entdeckt werden`;
     }
-    infoPanel.innerHTML = '<h2>🌌 Sonnensystem 3</h2><p class="hint">Ein bislang unerforschtes Sternensystem. Nox ist der erste Planet. Stationiere Erkundungssatelliten, um ihn freizuschalten.</p>';
+    infoPanel.innerHTML = '<h2>🌌 Sonnensystem 3</h2><p class="hint">Ein bislang unerforschtes Sternensystem. Nox und Mel-Mir sind bislang unerforscht. Stationiere Erkundungssatelliten, um die Planeten freizuschalten.</p>';
     updateSolarSystemSelector();
     return;
   }
