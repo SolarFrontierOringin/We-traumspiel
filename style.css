@@ -6392,3 +6392,34 @@ body.player-medals-window-open{overflow:hidden}
     font-size:12px !important;
   }
 }
+
+
+/* Mel-Mir – grünlich-mystischer Planet im dritten Sonnensystem */
+.system3-mel-mir-orbit{
+  position:absolute;left:50%;top:50%;
+  width:1080px;height:1080px;
+  transform:translate(-50%,-50%);
+  border:1px solid rgba(105,255,170,.22);
+  border-radius:50%;
+  box-shadow:0 0 14px rgba(80,255,150,.12),inset 0 0 12px rgba(80,255,150,.035);
+  pointer-events:none;z-index:2;
+}
+.body.mel-mir{
+  width:55px;height:55px;min-width:55px;min-height:55px;
+  border:1px solid rgba(139,255,174,.95);
+  border-radius:50%;
+  background:
+    radial-gradient(ellipse at 68% 34%,rgba(190,255,195,.8) 0%,transparent 18%),
+    radial-gradient(ellipse at 30% 65%,rgba(26,116,76,.9) 0%,transparent 38%),
+    radial-gradient(circle at 34% 28%,#b4e8a4 0%,#4c9e69 28%,#174b3a 62%,#061b17 100%);
+  box-shadow:inset -7px -5px 9px rgba(0,0,0,.8),0 0 9px rgba(95,255,155,.9),0 0 24px rgba(65,255,145,.55);
+  overflow:visible;
+}
+.body.mel-mir::before{
+  content:"";position:absolute;inset:-5px;border:1px solid rgba(117,255,172,.75);
+  border-radius:50%;box-shadow:0 0 8px rgba(95,255,155,.85),0 0 18px rgba(65,255,145,.42);
+  pointer-events:none;
+}
+.body.mel-mir .body-label{
+  color:#caffd8;text-shadow:0 0 7px rgba(70,255,145,.95),0 1px 3px #000;
+}
