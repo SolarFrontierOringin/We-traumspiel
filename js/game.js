@@ -3325,7 +3325,7 @@ function renderTopResources() {
     'stone','ice','coal','gas','crudeOil','polymers','rubber','plastics','wood','biomass','co2','carbon','oxygen','iron','goldOre','gold','steel','silicon','lithium',
     'copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','microchip','nanochips',
     'hydrogen','helium','helium3','uranium','processedUranium','nuclearFuel','ionium','plutonium','bauxite','aluminiumOxide',
-    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread',
+    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','grapes','wine','vegetables','bread',
     'vehicles','luxuryFurniture'
   ];
   const planetRows = Object.entries(bodies)
@@ -3447,7 +3447,7 @@ function refreshTopResourceValues() {
     'stone','ice','coal','gas','crudeOil','polymers','rubber','plastics','wood','biomass','co2','carbon','oxygen','iron','goldOre','gold','steel','silicon','lithium',
     'copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','microchip','nanochips',
     'hydrogen','helium','helium3','uranium','processedUranium','nuclearFuel','ionium','plutonium','bauxite','aluminiumOxide',
-    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','vegetables','bread',
+    'aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','grapes','wine','vegetables','bread',
     'vehicles','luxuryFurniture'
   ];
   let needsRebuild = !table;
