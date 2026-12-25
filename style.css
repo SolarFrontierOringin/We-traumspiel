@@ -6142,3 +6142,253 @@ body.player-medals-window-open{overflow:hidden}
   color:#fff1bd;font-size:12px;font-weight:800;white-space:nowrap;
   text-shadow:0 0 5px #ffbd54,0 1px 4px #000;pointer-events:none;
 }
+
+
+/* TEST GRAFIK HEAD – ausschließlich Kopfzeile */
+.sfo-main-header{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:8px;
+  margin:8px 13px 6px;
+}
+.sfo-main-header .sfo-brand-area{order:1;min-width:0;width:100%}
+.sfo-brand-title{
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:7px;
+  width:100%;
+  min-width:0;
+  min-height:54px;
+  margin:0;
+  padding:10px 12px;
+  border:1px solid rgba(75,157,201,.55);
+  border-radius:12px;
+  background:linear-gradient(110deg,rgba(8,25,43,.98),rgba(7,15,29,.98));
+  color:#dceeff;
+  font-family:'Chakra Petch',sans-serif;
+  font-size:clamp(14px,4.15vw,25px);
+  font-weight:700;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  line-height:1.15;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:clip;
+  text-shadow:0 0 8px rgba(72,170,230,.22);
+  box-shadow:inset 0 0 16px rgba(45,124,180,.08),0 0 12px rgba(24,92,145,.08);
+}
+.sfo-brand-version{
+  display:inline-block;
+  flex:0 0 auto;
+  margin:0 0 0 auto;
+  padding-left:5px;
+  color:#9eb8ce;
+  font-family:'Chakra Petch',sans-serif;
+  font-size:clamp(9px,2.4vw,13px);
+  font-style:normal;
+  font-weight:500;
+  letter-spacing:.02em;
+  text-transform:none;
+  white-space:nowrap;
+}
+.sfo-main-header .header-actions{
+  order:2;
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap !important;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:7px;
+  width:100%;
+  min-width:0;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  padding:2px 1px 5px;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x;
+  overscroll-behavior-x:contain;
+}
+.sfo-main-header .header-actions::-webkit-scrollbar{display:none}
+.sfo-main-header .header-actions>*{
+  flex:0 0 auto !important;
+  white-space:nowrap;
+}
+.sfo-main-header .header-actions>.game-clock-panel{
+  flex-basis:210px !important;
+  width:210px !important;
+  min-width:210px !important;
+  margin:0;
+}
+.sfo-main-header .header-actions>.game-clock-panel .game-clock-summary{
+  min-height:58px;
+}
+@media(max-width:380px){
+  .sfo-brand-title{font-size:13px;padding:9px 8px;gap:4px}
+  .sfo-brand-version{font-size:9px;padding-left:2px}
+  .sfo-main-header .header-actions{gap:6px}
+}
+
+
+/* Acht Navigationselemente in einer gemeinsamen horizontalen Scroll-Leiste.
+   Die Marken-/Titelleiste bleibt unverändert. */
+.sfo-main-header .header-actions > .sfo-shortcut-tiles{
+  display:contents !important;
+}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile{
+  box-sizing:border-box !important;
+  display:inline-flex !important;
+  flex:0 0 auto !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:6px !important;
+  width:auto !important;
+  min-width:112px !important;
+  max-width:none !important;
+  min-height:42px !important;
+  height:42px !important;
+  padding:0 10px !important;
+  border-radius:10px !important;
+  white-space:nowrap !important;
+}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile strong{
+  font-size:12px !important;
+  line-height:1 !important;
+}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile small{
+  display:none !important;
+}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile .sfo-shortcut-icon{
+  font-size:15px !important;
+  line-height:1 !important;
+}
+
+
+/* Kopfzeilen-Kacheln: kompakte 36–38px-Leiste mit Akzentfarben */
+.sfo-main-header .header-actions{
+  display:flex !important;
+  flex-wrap:nowrap !important;
+  align-items:center !important;
+  gap:6px !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  white-space:nowrap !important;
+  max-width:100% !important;
+  padding:2px 0 5px !important;
+  scrollbar-width:none !important;
+  -webkit-overflow-scrolling:touch;
+}
+.sfo-main-header .header-actions::-webkit-scrollbar{display:none !important}
+.sfo-main-header .header-actions > #online-player-indicator,
+.sfo-main-header .header-actions > #global-chat-toggle,
+.sfo-main-header .header-actions > #market-button,
+.sfo-main-header .header-actions > #main-menu-button,
+.sfo-main-header .header-actions > #game-clock-panel .game-clock-summary,
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile{
+  box-sizing:border-box !important;
+  display:inline-flex !important;
+  flex:0 0 auto !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:5px !important;
+  width:auto !important;
+  min-width:0 !important;
+  max-width:none !important;
+  min-height:36px !important;
+  height:36px !important;
+  padding:0 10px !important;
+  border-radius:11px !important;
+  font-size:13px !important;
+  line-height:1 !important;
+  white-space:nowrap !important;
+  box-shadow:none !important;
+}
+.sfo-main-header .header-actions > #online-player-indicator{
+  min-width:48px !important;
+  color:#d9ffe9 !important;
+  background:linear-gradient(135deg,#123d32,#17634a) !important;
+  border:1px solid #35b982 !important;
+}
+.sfo-main-header .header-actions > #global-chat-toggle{
+  color:#e7f2ff !important;
+  background:linear-gradient(135deg,#182b43,#263c59) !important;
+  border:1px solid #526b8b !important;
+}
+.sfo-main-header .header-actions > #market-button{
+  color:#dffff5 !important;
+  background:linear-gradient(135deg,#126c5d,#168b78) !important;
+  border:1px solid #42c9a5 !important;
+}
+.sfo-main-header .header-actions > #main-menu-button{
+  color:#e1f4ff !important;
+  background:linear-gradient(135deg,#123b59,#155b80) !important;
+  border:1px solid #329bd0 !important;
+}
+.sfo-main-header .header-actions > #game-clock-panel{
+  flex:0 0 auto !important;
+  min-width:0 !important;
+}
+.sfo-main-header .header-actions > #game-clock-panel .game-clock-summary{
+  display:flex !important;
+  min-width:0 !important;
+  padding:0 10px !important;
+  gap:5px !important;
+  color:#f0f5ff !important;
+  background:linear-gradient(135deg,#252b3b,#303b50) !important;
+  border:1px solid #64748b !important;
+}
+.sfo-main-header .header-actions > #game-clock-panel .game-clock-caption{
+  display:none !important;
+}
+.sfo-main-header .header-actions > #game-clock-panel .game-clock-summary strong{
+  flex:0 0 auto !important;
+  font-size:13px !important;
+  line-height:1 !important;
+}
+.sfo-main-header .header-actions > #game-clock-panel .game-clock-chevron{font-size:11px !important}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile{
+  color:#eff6ff !important;
+  background:linear-gradient(135deg,#18334d,#214b69) !important;
+  border:1px solid #4d8bb5 !important;
+}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > #open-solar-system-selector{
+  background:linear-gradient(135deg,#173b68,#245b91) !important;
+  border-color:#4b91d0 !important;
+}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > #shortcut-resource-toggle{
+  background:linear-gradient(135deg,#57401b,#795b25) !important;
+  border-color:#bd913d !important;
+}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > #shortcut-construction-toggle{
+  background:linear-gradient(135deg,#40305f,#5b4382) !important;
+  border-color:#9877ca !important;
+}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile strong{
+  font-size:12px !important;
+  line-height:1 !important;
+}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile small{display:none !important}
+.sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile .sfo-shortcut-icon{
+  font-size:14px !important;
+  line-height:1 !important;
+}
+@media(max-width:600px){
+  .sfo-main-header .header-actions{gap:5px !important}
+  .sfo-main-header .header-actions > #online-player-indicator,
+  .sfo-main-header .header-actions > #global-chat-toggle,
+  .sfo-main-header .header-actions > #market-button,
+  .sfo-main-header .header-actions > #main-menu-button,
+  .sfo-main-header .header-actions > #game-clock-panel .game-clock-summary,
+  .sfo-main-header .header-actions > .sfo-shortcut-tiles > .sfo-shortcut-tile{
+    min-height:36px !important;
+    height:36px !important;
+    padding-left:8px !important;
+    padding-right:8px !important;
+    font-size:12px !important;
+  }
+}
