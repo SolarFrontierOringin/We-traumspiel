@@ -6470,3 +6470,12 @@ body.player-medals-window-open{overflow:hidden}
 .solar-system-size-toggle:active{
   background:#17436a;
 }
+
+
+/* Der Fensterknopf gehört ausschließlich zur Spielansicht, nicht zur Startseite. */
+body:has(#startup-intro:not([hidden])) .solar-system-size-toggle{
+  display:none !important;
+}
+.solar-system-size-toggle{
+  z-index:30;
+}
