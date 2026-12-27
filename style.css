@@ -1476,6 +1476,7 @@ body > .planet-build-menu .planet-build-header {
 .research-category-toggle::before{content:'＋';color:#8fbfff;font-size:16px;flex:0 0 18px}
 .research-category.is-open>.research-category-toggle::before{content:'−'}
 .research-category-toggle:focus-visible{outline:2px solid #36cfff;outline-offset:-3px}
+.research-category-toggle{position:relative;z-index:1;min-height:58px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:rgba(80,160,255,.18)}
 .research-category-title{flex:1;min-width:0;line-height:1.35}
 .research-category-count{font-size:11px;font-weight:700;color:#aab8ce;text-align:right;white-space:nowrap}
 .research-category>.research-tree{display:grid;gap:10px;padding:12px;position:relative}
@@ -5315,10 +5316,14 @@ body.tasks-window-open .orbit {
   z-index: 2147483000 !important;
   width: auto !important;
   max-width: 980px;
-  max-height: none !important;
+  height: auto !important;
+  max-height: calc(100vh - 20px) !important;
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px) !important;
+  overflow-x: hidden !important;
   overflow-y: auto !important;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   margin: auto !important;
   border: 1px solid #385071 !important;
   border-radius: 16px !important;
@@ -6422,4 +6427,46 @@ body.player-medals-window-open{overflow:hidden}
 }
 .body.mel-mir .body-label{
   color:#caffd8;text-shadow:0 0 7px rgba(70,255,145,.95),0 1px 3px #000;
+}
+
+
+/* Sonnensystem: kompakte 50%-Ansicht per Schaltknopf */
+.solar-system-frame{
+  position:relative;
+  width:100%;
+  min-width:0;
+}
+.solar-system-frame.is-minimized{width:50%}
+.solar-system-viewport.is-minimized{
+  /* Nur das Ansichtsfenster wird verkleinert; die Karte darin bleibt unverändert. */
+  width:100% !important;
+  height:39vh !important;
+  min-height:240px !important;
+  aspect-ratio:auto !important;
+  display:block;
+  overflow:auto !important;
+}
+.solar-system-size-toggle{
+  position:absolute;
+  top:10px;
+  right:10px;
+  z-index:2147482000;
+  width:42px;
+  height:42px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:1px solid #55d9ff;
+  border-radius:11px;
+  background:rgba(5,18,34,.94);
+  color:#e8faff;
+  font-size:27px;
+  font-weight:700;
+  line-height:1;
+  box-shadow:0 0 12px rgba(40,190,255,.28);
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.solar-system-size-toggle:active{
+  background:#17436a;
 }
