@@ -66,6 +66,16 @@ function formatResearchTime(seconds) {
 function renderResearch() {
   const panel = document.querySelector('#research-content');
   if (!panel) return;
+  // Beim Live-Refresh geöffnete Kategorien und Scrollposition erhalten.
+  // Sonst werden die Kategorien während einer laufenden Forschung alle 250 ms
+  // zurückgesetzt und lassen sich auf manchen Touch-Geräten kaum öffnen.
+  const hadRenderedCategories = !!panel.querySelector('.research-categories');
+  const previouslyOpenCategories = new Set(
+    Array.from(panel.querySelectorAll('.research-category.is-open'))
+      .map(category => category.dataset.categoryTitle)
+      .filter(Boolean)
+  );
+  const previousScrollTop = panel.parentElement ? panel.parentElement.scrollTop : 0;
   const activeTab = panel.dataset.activeResearchTab || 'tree';
   if (activeTab === 'orders') {
     renderResearchOrders(panel);
@@ -285,14 +295,18 @@ function renderResearch() {
     category.dataset.categoryTitle = title;
     categoryList.appendChild(category);
     heading.remove();
-    const shouldOpen = index === 0 || (!!active && cards.some(card => card.querySelector(`[data-research="${active.key}"]`)));
+    const shouldOpen = hadRenderedCategories
+      ? previouslyOpenCategories.has(title)
+      : (index === 0 || (!!active && cards.some(card => card.querySelector(`[data-research="${active.key}"]`))));
     if (shouldOpen) {
       category.classList.add('is-open');
       toggle.setAttribute('aria-expanded', 'true');
       tree.hidden = false;
     }
-    toggle.addEventListener('click', () => {
-      const isOpen = category.classList.toggle('is-open');
+    toggle.addEventListener('click', (event) => {
+      event.preventDefault();
+      const isOpen = !category.classList.contains('is-open');
+      category.classList.toggle('is-open', isOpen);
       toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       tree.hidden = !isOpen;
     });
@@ -309,6 +323,9 @@ function renderResearch() {
     if (overview) ordered.push(overview);
     ordered.push(categoryHead, categoryList);
     panel.replaceChildren(...ordered);
+    if (hadRenderedCategories && panel.parentElement) {
+      panel.parentElement.scrollTop = previousScrollTop;
+    }
   }
   panel.querySelectorAll('[data-research-tab]').forEach(button => button.addEventListener('click', () => {
     panel.dataset.activeResearchTab = button.dataset.researchTab;
