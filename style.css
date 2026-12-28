@@ -6546,3 +6546,18 @@ body:has(#startup-intro:not([hidden])) .solar-system-size-toggle{
   box-shadow: 0 0 12px rgba(65,150,255,.9), 0 0 22px rgba(255,210,70,.5), inset -8px -6px 12px rgba(0,0,40,.7);
   border: 1px solid #8bcaff;
 }
+
+/* Kompakte, horizontal scrollbar angeordnete Planetendaten-Kacheln */
+.planet-metric-strip{
+  display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;
+  white-space:nowrap;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;padding:2px 0 8px;margin:0 0 8px;min-width:0;
+}
+.planet-metric-tile{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;
+  height:38px;min-height:38px;padding:0 13px;border:1px solid #344967;
+  border-radius:999px;background:#101d30;color:#e8f0fc;box-sizing:border-box;
+  font-size:13px;line-height:1;
+}
+.planet-metric-tile strong{font-size:13px;font-weight:700;white-space:nowrap}
+.planet-metric-icon{font-size:16px;line-height:1;display:inline-flex;align-items:center}
