@@ -45,11 +45,35 @@ bodies['mel-mir'] = {
   explorationProgress: 0, explorationUnlocked: false
 };
 
+// Neue Planeten des dritten Sonnensystems.
+bodies.feurethox = {
+  id: 'feurethox', name: 'Feurethox', type: 'Gesteinsplanet', className: 'feurethox',
+  diameterKm: 15000, temperature: 'Unbekannt', orbit: 15,
+  resources: {}, storage: {}, orbitStorage: {}, orbitSatellites: [],
+  hasSurface: true, hasOrbitView: true,
+  atmosphere: {
+    gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 4 * Math.PI * (15000 / 2) ** 2 * 4 * 0.8, nitrogen: 0 },
+    totalGas: 4 * Math.PI * (15000 / 2) ** 2 * 4 * 0.8, oxygen: 0, ruleVersion: '4t-km2-v1'
+  },
+  explorationProgress: 0, explorationUnlocked: false
+};
+bodies.iretopin = {
+  id: 'iretopin', name: 'Iretopin', type: 'Gesteinsplanet', className: 'iretopin',
+  diameterKm: 22391, temperature: 'Unbekannt', orbit: 90,
+  resources: {}, storage: {}, orbitStorage: {}, orbitSatellites: [],
+  hasSurface: true, hasOrbitView: true,
+  atmosphere: {
+    gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: 0, nitrogen: 0 },
+    totalGas: 0, oxygen: 0, ruleVersion: '4t-km2-v1'
+  },
+  explorationProgress: 0, explorationUnlocked: false
+};
+
 // Drittes Sonnensystem: Stammdaten und feste Positionen der Neonsterne.
 // Die eigentliche Darstellung und Interaktion bleibt in game.js.
 const thirdSolarSystem = {
   id: 'system3', name: 'Sonnensystem 3',
-  bodies: [bodies['mel-mir'], bodies.nox],
+  bodies: [bodies.feurethox, bodies.iretopin, bodies['mel-mir'], bodies.nox],
   neonStarPositions: [
     [180, 190], [470, 120], [790, 260], [1120, 150], [1510, 210],
     [1870, 330], [280, 590], [620, 760], [980, 610], [1390, 720],

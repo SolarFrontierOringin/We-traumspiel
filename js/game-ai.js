@@ -894,7 +894,19 @@ function organizeFlightCenterTabs() {
   const plannerIntro = document.createElement('div');
   plannerIntro.className = 'flight-order-planner-intro';
   plannerIntro.innerHTML = '<strong>Neuen Flugauftrag planen</strong><small>Auftragsart, Route, Fracht und Raketensteuerung werden in dieser Ansicht zusammengeführt. Raketen werden nicht automatisch zugewiesen.</small>';
-  planner.append(plannerIntro, orderTypeNav, goodsGroup, cyclicGroup, colonistGroup);
+  const autoReturnControl = document.createElement('button');
+  autoReturnControl.type = 'button';
+  autoReturnControl.className = 'flight-order-type-button auto-return-earth-toggle';
+  autoReturnControl.setAttribute('aria-pressed', window.SFO_AUTO_RETURN_EARTH ? 'true' : 'false');
+  const paintAutoReturn = () => {
+    const enabled = !!window.SFO_AUTO_RETURN_EARTH;
+    autoReturnControl.classList.toggle('active', enabled);
+    autoReturnControl.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    autoReturnControl.innerHTML = `<strong>${enabled ? '↩️ Automatischer Rückflug: EIN' : '↩️ Automatischer Rückflug zur Erde'}</strong><small>${enabled ? 'Erde → Luna: Rückstart nach Ankunft aktiviert' : 'Optional für Transporte von der Erde zum Mond'}</small>`;
+  };
+  autoReturnControl.addEventListener('click', () => { window.SFO_AUTO_RETURN_EARTH = !window.SFO_AUTO_RETURN_EARTH; paintAutoReturn(); });
+  paintAutoReturn();
+  planner.append(plannerIntro, orderTypeNav, autoReturnControl, goodsGroup, cyclicGroup, colonistGroup);
   activateOrderType(orderTypes.some(type => type.id === flightOrderType) ? flightOrderType : 'goods');
 
   // Kompakte Flottenübersicht mit den vorhandenen Bestandswerten; keine neuen Bestände oder Mechaniken.

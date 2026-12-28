@@ -9,7 +9,7 @@
 // Solar Frontier: Origins – gemeinsames Atmosphären- und CO₂-Modul.
 // CO₂-Verwaltungsfenster bleibt sichtbar, seine alten Einträge/Emissionen sind deaktiviert.
 const ATMOSPHERE_TONS_PER_KM2_PER_BAR = 4;
-const PLANET_DIAMETERS_KM = {verdantia:35000,terogoda:15122,terragosil:5000,mercury:2600,venus:7200,earth:6370,luna:1738,mars:3390,jupiter:69911,saturn:58232,uranus:25326,neptune:24622,pluto:1919,ceres:582,io:3643,nivaris:9842,noxaris:6400,elyndra:25000,themepatin:5190,pyrophor:3942,rethroxid:1988};
+const PLANET_DIAMETERS_KM = {feurethox:15000,iretopin:22391,nox:8000,'mel-mir':10000,verdantia:35000,terogoda:15122,terragosil:5000,mercury:2600,venus:7200,earth:6370,luna:1738,mars:3390,jupiter:69911,saturn:58232,uranus:25326,neptune:24622,pluto:1919,ceres:582,io:3643,nivaris:9842,noxaris:6400,elyndra:25000,themepatin:5190,pyrophor:3942,rethroxid:1988};
 function planetSurfaceAreaKm2(id){const d=Number(bodies[id]?.diameterKm||PLANET_DIAMETERS_KM[id]||0);return d>0?4*Math.PI*(d/2)**2:0;}
 function atmosphericPressureFromMass(id,mass){const a=planetSurfaceAreaKm2(id);return a>0?Math.max(0,Number(mass)||0)/(a*ATMOSPHERE_TONS_PER_KM2_PER_BAR):0;}
 function atmosphereMassForPressure(id,bar){const a=planetSurfaceAreaKm2(id);return a>0&&bar>0?a*ATMOSPHERE_TONS_PER_KM2_PER_BAR*bar:0;}

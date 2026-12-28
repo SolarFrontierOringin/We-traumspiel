@@ -439,6 +439,17 @@ const taskTypes = {
         ? '○ Die letzten Seiten werden analysiert.'
         : 'Kosten bei Annahme: 10.000 FP · 100.000 GD · 3 freie Forscher.',
     isComplete: () => !!state.tasks?.completed?.crazy_researcher_first_info
+  },
+  questionable_species_update: {
+    group: 'questionableSpecies',
+    name: 'Kommt in Update 2.0.0',
+    description: '',
+    target: 1,
+    unit: 'Update',
+    comingSoon: true,
+    getProgress: () => 0,
+    getDetails: () => 'Kommt in Update 2.0.0',
+    isComplete: () => false
   }
 };
 
@@ -620,15 +631,21 @@ function renderTasks() {
     newHome: '🌍 Die neue Heimat',
     atom: '⚛️ Projekt Atom',
     crazyResearch: '🧪 Der Verrückte Forscher',
-    researchConcept: '📚 Forschungskonzept'
+    researchConcept: '📚 Forschungskonzept',
+    questionableSpecies: '👽 Eine fragwürdige Spezies'
   };
-  const groupOrder = ['start', 'lesson1', 'lesson2', 'moon', 'newHome', 'atom', 'crazyResearch', 'researchConcept'];
+  const groupOrder = ['start', 'lesson1', 'lesson2', 'moon', 'newHome', 'atom', 'crazyResearch', 'researchConcept', 'questionableSpecies'];
   const taskGroups = groupOrder.map(id => ({
     id, label: taskGroupLabels[id],
     keys: Object.keys(taskTypes).filter(key => taskTypes[key].group === id)
   }));
   const renderTaskCard = key => {
     const t = taskTypes[key], progress = taskProgress(key), done = taskIsComplete(key);
+    if (t.comingSoon) {
+      return `<div class="task-card task-pending task-collapsed" data-task-card="${key}">
+        <div class="task-title"><strong>🔒 ${t.name}</strong></div>
+      </div>`;
+    }
     const percent = t.target > 0 ? Math.min(100, Math.floor(progress / t.target * 100)) : 0;
     const displayProgress = t.timedAcceptDurationMs
       ? formatGameDuration(progress / 1000)

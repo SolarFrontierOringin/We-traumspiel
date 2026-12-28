@@ -235,7 +235,7 @@ function gameNow() {
   // Mobile-Browser pausieren die Spielwelt im Hintergrund, statt beim Zurückkehren
   // einen großen Zeitsprung und einen unkontrollierten Verbrauchsschub auszulösen.
   if (typeof document !== 'undefined' && !document.hidden) {
-    gameClockElapsedMs += realDelta * 5 * gameSpeed;
+    gameClockElapsedMs += realDelta * 7 * gameSpeed;
   }
   gameClockLastReal = realNow;
   return gameClockElapsedMs;
@@ -257,7 +257,7 @@ function updateGameClockDisplay(now = gameNow()) {
     const pad = n => String(n).padStart(2, '0');
     clock.textContent = `${pad(date.getUTCDate())}.${pad(date.getUTCMonth()+1)}.${date.getUTCFullYear()} · ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
   }
-  if (speedLabel) speedLabel.textContent = `x${gameSpeed} · ${5 * gameSpeed} Spielsek./Sek.`;
+  if (speedLabel) speedLabel.textContent = `x${gameSpeed} · ${7 * gameSpeed} Spielsek./Sek.`;
   document.querySelectorAll('[data-game-speed]').forEach(button => {
     const active = Number(button.dataset.gameSpeed) === gameSpeed;
     button.classList.toggle('active', active);
@@ -2296,6 +2296,8 @@ let system2OrbitAngles = null;
 // Umlaufwinkel des nicht anklickbaren Sterns HD-OLIK in Sonnensystem 3.
 let system3HdOlikAngle = -Math.PI / 2;
 let system3MelMirAngle = -Math.PI / 2;
+let system3FeurethoxAngle = 0;
+let system3IretopinAngle = Math.PI / 2;
 
 function renderSystem() {
   // Scrollpositionen vor dem DOM-Neuaufbau sichern. Auf Mobilgeräten kann
@@ -2359,6 +2361,60 @@ function renderSystem() {
       boundary.setAttribute('aria-hidden', 'true');
       solarSystem.appendChild(boundary);
     });
+
+    // Feurethox und Iretopin: eigene Umlaufbahnen und dieselbe Entdeckungslogik
+    // wie die übrigen unentdeckten Planeten. Die Größen auf der Karte sind 35 bzw. 40 px.
+    const system3NewPlanets = [
+      { id: 'feurethox', radius: 15, speed: 10, angleKey: 'feurethox', size: 35 },
+      { id: 'iretopin', radius: 90, speed: 15, angleKey: 'iretopin', size: 40 }
+    ];
+    const system3PlanetAnimations = [];
+    system3NewPlanets.forEach(config => {
+      const body = bodies[config.id];
+      const orbit = document.createElement('div');
+      orbit.className = `system3-planet-orbit system3-${config.id}-orbit`;
+      orbit.style.width = `${config.radius * 2}px`;
+      orbit.style.height = `${config.radius * 2}px`;
+      solarSystem.appendChild(orbit);
+      const planet = document.createElement('button');
+      planet.type = 'button';
+      const discovered = isPlanetDiscovered(body.id);
+      planet.className = `body ${body.className}${discovered ? '' : ' planet-undiscovered'}`;
+      planet.style.width = `${config.size}px`;
+      planet.style.height = `${config.size}px`;
+      planet.setAttribute('aria-label', body.name);
+      planet.title = discovered ? body.name : `${body.name} · noch nicht entdeckt (${Math.max(0, Number(body.explorationProgress) || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %)`;
+      const label = document.createElement('span');
+      label.className = 'body-label';
+      label.textContent = body.name;
+      planet.appendChild(label);
+      planet.addEventListener('click', () => {
+        state.selected = body.id;
+        state.viewMode = 'orbit';
+        state.buildMenuOpen = false;
+        renderSystem();
+        renderInfo();
+      });
+      solarSystem.appendChild(planet);
+      system3PlanetAnimations.push({ config, planet, previous: null });
+    });
+    const animateSystem3NewPlanets = timestamp => {
+      if (!solarSystem.isConnected) return;
+      system3PlanetAnimations.forEach(item => {
+        if (item.previous !== null) {
+          const dt = Math.min(0.1, (timestamp - item.previous) / 1000);
+          const angleName = item.config.angleKey === 'feurethox' ? 'system3FeurethoxAngle' : 'system3IretopinAngle';
+          if (angleName === 'system3FeurethoxAngle') system3FeurethoxAngle += (item.config.speed / item.config.radius) * dt;
+          else system3IretopinAngle += (item.config.speed / item.config.radius) * dt;
+        }
+        const angle = item.config.angleKey === 'feurethox' ? system3FeurethoxAngle : system3IretopinAngle;
+        item.planet.style.left = `calc(50% + ${Math.cos(angle) * item.config.radius}px)`;
+        item.planet.style.top = `calc(50% + ${Math.sin(angle) * item.config.radius}px)`;
+        item.previous = timestamp;
+      });
+      requestAnimationFrame(animateSystem3NewPlanets);
+    };
+    requestAnimationFrame(animateSystem3NewPlanets);
 
     // Nox liegt exakt 1.000 px vom Mittelpunkt entfernt. Der Ring markiert
     // seine Umlaufbahn; der Planet selbst trägt zusätzlich seinen Neonring.
@@ -2477,12 +2533,12 @@ function renderSystem() {
 
     const buildMenuTriggerButton = document.querySelector('#open-build-menu-button');
     if (buildMenuTriggerButton) {
-      const selectedPlanetId = state.selected === 'mel-mir' ? 'mel-mir' : 'nox';
+      const selectedPlanetId = thirdSolarSystem.bodies.some(body => body.id === state.selected) ? state.selected : 'nox';
       const selectedPlanetDiscovered = isPlanetDiscovered(selectedPlanetId);
       buildMenuTriggerButton.disabled = !selectedPlanetDiscovered;
       buildMenuTriggerButton.textContent = selectedPlanetDiscovered ? '🏗️ Gebäudeübersicht öffnen' : `🔒 ${bodies[selectedPlanetId].name} muss zuerst entdeckt werden`;
     }
-    infoPanel.innerHTML = '<h2>🌌 Sonnensystem 3</h2><p class="hint">Ein bislang unerforschtes Sternensystem. Nox und Mel-Mir sind bislang unerforscht. Stationiere Erkundungssatelliten, um die Planeten freizuschalten.</p>';
+    infoPanel.innerHTML = '<h2>🌌 Sonnensystem 3</h2><p class="hint">Ein bislang unerforschtes Sternensystem. Feurethox, Iretopin, Nox und Mel-Mir sind bislang unerforscht. Stationiere Erkundungssatelliten, um die Planeten freizuschalten.</p>';
     updateSolarSystemSelector();
     return;
   }
@@ -4256,15 +4312,14 @@ function renderOrbitInfo(body) {
         return `<div class="stat"><span>🚀 ${r.name}</span><strong>${phase}</strong></div>`;
       }).join('')
     : '<p class="hint">Keine Raketen in diesem Orbit.</p>';
-  return `<h2>🛰️ ${body.name} – Orbit</h2>
-    <p class="hint">Orbitalansicht · Raumverkehr und zukünftige Orbitalstationen</p>
+  return `<header class="planet-header"><div class="planet-info"><span class="planet-icon">${state.selected === 'earth' ? '🌍' : state.selected === 'nivaris' ? '🌌' : '🪐'}</span><div class="planet-heading-text"><div class="planet-title">${body.name}</div><div class="planet-sub">${body.type} · Orbit</div></div></div>${renderPlanetViewSwitch()}<button id="planet-build-menu-button" class="build-btn" type="button" ${state.selected === 'sun' ? 'disabled' : ''}>🏗️ Baumenü</button></header>
+    <div class="planet-detail-content"><p class="hint">Orbitalansicht · Raumverkehr und zukünftige Orbitalstationen</p>
     <div class="stat"><span>🌡️ Planetentemperatur</span><strong>${planetTemperatureCelsius(state.selected).toFixed(0)} °C</strong></div>
     <div class="stat"><span>☀️ Sonnensegel in diesem Orbit</span><strong>${orbitalSolarSailCount(state.selected)}</strong></div>
     <div class="stat"><span>❄️ Kühlung durch Sonnensegel</span><strong>-${orbitalSolarSailCount(state.selected) * 10} °C</strong></div>
     <div class="stat"><span>🌞 Planetare Wärmesegel</span><strong>${orbitalWarmingSailCount(state.selected)}</strong></div>
     <div class="stat"><span>🔥 Erwärmung durch Wärmesegel</span><strong>+${orbitalWarmingSailCount(state.selected) * 10} °C</strong></div>
     ${body.atmosphere?.pressure ? `<div class="stat"><span>Atmosphärendruck</span><strong>${body.atmosphere.pressure} bar</strong></div>` : ''}
-    ${renderPlanetViewSwitch()}
     ${renderPlanetExplorationPanel(state.selected, body)}
     ${renderElectricityPanel(state.selected)}
     <details class="planet-storage-details"><summary>📦 Lager im Orbit · ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details>
@@ -4274,7 +4329,7 @@ function renderOrbitInfo(body) {
     <div class="stat"><span>Raketen auf Oberfläche</span><strong>${landed.length}</strong></div>
     <div class="stat"><span>Gesamt im Raumverkehr</span><strong>${orbitalRockets.length}</strong></div>
     <hr>${renderAtmospherePanel(state.selected)}<h3>🚀 Raumverkehr</h3>${rocketList}
-    <hr>`;
+    <hr></div>`;
 }
 
 function captureDetailsOpenState(container) {
@@ -4479,7 +4534,7 @@ function getSatelliteOrbitKey(body) {
 
 function getActiveSatelliteSystemBodies() {
   if (activeSolarSystemId === 'system2') return futureSolarSystem.bodies;
-  if (activeSolarSystemId === 'system3') return bodies.nox ? [Object.assign(bodies.nox, { id: 'nox' })] : [];
+  if (activeSolarSystemId === 'system3') return thirdSolarSystem.bodies || [];
   const system2Ids = new Set(futureSolarSystem.bodies.map(item => item.id));
   return Object.entries(bodies)
     .filter(([id]) => !system2Ids.has(id) && id !== 'nox')
@@ -4632,7 +4687,7 @@ function renderPlanetExplorationPanel(planetId, body) {
 
 function renderInfoInternal() {
   if (activeSolarSystemId === 'system3') {
-    const system3Body = state.selected === 'nox' ? bodies.nox : null;
+    const system3Body = thirdSolarSystem.bodies.find(item => item.id === state.selected) || null;
     if (system3Body) renderSystem2PlanetInfo(system3Body);
     return;
   }
@@ -4659,6 +4714,7 @@ function renderInfoInternal() {
   if (state.viewMode === 'orbit') {
     infoPanel.innerHTML = renderOrbitInfo(body) + renderFreightPanel(state.selected);
     bindFreightPanel(state.selected);
+    infoPanel.querySelector("#planet-build-menu-button")?.addEventListener("click", () => document.querySelector("#open-build-menu-button")?.click());
     bindPlanetViewControls();
     bindPlanetResourceDetails();
     bindSystem2OrbitSatelliteControls(body);
@@ -4671,7 +4727,8 @@ function renderInfoInternal() {
   const currentColonists = colonistsOnPlanet(state.selected);
   const currentHousingCapacity = housingCapacity(state.selected);
   const currentHousingFree = Math.max(0, currentHousingCapacity - currentColonists);
-  infoPanel.innerHTML = `<h2>${state.selected === 'earth' ? '🌍' : state.selected === 'nivaris' ? '🌌' : '🪐'} ${body.name}</h2><p class="hint">${body.type}</p><div class="stat"><span>Durchmesser</span><strong>${Number(body.diameterKm || PLANET_DIAMETERS_KM[state.selected] || 0).toLocaleString('de-DE')} km</strong></div>${['jupiter','saturn','uranus','neptune'].includes(state.selected) ? `<div class="stat"><span>Oberfläche</span><strong>${typeof planetSurfaceAreaKm2 === 'function' ? planetSurfaceAreaKm2(state.selected).toLocaleString('de-DE', { maximumFractionDigits: 0 }) : '–'} km²</strong></div>` : ''}${body.description ? `<p class="hint">${body.description}</p><p class="hint"><strong>Der Beginn einer mystischen Reise …</strong></p>` : ''}${state.selected === 'nivaris' ? '<button type="button" id="nivaris-message-btn">Nachricht</button>' : ''}${renderPlanetViewSwitch()}${renderPlanetExplorationPanel(state.selected, body)}<div class="stat"><span>Temperatur</span><strong>${planetTemperatureCelsius(state.selected).toFixed(0) + ' °C'}</strong></div><div class="stat colonists-planet-count"><span>👥 Kolonisten auf ${body.name}</span><strong data-planet-colonists="${state.selected}">${currentColonists.toLocaleString('de-DE')}</strong></div><div class="stat housing-planet-count"><span>🏠 Wohnraum</span><strong data-planet-housing="${state.selected}">${currentColonists.toLocaleString('de-DE')} / ${currentHousingCapacity.toLocaleString('de-DE')} · ${currentHousingFree.toLocaleString('de-DE')} frei</strong></div>${renderAtmospherePanel(state.selected)}<details class="planet-resources-details" data-planet-resources="${state.selected}"><summary><span>🌐 Rohstoffe auf dem Planeten</span></summary><div class="planet-resources-content">${resourceRows(body)}</div></details><details class="planet-storage-details"><summary>📦 Lager auf ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details><hr><details class="planet-economy-details"><summary><span>🏭 Gebäude auf ${body.name}</span><strong>${totalBuildingsOnPlanet(state.selected)} Gebäude</strong></summary>${renderPlanetBuildingSummary(state.selected)}</details><hr>`;
+  infoPanel.innerHTML = `<header class="planet-header"><div class="planet-info"><span class="planet-icon">${state.selected === 'earth' ? '🌍' : state.selected === 'nivaris' ? '🌌' : '🪐'}</span><div class="planet-heading-text"><div class="planet-title">${body.name}</div><div class="planet-sub">${body.type}</div></div></div>${renderPlanetViewSwitch()}<button id="planet-build-menu-button" class="build-btn" type="button" ${state.selected === 'sun' ? 'disabled' : ''}>🏗️ Baumenü</button></header><div class="planet-detail-content"><div class="stat"><span>Durchmesser</span><strong>${Number(body.diameterKm || PLANET_DIAMETERS_KM[state.selected] || 0).toLocaleString('de-DE')} km</strong></div>${['jupiter','saturn','uranus','neptune'].includes(state.selected) ? `<div class="stat"><span>Oberfläche</span><strong>${typeof planetSurfaceAreaKm2 === 'function' ? planetSurfaceAreaKm2(state.selected).toLocaleString('de-DE', { maximumFractionDigits: 0 }) : '–'} km²</strong></div>` : ''}${body.description ? `<p class="hint">${body.description}</p><p class="hint"><strong>Der Beginn einer mystischen Reise …</strong></p>` : ''}${state.selected === 'nivaris' ? '<button type="button" id="nivaris-message-btn">Nachricht</button>' : ''}${renderPlanetExplorationPanel(state.selected, body)}<div class="stat"><span>Temperatur</span><strong>${planetTemperatureCelsius(state.selected).toFixed(0) + ' °C'}</strong></div><div class="stat colonists-planet-count"><span>👥 Kolonisten auf ${body.name}</span><strong data-planet-colonists="${state.selected}">${currentColonists.toLocaleString('de-DE')}</strong></div><div class="stat housing-planet-count"><span>🏠 Wohnraum</span><strong data-planet-housing="${state.selected}">${currentColonists.toLocaleString('de-DE')} / ${currentHousingCapacity.toLocaleString('de-DE')} · ${currentHousingFree.toLocaleString('de-DE')} frei</strong></div>${renderAtmospherePanel(state.selected)}<details class="planet-resources-details" data-planet-resources="${state.selected}"><summary><span>🌐 Rohstoffe auf dem Planeten</span></summary><div class="planet-resources-content">${resourceRows(body)}</div></details><details class="planet-storage-details"><summary>📦 Lager auf ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details><hr><details class="planet-economy-details"><summary><span>🏭 Gebäude auf ${body.name}</span><strong>${totalBuildingsOnPlanet(state.selected)} Gebäude</strong></summary>${renderPlanetBuildingSummary(state.selected)}</details><hr></div>`;
+  infoPanel.querySelector("#planet-build-menu-button")?.addEventListener("click", () => document.querySelector("#open-build-menu-button")?.click());
   bindPlanetViewControls();
   // Lektion 1: direkt am tatsächlich angezeigten Atmosphären-Panel der Erde
   // lauschen. Das Panel wird im Oberflächen-Infofenster erzeugt, nicht im Orbit.
@@ -5502,6 +5559,7 @@ function launchHercules1(source, destination, quantity) {
       started: gameNow(),
       duration,
       ...flightPlan,
+      autoReturnEarth: !!window.SFO_AUTO_RETURN_EARTH,
       status: 'outbound',
       capacity: 120,
       cargo: { resource: rocketCargoResource, amount: amountPerRocket }
@@ -5556,7 +5614,8 @@ function launchHercules2(source, destination) {
     targetMode,
     started: gameNow(),
     duration,
-    status: 'outbound',
+    autoReturnEarth: !!window.SFO_AUTO_RETURN_EARTH,
+      status: 'outbound',
     capacity: 300,
     compartments: 3,
     cargo: cargo
@@ -5587,7 +5646,8 @@ function launchAtlas1(source, destination) {
   for (const slot of cargo) if (Number(sourceStorage[slot.resource] || 0) + 0.000001 < slot.amount) return;
   for (const slot of cargo) { sourceStorage[slot.resource] = Number(sourceStorage[slot.resource] || 0) - slot.amount; if (Math.abs(sourceStorage[slot.resource]) < 0.000001) sourceStorage[slot.resource] = 0; }
   changeRocketStock('atlas1',source,sourceMode,-1);
-  rockets.push({ id: Date.now() + Math.random(), ...flightPlan, name: rocketTypes.atlas1.name, type: 'atlas1', from: source, to: destination, fromMode: sourceMode, targetMode, started: gameNow(), duration: flightPlan.flightDurationMs, status: 'outbound', capacity: 500, compartments: 3, cargo: cargo });
+  rockets.push({ id: Date.now() + Math.random(), ...flightPlan, name: rocketTypes.atlas1.name, type: 'atlas1', from: source, to: destination, fromMode: sourceMode, targetMode, started: gameNow(), duration: flightPlan.flightDurationMs, autoReturnEarth: !!window.SFO_AUTO_RETURN_EARTH,
+      status: 'outbound', capacity: 500, compartments: 3, cargo: cargo });
   recordLunaFlight(destination);
   renderInfo(); renderTopResources(); saveGame(false);
 }
@@ -5615,7 +5675,8 @@ function launchTitan1(source, destination) {
   for (const slot of cargo) { sourceStorage[slot.resource] = Number(sourceStorage[slot.resource] || 0) - slot.amount; if (Math.abs(sourceStorage[slot.resource]) < 0.000001) sourceStorage[slot.resource] = 0; }
   changeRocketStock('titan1',source,sourceMode,-1);
   const duration = flightPlan.flightDurationMs;
-  rockets.push({ id: Date.now() + Math.random(), ...flightPlan, name: rocketTypes.titan1.name, type: 'titan1', from: source, to: destination, fromMode: sourceMode, targetMode, started: gameNow(), duration, status: 'outbound', capacity: 1500, compartments: 3, cargo });
+  rockets.push({ id: Date.now() + Math.random(), ...flightPlan, name: rocketTypes.titan1.name, type: 'titan1', from: source, to: destination, fromMode: sourceMode, targetMode, started: gameNow(), duration, autoReturnEarth: !!window.SFO_AUTO_RETURN_EARTH,
+      status: 'outbound', capacity: 1500, compartments: 3, cargo });
   recordLunaFlight(destination);
   renderInfo(); renderTopResources(); saveGame(false);
 }
@@ -5644,7 +5705,8 @@ function launchAdler1(source, destination) {
   for (const slot of cargo) { sourceStorage[slot.resource] = Number(sourceStorage[slot.resource] || 0) - slot.amount; if (Math.abs(sourceStorage[slot.resource]) < 0.000001) sourceStorage[slot.resource] = 0; }
   changeRocketStock('adler1',source,sourceMode,-1);
   const duration = flightPlan.flightDurationMs;
-  rockets.push({ id: Date.now() + Math.random(), ...flightPlan, name: rocketTypes.adler1.name, type: 'adler1', from: source, to: destination, fromMode: sourceMode, targetMode, started: gameNow(), duration, status: 'outbound', capacity: 10000, compartments: 3, cargo });
+  rockets.push({ id: Date.now() + Math.random(), ...flightPlan, name: rocketTypes.adler1.name, type: 'adler1', from: source, to: destination, fromMode: sourceMode, targetMode, started: gameNow(), duration, autoReturnEarth: !!window.SFO_AUTO_RETURN_EARTH,
+      status: 'outbound', capacity: 10000, compartments: 3, cargo });
   recordLunaFlight(destination);
   renderInfo(); renderTopResources(); saveGame(false);
 }
@@ -5668,7 +5730,8 @@ function launchTankRocket() {
   if (!flightPlan) return rocketLaunchError('Die Flugstrecke konnte nicht berechnet werden.');
   ensureLiquidTankData(source).liquidFuel.surface = Math.max(0, sourceFuel - amount);
   rocketStockTankRocket[source] = Math.max(0, Number(rocketStockTankRocket[source] || 0) - 1);
-  rockets.push({ id: Date.now() + Math.random(), ...flightPlan, name: rocketTypes.tankRocket.name, type: 'tankRocket', from: source, to: destination, fromMode: 'surface', targetMode: 'orbit', started: gameNow(), duration: flightPlan.flightDurationMs, status: 'outbound', capacity: 10000, cargo: [], fuelCargoLiters: amount, fuelDelivered: false });
+  rockets.push({ id: Date.now() + Math.random(), ...flightPlan, name: rocketTypes.tankRocket.name, type: 'tankRocket', from: source, to: destination, fromMode: 'surface', targetMode: 'orbit', started: gameNow(), duration: flightPlan.flightDurationMs, autoReturnEarth: !!window.SFO_AUTO_RETURN_EARTH,
+      status: 'outbound', capacity: 10000, cargo: [], fuelCargoLiters: amount, fuelDelivered: false });
   renderInfo(); renderTopResources(); saveGame(false);
 }
 function launchColonistShuttle() {
@@ -5702,7 +5765,8 @@ function launchColonistShuttle() {
     id: Date.now() + Math.random(), name: rocketTypes.colonistShuttle.name, type: 'colonistShuttle',
     from: source, to: destination, fromMode: 'surface', targetMode: 'surface',
     started: gameNow(), duration: flightPlan.flightDurationMs, ...flightPlan,
-    status: 'outbound', capacity: 25, passengers, cargo: [], supplyCargo: { bread, water }, cargoDelivered: false
+    autoReturnEarth: !!window.SFO_AUTO_RETURN_EARTH,
+      status: 'outbound', capacity: 25, passengers, cargo: [], supplyCargo: { bread, water }, cargoDelivered: false
   });
   recordLunaFlight(destination);
   renderInfo(); renderTopResources(); saveGame(false);
@@ -5741,7 +5805,8 @@ function returnRocket(rocketId, cargoResource = null, cargoAmount = 0) {
 }
 
 function renderRocketWindow(body) {
-  if (state.viewMode === 'orbit') return '';
+  // Die Flugzentrale muss auch aus der Orbit-Ansicht vollständig erreichbar sein.
+  // Die Raketenverwaltung wird ausschließlich dort gerendert und darf nicht vom Ansichtsmodus abhängen.
   const source = state.selected;
   ensureRocketData(source);
   if (source === 'sun') return '';
@@ -5821,10 +5886,10 @@ function renderRocketWindow(body) {
       const cargoState = isShuttle ? (r.status === 'landed' ? '🧑‍🚀 Passagiere und Versorgung angekommen' : (r.message || '🧑‍🚀 Passagiere und Versorgung an Bord')) : r.status === 'orbit' && r.targetMode !== 'orbit' ? '📦 Fracht an Bord' : '📦 Fracht entladen';
       const returnControls = isShuttle ? '' : `<div class="rocket-return-box"><select class="rocket-return-resource" data-rocket-id="${r.id}"><option value="">Keine Rückfracht</option>${returnOptions}</select><input class="rocket-return-amount" data-rocket-id="${r.id}" type="number" min="0" max="${maxCapacity}" step="0.01" value="0"><button class="rocket-return" data-rocket-id="${r.id}">↩️ Zurück nach ${bodies[r.from].name}</button></div>`;
       const shuttleReturnButton = isShuttle ? `<button class="rocket-return" data-rocket-id="${r.id}">↩️ Shuttle zurück nach ${bodies[r.from].name}</button>` : '';
-      return `<div class="rocket-flight arrived"><strong>🚀 ${r.name}</strong><span>📍 ${bodies[r.to].name} (${r.targetMode === 'orbit' ? 'Orbit' : 'Oberfläche erreichbar'}) · ${phase}</span><div class="rocket-cargo">${cargoState}: ${cargoText}</div>${landButton}${returnControls}${shuttleReturnButton}<small>${flightTimeLabel} · Rückflug ${bodies[r.to].name} → ${bodies[r.from].name}: ${(Number(r.flightDurationSeconds) || flightDurationSeconds(r.from, r.fromMode === 'orbit' ? 'orbit' : 'surface')).toLocaleString('de-DE',{maximumFractionDigits:1})} Ingame-Sekunden${isShuttle ? '' : ` · max. ${maxCapacity} t/L`}</small></div>`;
+      return `<div class="rocket-flight arrived"><strong>🚀 ${r.name}</strong><span>📍 ${bodies[r.to].name} (${r.targetMode === 'orbit' ? 'Orbit' : 'Oberfläche erreichbar'}) · ${phase}</span><div class="rocket-cargo">${cargoState}: ${cargoText}</div>${landButton}${returnControls}${shuttleReturnButton}<small class="rocket-flight-time" data-flight-start="${r.started}" data-flight-duration="${r.duration}">${flightTimeLabel}</small><small>Rückflug ${bodies[r.to].name} → ${bodies[r.from].name}: ${(Number(r.flightDurationSeconds) || flightDurationSeconds(r.from, r.fromMode === 'orbit' ? 'orbit' : 'surface')).toLocaleString('de-DE',{maximumFractionDigits:1})} Ingame-Sekunden${isShuttle ? '' : ` · max. ${maxCapacity} t/L`}</small></div>`;
     }
-    if (r.status === 'returning') return `<div class="rocket-flight"><strong>🚀 ${r.name}</strong><span>↩️ ${(bodies[r.fromReturn] || bodies[r.from]).name} → ${bodies[r.to].name}</span><div class="rocket-cargo">📦 Rückflug</div><div class="rocket-progress"><i style="width:${pct}%"></i></div><small>${flightTimeLabel}</small></div>`;
-    return `<div class="rocket-flight"><strong>🚀 ${r.name || r.type || `Rakete ${rocketIndex + 1}`}</strong><span>🚀 ${bodies[r.from].name} → ${bodies[r.to].name}</span><div class="rocket-cargo">📦 ${cargoText}</div><div class="rocket-progress"><i style="width:${pct}%"></i></div><small>${flightTimeLabel}</small></div>`;
+    if (r.status === 'returning') return `<div class="rocket-flight"><strong>🚀 ${r.name}</strong><span>↩️ ${(bodies[r.fromReturn] || bodies[r.from]).name} → ${bodies[r.to].name}</span><div class="rocket-cargo">📦 Rückflug</div><div class="rocket-progress"><i style="width:${pct}%"></i></div><small class="rocket-flight-time" data-flight-start="${r.started}" data-flight-duration="${r.duration}">${flightTimeLabel}</small></div>`;
+    return `<div class="rocket-flight"><strong>🚀 ${r.name || r.type || `Rakete ${rocketIndex + 1}`}</strong><span>🚀 ${bodies[r.from].name} → ${bodies[r.to].name}</span><div class="rocket-cargo">📦 ${cargoText}</div><div class="rocket-progress"><i style="width:${pct}%"></i></div><small class="rocket-flight-time" data-flight-start="${r.started}" data-flight-duration="${r.duration}">${flightTimeLabel}</small></div>`;
     } catch (rocketRenderError) {
       console.error(`Rakete ${rocketIndex + 1} konnte in der Flugzentrale nicht angezeigt werden:`, rocketRenderError, r);
       const fromName = bodies[r?.from]?.name || 'Unbekannter Startort';
@@ -6473,6 +6538,11 @@ function updateRockets(now) {
             rocket.cargoDelivered = true;
           }
         }
+        if (rocket.autoReturnEarth && rocket.from === 'earth' && rocket.to === 'luna' && rocket.status === 'landed') {
+          // Nach der Landung auf Luna automatisch ohne Rückfracht zur Erde starten.
+          returnRocket(rocket.id, null, 0);
+          rocket.autoReturnEarth = false;
+        }
       } else if (rocket.status === 'returning') {
         // Rückkehr immer vollständig abschließen: Rückfracht verbuchen UND Rakete
         // wieder dem Bestand ihres ursprünglichen Startortes gutschreiben.
@@ -6501,6 +6571,15 @@ function updateRockets(now) {
       rocketUiChanged = true;
     }
   }
+  document.querySelectorAll('.rocket-flight-time[data-flight-start][data-flight-duration]').forEach(label => {
+    const started = Number(label.dataset.flightStart) || now;
+    const duration = Math.max(0, Number(label.dataset.flightDuration) || 0);
+    const elapsed = Math.max(0, (now - started) / 1000);
+    const total = duration / 1000;
+    const passed = Math.min(elapsed, total);
+    const remaining = Math.max(0, total - elapsed);
+    label.textContent = `Flugzeit: ${total.toFixed(1)} s · vergangen: ${passed.toFixed(1)} s · Rest: ${remaining.toFixed(1)} s`;
+  });
   if (rocketUiChanged) {
     renderInfo();
     renderTopResources();
