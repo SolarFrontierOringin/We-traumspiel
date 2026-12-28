@@ -6479,3 +6479,70 @@ body:has(#startup-intro:not([hidden])) .solar-system-size-toggle{
 .solar-system-size-toggle{
   z-index:30;
 }
+
+
+/* Kompakte Planeten-Kopfzeile im Informationsbereich */
+.planet-header{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 12px;margin:0 0 14px;background:#10192b;
+  border:1px solid #24344f;border-radius:16px;min-width:0;
+}
+.planet-info{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.planet-icon{font-size:26px;line-height:1;flex:0 0 auto}
+.planet-heading-text{min-width:0}
+.planet-title{font-size:16px;font-weight:700;color:#fff;line-height:1.1;white-space:nowrap}
+.planet-sub{font-size:11px;color:#93a3bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.planet-header .planet-view-switch{
+  display:flex;align-items:center;gap:2px;flex:0 0 auto;
+  background:#0a111f;border:1px solid #24344f;border-radius:999px;padding:2px;
+}
+.planet-header .view-switch-btn{
+  border:0;background:transparent;color:#93a3bd;font-size:12px;font-weight:600;
+  padding:6px 9px;border-radius:999px;white-space:nowrap;min-height:30px;
+}
+.planet-header .view-switch-btn.active{background:#2589ff;color:#fff}
+.planet-header .build-btn{
+  flex:0 0 auto;background:#182338;border:1px solid #354764;color:#e8eef7;
+  font-size:12px;font-weight:600;padding:7px 10px;border-radius:10px;
+  white-space:nowrap;min-height:32px;
+}
+.planet-header .build-btn:disabled{opacity:.55}
+.planet-detail-content{min-width:0}
+@media(max-width:430px){
+  .planet-header{gap:6px;padding:8px 9px}
+  .planet-icon{font-size:23px}
+  .planet-title{font-size:14px}
+  .planet-header .view-switch-btn{font-size:11px;padding:6px 7px}
+  .planet-header .build-btn{font-size:11px;padding:6px 7px}
+}
+@media(max-width:360px){
+  .planet-header{gap:4px;padding:7px 6px}
+  .planet-icon{font-size:20px}
+  .planet-title{font-size:13px}
+  .planet-sub{font-size:10px}
+  .planet-header .view-switch-btn{font-size:10px;padding:5px 5px}
+  .planet-header .build-btn{font-size:10px;padding:5px 6px}
+}
+
+/* Der alte System-Button bleibt für die bestehende Steuerlogik im DOM, wird aber nicht separat angezeigt. */
+.solar-system-column > #open-build-menu-button{display:none!important}
+
+
+/* Planeten des dritten Sonnensystems */
+.system3-planet-orbit {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  border: 1px solid rgba(120, 210, 255, .32); border-radius: 50%;
+  pointer-events: none;
+}
+.system3-feurethox-orbit { border-color: rgba(255, 75, 35, .55); }
+.system3-iretopin-orbit { border-color: rgba(100, 175, 255, .42); }
+.body.feurethox {
+  border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffb09a 0%, #ff3b22 30%, #a50032 62%, #390020 100%);
+  box-shadow: 0 0 12px #ff321e, 0 0 26px rgba(255, 25, 45, .8), inset -7px -5px 10px rgba(20,0,20,.75);
+  border: 1px solid #ff7b5c;
+}
+.body.iretopin {
+  border-radius: 50%; background: radial-gradient(circle at 30% 28%, #fff1a1 0%, #ffd34a 24%, #368bdc 52%, #092e80 100%);
+  box-shadow: 0 0 12px rgba(65,150,255,.9), 0 0 22px rgba(255,210,70,.5), inset -8px -6px 12px rgba(0,0,40,.7);
+  border: 1px solid #8bcaff;
+}
