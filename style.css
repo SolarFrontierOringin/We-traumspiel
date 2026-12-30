@@ -6655,3 +6655,25 @@ body > #satellite-center-panel:not([hidden]),
 .satellite-registry-actions button{min-width:0;min-height:44px;padding:9px 10px;font-size:13px;line-height:1.25;white-space:normal}
 .satellite-registry-actions button:disabled{opacity:.45}
 @media(max-width:420px){.satellite-registry-actions{grid-template-columns:1fr}.satellite-registry-card{padding:12px}}
+
+
+/* Satelliten stationieren: kompakte, horizontal scrollbar Pillen wie die Planeten-Metriken */
+.satellite-station-strip{
+  display:flex;align-items:center;gap:8px;
+  overflow-x:auto;overflow-y:hidden;white-space:nowrap;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;padding:3px 1px 8px;margin:8px 0 14px;min-width:0;
+}
+.satellite-station-pill{
+  appearance:none;-webkit-appearance:none;flex:0 0 36px;
+  width:36px;height:36px;min-width:36px;min-height:36px;
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:0;border:1px solid #344967;border-radius:999px;
+  background:#101d30;color:#e8f0fc;box-sizing:border-box;
+  font:inherit;cursor:pointer;line-height:1;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+.satellite-station-pill span{font-size:18px;line-height:1}
+.satellite-station-pill:active{background:#1b3150;border-color:#6a9bcf;transform:scale(.97)}
+.satellite-station-pill:focus-visible{outline:2px solid #65b7ff;outline-offset:2px}
+.satellite-station-pill:disabled{opacity:.45;cursor:not-allowed}
