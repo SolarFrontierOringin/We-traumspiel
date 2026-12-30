@@ -327,6 +327,53 @@
     notify(`${moved} Entdeckungssatellit${moved === 1 ? '' : 'en'} zurück ins Lager gebracht.`);
   }
 
+  function findOrbitSatellite(planetId, satelliteId) {
+    const target = bodies[planetId];
+    if (!target || !Array.isArray(target.orbitSatellites)) return null;
+    const index = target.orbitSatellites.findIndex((sat, i) =>
+      String(sat?.id || sat?.satelliteId || `SAT-${planetId}-${i + 1}`) === String(satelliteId)
+    );
+    return index >= 0 ? { target, satellite: target.orbitSatellites[index], index } : null;
+  }
+
+  function returnSingleSatelliteToStorage(planetId, satelliteId) {
+    const center = ensureSatelliteCenter();
+    const found = findOrbitSatellite(planetId, satelliteId);
+    if (!found) return notify('Dieser Satellit wurde nicht gefunden. Bitte die Verwaltung aktualisieren.', false);
+    const { target, satellite, index } = found;
+    let storageKey;
+    let label;
+    if (satellite.type === 'researchSatellite') { storageKey = 'stored'; label = 'Forschungssatellit'; }
+    else if (satellite.type === 'explorationSatellite') { storageKey = 'storedExploration'; label = 'Entdeckungssatellit'; }
+    else if (satellite.type === 'moduleSatellite' || satellite.type === 'modulSatellite') { storageKey = 'storedModule'; label = 'Modulsatellit'; }
+    else return notify('Dieser Satellitentyp kann derzeit nicht ins Lager zurückgeholt werden.', false);
+    if (Number(center[storageKey] || 0) >= SATELLITE_STORAGE_CAPACITY) return notify(`Das Lager für ${label} ist voll.`, false);
+    target.orbitSatellites.splice(index, 1);
+    center[storageKey] = Math.max(0, Number(center[storageKey] || 0)) + 1;
+    if (satellite.type === 'researchSatellite') center.lastFpTickAt = gameNow();
+    if (satellite.type === 'explorationSatellite') target.explorationLastTickAt = gameNow();
+    saveGame(false);
+    renderSatelliteCenterWindow();
+    if (typeof renderInfo === 'function' && state.selected === planetId) renderInfo();
+    notify(`${label} von ${target.name || planetId} ins Lager zurückgeholt.`);
+  }
+
+  function destroySingleSatellite(planetId, satelliteId) {
+    const found = findOrbitSatellite(planetId, satelliteId);
+    if (!found) return notify('Dieser Satellit wurde nicht gefunden. Bitte die Verwaltung aktualisieren.', false);
+    const { target, satellite, index } = found;
+    const id = String(satellite.id || satellite.satelliteId || satelliteId);
+    const name = String(satellite.name || 'Satellit');
+    if (!confirm(`${name} (${id}) bei ${target.name || planetId} wirklich endgültig zerstören? Dieser Vorgang kann nicht rückgängig gemacht werden.`)) return;
+    target.orbitSatellites.splice(index, 1);
+    if (satellite.type === 'researchSatellite') ensureSatelliteCenter().lastFpTickAt = gameNow();
+    if (satellite.type === 'explorationSatellite') target.explorationLastTickAt = gameNow();
+    saveGame(false);
+    renderSatelliteCenterWindow();
+    if (typeof renderInfo === 'function' && state.selected === planetId) renderInfo();
+    notify(`${name} wurde zerstört.`);
+  }
+
   let selectedSatelliteTargetPlanetId = null;
 
   function renderSatelliteCenterWindow() {
@@ -378,12 +425,25 @@
         <div class="unique-building-actions">
           <button type="button" class="primary-button" data-station-research-satellites>Forschungssatelliten stationieren</button>
           <button type="button" class="primary-button" data-station-exploration-satellite>Entdeckungssatelliten stationieren</button>
-          <button type="button" class="danger-button" data-destroy-exploration-satellites>Entdeckungssatelliten zerstören</button>
-          <button type="button" class="secondary-button" data-return-research-satellites>Forschungssatelliten ins Lager zurückholen</button>
-          <button type="button" class="secondary-button" data-return-exploration-satellites>Entdeckungssatelliten ins Lager zurückholen</button>
         </div>
-        <h3>📡 Stationierte Satelliten</h3>
-        <div class="satellite-registry-list">${satelliteBodies().flatMap(({id, body}) => (Array.isArray(body.orbitSatellites) ? body.orbitSatellites : []).map((sat, index) => `<div class="stat"><span>🛰️ ${String(sat.name || 'Satellit')} · ${String(sat.id || sat.satelliteId || `SAT-${id}-${index + 1}`)}<small class="hint">${String(sat.orbitId || `ORB-${String(id).toUpperCase()}`)} · ${String(body.name || id)}</small></span><strong>${sat.type === 'researchSatellite' ? 'Forschung' : sat.type === 'explorationSatellite' ? 'Entdeckung' : 'Satellit'}</strong></div>`)).join('') || '<p class="hint">Noch keine Satelliten in einem Planetenorbit.</p>'}</div>
+        <h3>📡 Satelliten im Einsatz</h3>
+        <p class="hint">Alle stationierten Satelliten mit ihrer eindeutigen ID und ihrem aktuellen Standort. Du kannst jeden Satelliten einzeln zurückholen oder zerstören.</p>
+        <div class="satellite-registry-list">${satelliteBodies().flatMap(({id, body}) => (Array.isArray(body.orbitSatellites) ? body.orbitSatellites : []).map((sat, index) => {
+          const satelliteId = String(sat.id || sat.satelliteId || `SAT-${id}-${index + 1}`);
+          const satelliteName = String(sat.name || 'Satellit');
+          const typeLabel = sat.type === 'researchSatellite' ? 'Forschungssatellit' : sat.type === 'explorationSatellite' ? 'Entdeckungssatellit' : (sat.type === 'moduleSatellite' || sat.type === 'modulSatellite') ? 'Modulsatellit' : String(sat.type || 'Satellit');
+          const returnable = ['researchSatellite', 'explorationSatellite', 'moduleSatellite', 'modulSatellite'].includes(sat.type);
+          return `<article class="satellite-registry-card">
+            <div class="satellite-registry-card-head"><strong>🛰️ ${satelliteName}</strong><span>${typeLabel}</span></div>
+            <div class="satellite-registry-id"><span>ID</span><code>${satelliteId}</code></div>
+            <div class="satellite-registry-location"><span>Aktueller Standort</span><strong>📍 ${String(body.name || id)}</strong><small>${String(sat.orbitId || `ORB-${String(id).toUpperCase()}`)}</small></div>
+            <div class="satellite-registry-actions">
+              <button type="button" class="secondary-button" data-return-single-satellite data-planet-id="${id}" data-satellite-id="${satelliteId}" ${returnable ? '' : 'disabled'}>↩ Ins Lager holen</button>
+              <button type="button" class="danger-button" data-destroy-single-satellite data-planet-id="${id}" data-satellite-id="${satelliteId}">🗑 Zerstören</button>
+            </div>
+            ${returnable ? '' : '<small class="hint">Für diesen Satellitentyp ist das Zurückholen ins Lager noch nicht verfügbar.</small>'}
+          </article>`;
+        })).join('') || '<p class="hint">Noch keine Satelliten in einem Planetenorbit.</p>'}</div>
       </section>`;
     const planetSelect = root.querySelector('#satellite-target-planet');
     if (planetSelect) {
@@ -702,7 +762,7 @@
     }
     if (!hq.built) {
       if (changed) saveGame(false);
-      if (document.querySelector('#satellite-center-panel') && !document.querySelector('#satellite-center-panel').hidden) renderSatelliteCenterWindow();
+      if (document.querySelector('#satellite-center-panel') && !document.querySelector('#satellite-center-panel').hidden && document.activeElement?.id !== 'satellite-target-planet' && document.activeElement?.id !== 'satellite-transfer-count') renderSatelliteCenterWindow();
       if (document.querySelector('#unique-buildings-panel') && !document.querySelector('#unique-buildings-panel').hidden) renderUniqueBuildings();
       return;
     }
@@ -1045,6 +1105,10 @@
       if (event.target.closest('[data-station-research-satellites]')) return stationResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-return-research-satellites]')) return returnResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-return-exploration-satellites]')) return returnExplorationSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
+      const returnSingle = event.target.closest('[data-return-single-satellite]');
+      if (returnSingle) return returnSingleSatelliteToStorage(returnSingle.dataset.planetId, returnSingle.dataset.satelliteId);
+      const destroySingle = event.target.closest('[data-destroy-single-satellite]');
+      if (destroySingle) return destroySingleSatellite(destroySingle.dataset.planetId, destroySingle.dataset.satelliteId);
       const siloBuild = event.target.closest('[data-build-rocket-silo]');
       if (siloBuild) return buildRocketSilo();
       if (event.target.closest('[data-build-nuclear-rockets]')) return enqueueNuclearRockets(document.querySelector('#nuclear-rocket-count')?.value);
@@ -1105,7 +1169,7 @@
         lastObservedGameTime = now;
         processTime(now);
         renderHQWindow();
-        if (document.querySelector('#satellite-center-panel') && !document.querySelector('#satellite-center-panel').hidden) renderSatelliteCenterWindow();
+        if (document.querySelector('#satellite-center-panel') && !document.querySelector('#satellite-center-panel').hidden && document.activeElement?.id !== 'satellite-target-planet' && document.activeElement?.id !== 'satellite-transfer-count') renderSatelliteCenterWindow();
         if (document.querySelector('#unique-buildings-panel') && !document.querySelector('#unique-buildings-panel').hidden) renderUniqueBuildings();
       }
     }, 1000);
