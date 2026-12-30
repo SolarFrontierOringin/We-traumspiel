@@ -4742,7 +4742,7 @@ function renderInfoInternal() {
   const currentColonists = colonistsOnPlanet(state.selected);
   const currentHousingCapacity = housingCapacity(state.selected);
   const currentHousingFree = Math.max(0, currentHousingCapacity - currentColonists);
-  infoPanel.innerHTML = `<header class="planet-header"><div class="planet-info"><span class="planet-icon">${state.selected === 'earth' ? '🌍' : state.selected === 'nivaris' ? '🌌' : '🪐'}</span><div class="planet-heading-text"><div class="planet-title">${body.name}</div><div class="planet-sub">${body.type}</div></div></div>${renderPlanetViewSwitch()}<button id="planet-build-menu-button" class="build-btn" type="button" ${state.selected === 'sun' ? 'disabled' : ''}>🏗️ Baumenü</button></header><div class="planet-detail-content"><div class="planet-metric-strip" aria-label="Planetendaten"><div class="planet-metric-tile" title="Durchmesser" aria-label="Durchmesser: ${Number(body.diameterKm || PLANET_DIAMETERS_KM[state.selected] || 0).toLocaleString('de-DE')} Kilometer"><span class="planet-metric-icon" aria-hidden="true">🌍↔</span><strong>${Number(body.diameterKm || PLANET_DIAMETERS_KM[state.selected] || 0).toLocaleString('de-DE')} km</strong></div><div class="planet-metric-tile" title="Temperatur" aria-label="Temperatur: ${planetTemperatureCelsius(state.selected).toFixed(0)} Grad Celsius"><span class="planet-metric-icon" aria-hidden="true">🌡️</span><strong>${planetTemperatureCelsius(state.selected).toFixed(0)} °C</strong></div><button type="button" class="planet-metric-tile planet-colonist-tile" id="planet-colonist-tile" aria-expanded="false" aria-controls="planet-colonist-popover" title="Kolonisten und Wohnraum"><span class="planet-metric-icon" aria-hidden="true">👥</span><strong>Kol. ${currentColonists.toLocaleString('de-DE')}</strong></button></div><div class="planet-colonist-popover" id="planet-colonist-popover" hidden><div><strong>👥 Kolonisten</strong><span>${currentColonists.toLocaleString('de-DE')}</span></div><div><strong>🏠 Wohnraum</strong><span>${currentColonists.toLocaleString('de-DE')} / ${currentHousingCapacity.toLocaleString('de-DE')}</span></div><div><strong>Freier Wohnraum</strong><span>${currentHousingFree.toLocaleString('de-DE')}</span></div></div>${['jupiter','saturn','uranus','neptune'].includes(state.selected) ? `<div class="stat"><span>Oberfläche</span><strong>${typeof planetSurfaceAreaKm2 === 'function' ? planetSurfaceAreaKm2(state.selected).toLocaleString('de-DE', { maximumFractionDigits: 0 }) : '–'} km²</strong></div>` : ''}${body.description ? `<p class="hint">${body.description}</p><p class="hint"><strong>Der Beginn einer mystischen Reise …</strong></p>` : ''}${state.selected === 'nivaris' ? '<button type="button" id="nivaris-message-btn">Nachricht</button>' : ''}${renderPlanetExplorationPanel(state.selected, body)}${renderAtmospherePanel(state.selected)}<details class="planet-resources-details" data-planet-resources="${state.selected}"><summary><span>🌐 Rohstoffe auf dem Planeten</span></summary><div class="planet-resources-content">${resourceRows(body)}</div></details><details class="planet-storage-details"><summary>📦 Lager auf ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details><hr><details class="planet-economy-details"><summary><span>🏭 Gebäude auf ${body.name}</span><strong>${totalBuildingsOnPlanet(state.selected)} Gebäude</strong></summary>${renderPlanetBuildingSummary(state.selected)}</details><hr></div>`;
+  infoPanel.innerHTML = `<header class="planet-header"><div class="planet-info"><span class="planet-icon">${state.selected === 'earth' ? '🌍' : state.selected === 'nivaris' ? '🌌' : '🪐'}</span><div class="planet-heading-text"><div class="planet-title">${body.name}</div><div class="planet-sub">${body.type}</div></div></div>${renderPlanetViewSwitch()}<button id="planet-build-menu-button" class="build-btn" type="button" ${state.selected === 'sun' ? 'disabled' : ''}>🏗️ Baumenü</button></header><div class="planet-detail-content"><div class="planet-metric-strip" aria-label="Planetendaten"><div class="planet-metric-tile" title="Durchmesser" aria-label="Durchmesser: ${Number(body.diameterKm || PLANET_DIAMETERS_KM[state.selected] || 0).toLocaleString('de-DE')} Kilometer"><span class="planet-metric-icon" aria-hidden="true">🌍↔</span><strong>${Number(body.diameterKm || PLANET_DIAMETERS_KM[state.selected] || 0).toLocaleString('de-DE')} km</strong></div><div class="planet-metric-tile" title="Temperatur" aria-label="Temperatur: ${planetTemperatureCelsius(state.selected).toFixed(0)} Grad Celsius"><span class="planet-metric-icon" aria-hidden="true">🌡️</span><strong>${planetTemperatureCelsius(state.selected).toFixed(0)} °C</strong></div><button type="button" class="planet-metric-tile planet-colonist-tile" id="planet-colonist-tile" aria-expanded="false" aria-controls="planet-colonist-popover" title="Kolonisten und Wohnraum"><span class="planet-metric-icon" aria-hidden="true">👥</span><strong>Kol. ${currentColonists.toLocaleString('de-DE')}</strong></button><button type="button" class="planet-metric-tile planet-atmosphere-tile" id="planet-atmosphere-tile" aria-expanded="false" aria-controls="planet-atmosphere-window" title="Atmosphäre öffnen"><span class="planet-metric-icon" aria-hidden="true">🌫️</span><strong>${(typeof atmosphericPressureFromMass === 'function' ? atmosphericPressureFromMass(state.selected, ensurePlanetAtmosphere(state.selected)?.totalGas || 0) : 0).toFixed(3)} bar</strong></button><button type="button" class="planet-metric-tile planet-resources-tile" id="planet-resources-tile" aria-expanded="false" aria-controls="planet-resources-window" title="Rohstoffe auf dem Planeten anzeigen"><span class="planet-metric-icon" aria-hidden="true">🌐</span><strong>Auf dem Planeten</strong></button></div><div class="planet-resources-window" id="planet-resources-window" hidden><div class="planet-resources-window-header"><div><strong>🌐 Auf dem Planeten</strong><small>${body.name} · Rohstoffvorkommen</small></div><button type="button" class="planet-resources-window-close" id="planet-resources-window-close" aria-label="Zurück zum Planeten">✕</button></div><div class="planet-resources-window-content">${resourceRows(body)}</div></div><div class="planet-atmosphere-window" id="planet-atmosphere-window" hidden><div class="planet-atmosphere-window-header"><div><strong>🌫️ Atmosphäre</strong><small>${body.name}</small></div><button type="button" class="planet-atmosphere-window-close" id="planet-atmosphere-window-close" aria-label="Zurück zum Planeten">✕</button></div>${renderAtmospherePanel(state.selected).replace(/^<details class="planet-atmosphere-details">\s*<summary>.*?<\/summary>/s, '').replace(/<\/details>\s*$/, '')}</div><div class="planet-colonist-popover" id="planet-colonist-popover" hidden><div><strong>👥 Kolonisten</strong><span>${currentColonists.toLocaleString('de-DE')}</span></div><div><strong>🏠 Wohnraum</strong><span>${currentColonists.toLocaleString('de-DE')} / ${currentHousingCapacity.toLocaleString('de-DE')}</span></div><div><strong>Freier Wohnraum</strong><span>${currentHousingFree.toLocaleString('de-DE')}</span></div></div>${['jupiter','saturn','uranus','neptune'].includes(state.selected) ? `<div class="stat"><span>Oberfläche</span><strong>${typeof planetSurfaceAreaKm2 === 'function' ? planetSurfaceAreaKm2(state.selected).toLocaleString('de-DE', { maximumFractionDigits: 0 }) : '–'} km²</strong></div>` : ''}${body.description ? `<p class="hint">${body.description}</p><p class="hint"><strong>Der Beginn einer mystischen Reise …</strong></p>` : ''}${state.selected === 'nivaris' ? '<button type="button" id="nivaris-message-btn">Nachricht</button>' : ''}${renderPlanetExplorationPanel(state.selected, body)}<details class="planet-storage-details"><summary>📦 Lager auf ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details><hr><details class="planet-economy-details"><summary><span>🏭 Gebäude auf ${body.name}</span><strong>${totalBuildingsOnPlanet(state.selected)} Gebäude</strong></summary>${renderPlanetBuildingSummary(state.selected)}</details><hr></div>`;
   infoPanel.querySelector("#planet-build-menu-button")?.addEventListener("click", () => document.querySelector("#open-build-menu-button")?.click());
   const colonistTile = infoPanel.querySelector("#planet-colonist-tile");
   const colonistPopover = infoPanel.querySelector("#planet-colonist-popover");
@@ -4751,13 +4751,52 @@ function renderInfoInternal() {
     colonistTile.setAttribute("aria-expanded", String(!isOpen));
     if (colonistPopover) colonistPopover.hidden = isOpen;
   });
-  bindPlanetViewControls();
-  // Lektion 1: direkt am tatsächlich angezeigten Atmosphären-Panel der Erde
-  // lauschen. Das Panel wird im Oberflächen-Infofenster erzeugt, nicht im Orbit.
-  const earthAtmosphereDetails = infoPanel.querySelector('.planet-atmosphere-details');
-  if (state.selected === 'earth' && earthAtmosphereDetails) {
-    earthAtmosphereDetails.addEventListener('toggle', () => {
-      if (!earthAtmosphereDetails.open) return;
+  const resourcesTile = infoPanel.querySelector('#planet-resources-tile');
+  document.querySelectorAll('#planet-resources-window').forEach(node => {
+    if (!infoPanel.contains(node)) node.remove();
+  });
+  const resourcesWindow = infoPanel.querySelector('#planet-resources-window');
+  if (resourcesWindow) document.body.appendChild(resourcesWindow);
+  const resourcesClose = resourcesWindow?.querySelector('#planet-resources-window-close');
+  const closeResourcesWindow = () => {
+    if (resourcesWindow) resourcesWindow.hidden = true;
+    resourcesTile?.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+  };
+  resourcesTile?.addEventListener('click', () => {
+    if (!resourcesWindow) return;
+    resourcesWindow.hidden = false;
+    resourcesTile.setAttribute('aria-expanded', 'true');
+    resourcesWindow.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+  });
+  resourcesClose?.addEventListener('click', closeResourcesWindow);
+
+  const atmosphereTile = infoPanel.querySelector('#planet-atmosphere-tile');
+  // Remove a stale overlay from a previous planet render, then portal this one to body.
+  document.querySelectorAll('#planet-atmosphere-window').forEach(node => {
+    if (!infoPanel.contains(node)) node.remove();
+  });
+  const atmosphereWindow = infoPanel.querySelector('#planet-atmosphere-window');
+  if (atmosphereWindow) document.body.appendChild(atmosphereWindow);
+  const atmosphereClose = atmosphereWindow?.querySelector('#planet-atmosphere-window-close');
+  const closeAtmosphereWindow = () => {
+    if (atmosphereWindow) atmosphereWindow.hidden = true;
+    atmosphereTile?.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+  };
+  atmosphereTile?.addEventListener('click', () => {
+    if (!atmosphereWindow) return;
+    atmosphereWindow.hidden = false;
+    atmosphereTile.setAttribute('aria-expanded', 'true');
+    atmosphereWindow.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+  });
+  atmosphereClose?.addEventListener('click', closeAtmosphereWindow);
+  const atmosphereDetails = atmosphereWindow?.querySelector('.planet-atmosphere-details');
+  if (state.selected === 'earth' && atmosphereDetails) {
+    atmosphereDetails.addEventListener('toggle', () => {
+      if (!atmosphereDetails.open) return;
       state.tasks = state.tasks || {};
       state.tasks.completed = state.tasks.completed || {};
       if (state.tasks.completed.lesson1_atmosphere_intro) return;
@@ -4767,12 +4806,13 @@ function renderInfoInternal() {
       if (typeof renderTasks === 'function') renderTasks();
     });
   }
+  const atmosphereReleaseButton = atmosphereWindow?.querySelector('#planet-atmosphere-release');
+  if (atmosphereReleaseButton) atmosphereReleaseButton.addEventListener('click', releasePlanetAtmosphereGas);
+  bindPlanetViewControls();
   bindPlanetResourceDetails();
   infoPanel.querySelectorAll('[data-destroy-exploration-satellite]').forEach(button => {
     button.addEventListener('click', () => window.destroyExplorationSatellite?.(button.dataset.destroyExplorationSatellite));
   });
-  const atmosphereReleaseButton = document.querySelector('#planet-atmosphere-release');
-  if (atmosphereReleaseButton) atmosphereReleaseButton.addEventListener('click', releasePlanetAtmosphereGas);
   const nivarisMessageButton = document.querySelector('#nivaris-message-btn');
   if (nivarisMessageButton) nivarisMessageButton.addEventListener('click', showNivarisMessage);
   applyLanguage();

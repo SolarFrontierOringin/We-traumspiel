@@ -53,7 +53,13 @@ const researchTypes = {
 };
 
 function researchLabCount() { return Number(getBuildingsOnPlanet('earth').researchLab || 0); }
-function researchPointProduction() { return researchLabCount() * 0.5; }
+function researchPointProduction() {
+  const laboratoryProduction = researchLabCount() * 0.5;
+  const satelliteProduction = typeof window.getSatelliteResearchPointProduction === 'function'
+    ? Number(window.getSatelliteResearchPointProduction()) || 0
+    : 0;
+  return laboratoryProduction + satelliteProduction;
+}
 function researchAvailable() { return researchLabCount() > 0; }
 
 function formatResearchTime(seconds) {

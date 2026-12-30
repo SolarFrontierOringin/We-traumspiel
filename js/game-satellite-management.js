@@ -86,7 +86,7 @@
       <p>2.000 t Stahl · 300 t Glas · 200 t Chips · 200 t Graphit · Bauzeit 4 Ingame-Stunden</p>
       <p class="hint">Lager: ${center.storedModule} / ${MODULE_SATELLITE_STORAGE_CAPACITY}</p>
       ${center.moduleProductionCompletesAt > now ? `<p class="hint">Modulsatellit in Produktion · noch ${formatGameDuration(center.moduleProductionCompletesAt - now)}</p>` : '<p class="hint">Derzeit kein Modulsatellit in Produktion.</p>'}
-      <button type="button" class="primary-button" data-start-module-satellite ${center.moduleProductionCompletesAt > now || center.storedModule >= MODULE_SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Modulsatellit bauen</button>
+      <button type="button" class="primary-button" data-start-module-satellite ${center.storedModule >= MODULE_SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Modulsatellit in Bauwarteschlange einreihen</button>
     `;
   }
 

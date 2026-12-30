@@ -144,6 +144,25 @@
     center.moduleProductionCompletesAt = Math.max(0, Number(center.moduleProductionCompletesAt) || 0);
     center.explorationProductionStartedAt = Math.max(0, Number(center.explorationProductionStartedAt) || 0);
     center.explorationProductionCompletesAt = Math.max(0, Number(center.explorationProductionCompletesAt) || 0);
+    if (!Array.isArray(center.satelliteBuildQueue)) center.satelliteBuildQueue = [];
+    if (!center.satelliteActiveBuild || typeof center.satelliteActiveBuild !== 'object') {
+      center.satelliteActiveBuild = null;
+      // Bereits bezahlte ältere Einzelproduktionen verlustfrei in eine gemeinsame Warteschlange übernehmen.
+      const legacy = [
+        { type: 'research', startedAt: center.productionStartedAt, completesAt: center.productionCompletesAt },
+        { type: 'exploration', startedAt: center.explorationProductionStartedAt, completesAt: center.explorationProductionCompletesAt },
+        { type: 'module', startedAt: center.moduleProductionStartedAt, completesAt: center.moduleProductionCompletesAt }
+      ].filter(item => item.completesAt > 0).sort((a, b) => a.completesAt - b.completesAt);
+      if (legacy.length) {
+        const first = legacy.shift();
+        center.satelliteActiveBuild = { type: first.type, startedAt: first.startedAt || 0, completesAt: first.completesAt, paid: true };
+        for (const item of legacy) center.satelliteBuildQueue.push({ type: item.type, paid: true, durationMs: Math.max(1, item.completesAt - (item.startedAt || 0)) });
+      }
+      center.productionStartedAt = center.productionCompletesAt = 0;
+      center.explorationProductionStartedAt = center.explorationProductionCompletesAt = 0;
+      center.moduleProductionStartedAt = center.moduleProductionCompletesAt = 0;
+    }
+    center.satelliteBuildQueue = center.satelliteBuildQueue.filter(item => item && ['research', 'exploration', 'module'].includes(item.type)).slice(0, 10);
     return center;
   }
 
@@ -169,8 +188,8 @@
   function demolishSatelliteCenter() {
     const center = ensureSatelliteCenter();
     if (!center.built) return;
-    if (center.stored > 0 || center.storedExploration > 0 || center.storedModule > 0 || center.productionCompletesAt > 0 || center.explorationProductionCompletesAt > 0 || center.moduleProductionCompletesAt > 0) {
-      return notify('Das Satellitenzentrum kann nicht abgerissen werden, solange Satelliten gelagert oder in Produktion sind. Bitte zuerst alle Lager leeren und alle Produktionen abschließen.', false);
+    if (center.stored > 0 || center.storedExploration > 0 || center.storedModule > 0 || center.satelliteActiveBuild || center.satelliteBuildQueue.length > 0 || center.productionCompletesAt > 0 || center.explorationProductionCompletesAt > 0 || center.moduleProductionCompletesAt > 0) {
+      return notify('Das Satellitenzentrum kann nicht abgerissen werden, solange Satelliten gelagert, in Produktion oder in der Bauwarteschlange sind. Bitte zuerst alles abschließen und die Lager leeren.', false);
     }
     if (!confirm('Satellitenzentrum wirklich abreißen? Du erhältst 75 % der Baukosten zurück. Stationierte Satelliten bleiben in ihren Orbits.')) return;
     const storage = getPlanetStorage('earth');
@@ -184,50 +203,105 @@
     notify('Satellitenzentrum abgerissen. 75 % der Baukosten wurden erstattet.');
   }
 
-  function startResearchSatelliteProduction() {
-    const center = ensureSatelliteCenter();
-    if (!center.built) return;
-    if (center.productionCompletesAt > 0) return notify('Ein Forschungssatellit befindet sich bereits in Produktion.', false);
-    if (center.stored >= SATELLITE_STORAGE_CAPACITY) return notify('Das Satellitenlager ist voll. Maximal 100 Satelliten.', false);
-    const storage = getPlanetStorage('earth');
-    const missing = Object.entries(RESEARCH_SATELLITE_COSTS).filter(([key, amount]) => Number(storage[key] || 0) < amount);
-    if (missing.length) {
-      const names = { steel: 'Stahl', glass: 'Glas', chips: 'Chips' };
-      return notify(`Nicht genügend Rohstoffe. Es fehlen: ${missing.map(([key, amount]) => `${fmt(amount - Number(storage[key] || 0))} t ${names[key]}`).join(', ')}.`, false);
+  const SATELLITE_BUILD_TYPES = Object.freeze({
+    research: { label: 'Forschungssatellit', storageKey: 'stored', duration: RESEARCH_SATELLITE_BUILD_MS, costs: RESEARCH_SATELLITE_COSTS },
+    exploration: { label: 'Entdeckungssatellit', storageKey: 'storedExploration', duration: RESEARCH_SATELLITE_BUILD_MS, costs: EXPLORATION_SATELLITE_COSTS },
+    module: { label: 'Modulsatellit', storageKey: 'storedModule', duration: 4 * 60 * 60 * 1000, costs: { steel: 2000, glass: 300, chips: 200, graphite: 200 } }
+  });
+  const SATELLITE_BUILD_QUEUE_LIMIT = 10;
+
+  function setLegacySatelliteTimer(center, type, startedAt, completesAt) {
+    const map = {
+      research: ['productionStartedAt', 'productionCompletesAt'],
+      exploration: ['explorationProductionStartedAt', 'explorationProductionCompletesAt'],
+      module: ['moduleProductionStartedAt', 'moduleProductionCompletesAt']
+    };
+    for (const [key, pair] of Object.entries(map)) {
+      center[pair[0]] = key === type ? startedAt : 0;
+      center[pair[1]] = key === type ? completesAt : 0;
     }
-    for (const [key, amount] of Object.entries(RESEARCH_SATELLITE_COSTS)) storage[key] = Number(storage[key] || 0) - amount;
-    const now = gameNow();
-    center.productionStartedAt = now;
-    center.productionCompletesAt = now + RESEARCH_SATELLITE_BUILD_MS;
+  }
+
+  function beginSatelliteBuild(center, type, now, durationMs) {
+    const definition = SATELLITE_BUILD_TYPES[type];
+    const duration = Math.max(1, Number(durationMs) || definition.duration);
+    center.satelliteActiveBuild = { type, startedAt: now, completesAt: now + duration, paid: true };
+    setLegacySatelliteTimer(center, type, now, now + duration);
+  }
+
+  function enqueueSatelliteBuild(type) {
+    const center = ensureSatelliteCenter();
+    const definition = SATELLITE_BUILD_TYPES[type];
+    if (!definition || !center.built) return;
+    if (center.satelliteBuildQueue.length >= SATELLITE_BUILD_QUEUE_LIMIT) {
+      return notify('Die Bauwarteschlange ist voll. Maximal 10 Satelliten können warten.', false);
+    }
+    const queuedOfType = center.satelliteBuildQueue.filter(item => item.type === type).length +
+      (center.satelliteActiveBuild?.type === type ? 1 : 0);
+    if (Number(center[definition.storageKey] || 0) + queuedOfType >= SATELLITE_STORAGE_CAPACITY) {
+      return notify(`Lager und Bauwarteschlange für ${definition.label} sind bereits ausgelastet.`, false);
+    }
+    const storage = getPlanetStorage('earth');
+    const missing = Object.entries(definition.costs).filter(([key, amount]) => Number(storage[key] || 0) < amount);
+    if (missing.length) {
+      const names = { steel: 'Stahl', glass: 'Glas', chips: 'Chips', batteries: 'Batterien', graphite: 'Graphit' };
+      return notify(`Nicht genügend Rohstoffe für ${definition.label}. Es fehlen: ${missing.map(([key, amount]) => `${fmt(amount - Number(storage[key] || 0))} t ${names[key] || key}`).join(', ')}.`, false);
+    }
+    for (const [key, amount] of Object.entries(definition.costs)) storage[key] = Number(storage[key] || 0) - amount;
+    if (center.satelliteActiveBuild) {
+      center.satelliteBuildQueue.push({ type, paid: true, durationMs: definition.duration });
+      notify(`${definition.label} wurde auf Warteschlangenplatz ${center.satelliteBuildQueue.length} eingereiht.`);
+    } else {
+      beginSatelliteBuild(center, type, gameNow(), definition.duration);
+      notify(`${definition.label} wird jetzt gebaut.`);
+    }
     saveGame(false);
     renderSatelliteCenterWindow();
-    notify('Forschungssatellit in Produktion. Fertigstellung in 3 Ingame-Stunden.');
+  }
+
+  function processSatelliteBuildQueue(center, now) {
+    let changed = false;
+    let completed = 0;
+    while (center.satelliteActiveBuild && center.satelliteActiveBuild.completesAt <= now && completed < 11) {
+      const active = center.satelliteActiveBuild;
+      const definition = SATELLITE_BUILD_TYPES[active.type];
+      if (definition && Number(center[definition.storageKey] || 0) < SATELLITE_STORAGE_CAPACITY) {
+        center[definition.storageKey] = Number(center[definition.storageKey] || 0) + 1;
+        notify(`${definition.label} fertiggestellt und im Satellitenlager eingelagert.`);
+      } else if (definition) {
+        notify(`${definition.label} fertiggestellt, aber das Lager ist voll. Bitte Lagerplatz schaffen.`, false);
+      }
+      center.satelliteActiveBuild = null;
+      setLegacySatelliteTimer(center, null, 0, 0);
+      changed = true;
+      completed++;
+      const next = center.satelliteBuildQueue.shift();
+      if (next) beginSatelliteBuild(center, next.type, active.completesAt, next.durationMs);
+    }
+    return changed;
+  }
+
+  function startResearchSatelliteProduction() {
+    enqueueSatelliteBuild('research');
   }
 
   function startExplorationSatelliteProduction() {
-    const center = ensureSatelliteCenter();
-    if (!center.built) return;
-    if (center.explorationProductionCompletesAt > 0) return notify('Ein Entdeckungssatellit befindet sich bereits in Produktion.', false);
-    if (center.storedExploration >= SATELLITE_STORAGE_CAPACITY) return notify('Das Lager für Entdeckungssatelliten ist voll.', false);
-    const storage = getPlanetStorage('earth');
-    const missing = Object.entries(EXPLORATION_SATELLITE_COSTS).filter(([key, amount]) => Number(storage[key] || 0) < amount);
-    if (missing.length) {
-      const names = { steel: 'Stahl', batteries: 'Batterien' };
-      return notify(`Nicht genügend Rohstoffe. Es fehlen: ${missing.map(([key, amount]) => `${fmt(amount - Number(storage[key] || 0))} t ${names[key]}`).join(', ')}.`, false);
-    }
-    for (const [key, amount] of Object.entries(EXPLORATION_SATELLITE_COSTS)) storage[key] = Number(storage[key] || 0) - amount;
-    const now = gameNow();
-    center.explorationProductionStartedAt = now;
-    center.explorationProductionCompletesAt = now + RESEARCH_SATELLITE_BUILD_MS;
-    saveGame(false);
-    renderSatelliteCenterWindow();
-    notify('Entdeckungssatellit in Produktion. Fertigstellung in 3 Ingame-Stunden.');
+    enqueueSatelliteBuild('exploration');
   }
 
   function satelliteBodies() {
     return Object.entries(bodies).filter(([id, body]) => id !== 'sun' && body && typeof body === 'object')
       .map(([id, body]) => ({ id, body }));
   }
+
+  // Einheitliche Anzeige der Satelliten-FP-Produktion für das Forschungsfenster.
+  window.getSatelliteResearchPointProduction = function getSatelliteResearchPointProduction() {
+    const count = satelliteBodies().reduce((sum, item) =>
+      sum + (Array.isArray(item.body.orbitSatellites)
+        ? item.body.orbitSatellites.filter(satellite => satellite?.type === 'researchSatellite').length
+        : 0), 0);
+    return count * RESEARCH_SATELLITE_FP_PER_SECOND;
+  };
 
   function stationResearchSatellites(planetId, requested) {
     const center = ensureSatelliteCenter();
@@ -433,13 +507,18 @@
         <h3>🛰️ Forschungssatellit produzieren</h3>
         <p>1.300 t Stahl · 400 t Glas · 300 t Chips · 3 Ingame-Stunden</p>
         ${production}
-        <button type="button" class="primary-button" data-start-research-satellite ${center.productionCompletesAt > gameNow() || center.stored >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Forschungssatellit bauen</button>
+        <button type="button" class="primary-button" data-start-research-satellite ${center.stored >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Forschungssatellit in Bauwarteschlange einreihen</button>
         <h3>🌐 Entdeckungssatellit bauen</h3>
         <p>200 t Stahl · 100 t Batterien · Bauzeit 3 Ingame-Stunden</p>
         <p class="hint">Lager: ${center.storedExploration} / ${SATELLITE_STORAGE_CAPACITY} · Im Orbit: ${explorationOrbitCount}</p>
         ${center.explorationProductionCompletesAt > gameNow() ? `<p class="hint">Entdeckungssatellit in Produktion · noch ${formatGameDuration(center.explorationProductionCompletesAt - gameNow())}</p>` : '<p class="hint">Derzeit kein Entdeckungssatellit in Produktion.</p>'}
-        <button type="button" class="primary-button" data-start-exploration-satellite ${center.explorationProductionCompletesAt > gameNow() || center.storedExploration >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Entdeckungssatellit bauen</button>
+        <button type="button" class="primary-button" data-start-exploration-satellite ${center.storedExploration >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Entdeckungssatellit in Bauwarteschlange einreihen</button>
         ${window.SolarFrontierSatelliteManagement?.renderModuleProductionSection(center, gameNow, formatGameDuration) || ''}
+        <section class="satellite-build-queue">
+          <h3>🏗️ Bauwarteschlange · ${center.satelliteBuildQueue.length}/10</h3>
+          ${center.satelliteActiveBuild ? `<p class="hint">Aktuell im Bau: <strong>${SATELLITE_BUILD_TYPES[center.satelliteActiveBuild.type]?.label || 'Satellit'}</strong> · noch ${formatGameDuration(Math.max(0, center.satelliteActiveBuild.completesAt - gameNow()))}</p>` : '<p class="hint">Derzeit wird kein Satellit gebaut.</p>'}
+          ${center.satelliteBuildQueue.length ? `<ol>${center.satelliteBuildQueue.map((item, index) => `<li><span>${index + 1}. ${SATELLITE_BUILD_TYPES[item.type]?.label || 'Satellit'}</span><small>${formatGameDuration(item.durationMs || SATELLITE_BUILD_TYPES[item.type]?.duration || 0)}</small></li>`).join('')}</ol>` : '<p class="hint">Keine weiteren Satelliten eingeplant.</p>'}
+        </section>
         <h3>🪐 Satellitenverwaltung</h3>
         <p class="hint">Jeder Planet besitzt eigene 40 Satellitenplätze – auch wenn mehrere Planeten dieselbe Umlaufbahn teilen.</p>
         <label>Planet auswählen<br><select id="satellite-target-planet">${options}</select></label>
@@ -727,22 +806,10 @@
       taskMilestoneChanged = true;
       notify('Satellitenzentrum wurde fertiggestellt.');
     }
-    if (center.productionCompletesAt > 0 && center.productionCompletesAt <= now) {
-      if (center.stored < SATELLITE_STORAGE_CAPACITY) center.stored += 1;
-      center.productionStartedAt = 0;
-      center.productionCompletesAt = 0;
-      changed = true;
-      notify('Forschungssatellit fertiggestellt und im Satellitenlager eingelagert.');
-    }
-    if (center.explorationProductionCompletesAt > 0 && center.explorationProductionCompletesAt <= now) {
-      if (center.storedExploration < SATELLITE_STORAGE_CAPACITY) center.storedExploration += 1;
-      center.explorationProductionStartedAt = 0;
-      center.explorationProductionCompletesAt = 0;
+    if (processSatelliteBuildQueue(center, now)) {
       changed = true;
       taskMilestoneChanged = true;
-      notify('Entdeckungssatellit fertiggestellt und im Satellitenlager eingelagert.');
     }
-    if (window.SolarFrontierSatelliteManagement?.processModuleProduction(center, now, notify)) changed = true;
     for (const { body } of satelliteBodies()) {
       if (!Array.isArray(body.orbitSatellites)) body.orbitSatellites = [];
       const count = body.orbitSatellites.filter(s => s?.type === 'explorationSatellite').length;
@@ -1122,7 +1189,7 @@
       if (event.target.closest('[data-open-satellite-center]')) return openSatelliteCenterWindow();
       if (event.target.closest('[data-start-research-satellite]')) return startResearchSatelliteProduction();
       if (event.target.closest('[data-start-exploration-satellite]')) return startExplorationSatelliteProduction();
-      if (event.target.closest('[data-start-module-satellite]')) return window.SolarFrontierSatelliteManagement?.startModuleSatelliteProduction({ center: ensureSatelliteCenter(), gameNow, getPlanetStorage, saveGame, render: renderSatelliteCenterWindow, notify, fmt });
+      if (event.target.closest('[data-start-module-satellite]')) return enqueueSatelliteBuild('module');
       if (event.target.closest('[data-station-exploration-satellite]')) return stationExplorationSatellite(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-destroy-exploration-satellites]')) return destroyExplorationSatellite(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-station-research-satellites]')) return stationResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
