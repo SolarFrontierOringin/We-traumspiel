@@ -9,31 +9,42 @@
   function openSatelliteManagement() {
     const menu = document.getElementById('main-menu');
     if (menu) menu.hidden = true;
+
     const panel = document.getElementById('satellite-center-panel');
-    if (!panel) return;
-    ['#unique-buildings-panel', '#research-hq-panel', '#rocket-silo-panel', '#tasks-panel', '#colonists-panel', '#research-panel', '#economy-panel', '#market-panel', '#flight-center-panel'].forEach(selector => {
-      const other = document.querySelector(selector);
-      if (other) other.hidden = true;
-    });
-    panel.hidden = false;
     const root = document.getElementById('satellite-center-window');
-    try {
-      const satelliteCenter = window.SolarFrontierSatelliteCenter;
-      if (satelliteCenter && typeof satelliteCenter.open === 'function') {
-        satelliteCenter.open();
-        // Zweiter expliziter Render-Aufruf: Das Vollbildfenster darf nicht mit leerem
-        // Inhaltsbereich geöffnet bleiben, falls ein vorheriger Fokus-Guard blockiert.
-        if (typeof satelliteCenter.render === 'function') satelliteCenter.render();
-      } else if (root) {
-        root.innerHTML = '<section class="unique-building-card"><h3>Satellitenverwaltung konnte nicht geladen werden</h3><p>Die Verwaltungsfunktion wurde beim Start nicht registriert. Bitte Seite neu laden. Deine Spielstände wurden nicht verändert.</p></section>';
-      }
-      if (root && !root.innerHTML.trim()) {
-        root.innerHTML = '<section class="unique-building-card"><h3>Satellitenverwaltung ohne Inhalt</h3><p>Die Anzeige wurde geöffnet, aber es wurden keine Verwaltungsdaten ausgegeben. Bitte Seite neu laden. Deine Spielstände wurden nicht verändert.</p></section>';
-      }
-    } catch (error) {
-      console.error('Satellitenverwaltung konnte nicht gerendert werden:', error);
-      if (root) root.innerHTML = '<section class="unique-building-card"><h3>Fehler beim Laden der Satellitenverwaltung</h3><p>Beim Aufbau der Anzeige ist ein Fehler aufgetreten. Bitte Seite neu laden. Deine Spielstände wurden nicht verändert.</p></section>';
+    if (!panel || !root) {
+      console.error('Satellitenverwaltung: Panel oder Inhaltscontainer fehlt.', { panel: !!panel, root: !!root });
+      return;
     }
+
+    // Die eigentliche Verwaltung bleibt im bestehenden Satellitenzentrum-Modul.
+    // Dessen open()-Methode setzt Panel-Zustand und rendert die vollständige Oberfläche.
+    const open = () => {
+      try {
+        const satelliteCenter = window.SolarFrontierSatelliteCenter;
+        if (satelliteCenter && typeof satelliteCenter.open === 'function') {
+          satelliteCenter.open();
+        } else if (satelliteCenter && typeof satelliteCenter.render === 'function') {
+          panel.hidden = false;
+          satelliteCenter.render();
+        } else {
+          throw new Error('Das Satellitenzentrum-Modul wurde nicht initialisiert.');
+        }
+
+        // Ein leerer Inhaltsbereich wird sichtbar erklärt, statt still leer zu bleiben.
+        if (!root.innerHTML.trim()) {
+          root.innerHTML = '<section class="unique-building-card"><h3>Satellitenverwaltung konnte nicht aufgebaut werden</h3><p>Das Satellitenzentrum hat keinen Inhalt zurückgegeben. Bitte Seite neu laden.</p><p class="hint">Deine vorhandenen Satelliten und Spielstände bleiben erhalten.</p></section>';
+        }
+      } catch (error) {
+        console.error('Satellitenverwaltung konnte nicht geöffnet werden:', error);
+        root.innerHTML = `<section class="unique-building-card"><h3>Fehler beim Laden der Satellitenverwaltung</h3><p>${String(error && error.message ? error.message : error)}</p><p class="hint">Deine vorhandenen Satelliten und Spielstände wurden nicht verändert.</p></section>`;
+        panel.hidden = false;
+      }
+    };
+
+    open();
+    // Zweiter Aufruf nach dem Layout-Frame behebt Timing-Probleme beim mobilen Öffnen.
+    window.requestAnimationFrame(open);
   }
 
   const MODULE_SATELLITE_COSTS = Object.freeze({ steel: 2000, glass: 300, chips: 200, graphite: 200 });
