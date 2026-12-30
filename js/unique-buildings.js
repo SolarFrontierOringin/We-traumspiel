@@ -331,7 +331,7 @@
     const root = document.querySelector('#satellite-center-window');
     if (!root) return;
     const center = ensureSatelliteCenter();
-    if (root.contains(document.activeElement) && document.activeElement.matches('input, textarea, select')) return;
+    if (root.childElementCount > 0 && root.contains(document.activeElement) && document.activeElement.matches('input, textarea, select')) return;
     if (!center.built) {
       root.innerHTML = `<section class="unique-building-card"><h3>🔒 Satellitenverwaltung gesperrt</h3><p>Baue zuerst das einzigartige Gebäude <strong>Satellitenzentrum</strong>. Nach dessen Fertigstellung werden Satellitenproduktion, Versand und Orbit-Verwaltung hier freigeschaltet.</p><p class="hint">Das Satellitenzentrum findest du unter „Einzigartige Gebäude“.</p></section>`;
       return;
