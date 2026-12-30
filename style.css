@@ -6783,7 +6783,7 @@ body > #planet-atmosphere-window .planet-atmosphere-content .stat strong{
   overflow-x:auto!important;
   overflow-y:hidden!important;
   white-space:nowrap!important;
-  touch-action:pan-x!important;
+  touch-action:pan-x pan-y!important;
   -webkit-overflow-scrolling:touch!important;
   overscroll-behavior-x:contain!important;
   scrollbar-width:thin!important;
@@ -6830,3 +6830,53 @@ body > #planet-resources-window[hidden]{display:none!important}
   padding:12px 0;border-bottom:1px solid #26384e;
 }
 .planet-resources-window-content .stat strong{text-align:right;overflow-wrap:anywhere}
+
+
+/* Touch-Gesten der Metrikzeile: horizontal scrollen, vertikales Seitenscrollen durchlassen */
+#info-panel .planet-metric-strip{
+  touch-action:pan-x pan-y!important;
+  overscroll-behavior-x:contain!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+
+
+/* Kopfzeilen-Kachelleiste: horizontal wischen und vertikales Seitenscrollen erlauben */
+.sfo-main-header .header-actions{
+  touch-action:pan-x pan-y!important;
+  overscroll-behavior-x:contain!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+.sfo-main-header .header-actions>*{
+  touch-action:pan-x pan-y!important;
+}
+
+
+/* Lager- und Gebäude-Kacheln: eigene Vollbildfenster wie Rohstoffe/Atmosphäre */
+.planet-storage-tile,.planet-buildings-tile{cursor:pointer}
+.planet-storage-tile[aria-expanded="true"],
+.planet-buildings-tile[aria-expanded="true"]{border-color:#6aa9df;background:#172b43}
+body > #planet-storage-window,
+body > #planet-buildings-window{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  display:block;width:100vw;height:100vh;height:100dvh;
+  box-sizing:border-box;overflow-x:hidden;overflow-y:auto;
+  margin:0;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);
+  border:0;border-radius:0;background:#07111f;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+body > #planet-storage-window[hidden],
+body > #planet-buildings-window[hidden]{display:none!important}
+body > #planet-storage-window .planet-storage-content,
+body > #planet-buildings-window .planet-building-summary,
+body > #planet-buildings-window .planet-resources-window-content{
+  display:block;max-width:760px;margin:0 auto;padding:0 0 32px;
+}
+body > #planet-storage-window .stat,
+body > #planet-buildings-window .stat{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:12px 0;border-bottom:1px solid #26384e;
+}
+body > #planet-storage-window .stat strong,
+body > #planet-buildings-window .stat strong{text-align:right;overflow-wrap:anywhere}
