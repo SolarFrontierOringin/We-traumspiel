@@ -74,13 +74,13 @@
         </svg>
       </div>
       <section class="update-popup-page" data-update-page-content="1">
-        <div class="update-popup-kicker">VERSION 1.4.0 · 28. DEZEMBER 2026</div>
+        <div class="update-popup-kicker">VERSION 1.4.1 · 28. DEZEMBER 2026</div>
         <div class="update-popup-message">
           <h3>🛰️ Aufgaben &amp; Spieluhr</h3>
           <ul class="update-checklist">
             <li>☑ Neuer Aufgabenreiter „Eine fragwürdige Spezies“ mit Hinweis auf Update 2.0.0.</li>
             <li>☑ Spieluhr: 5 Spielsekunden pro realer Sekunde bei Geschwindigkeit x1.</li>
-            <li>☑ Spielversion auf 1.4.0 und Speicherformat auf 27 angehoben. Bestehende Spielstände bleiben erhalten.</li>
+            <li>☑ Spielversion auf 1.4.1 und Speicherformat auf 28 angehoben. Bestehende Satelliten und Spielstände bleiben erhalten.</li>
           </ul>
         </div>
         <div class="update-popup-kicker">VORHERIGE VERSION · 23. DEZEMBER 2026</div>
@@ -287,7 +287,7 @@
   <main id="app">
     <header class="sfo-main-header">
       <div class="sfo-brand-area">
-        <h1 class="sfo-brand-title">🚀 Solar Frontier: Origins<span class="sfo-brand-version">Version 1.4.0</span></h1>
+        <h1 class="sfo-brand-title">🚀 Solar Frontier: Origins<span class="sfo-brand-version">Version 1.4.1</span></h1>
       </div>
       <div class="header-actions">
         <button id="online-player-indicator" class="online-player-indicator is-connecting" type="button" aria-label="Online-Spieler: Verbindung wird hergestellt" title="Aktuell online" disabled><span class="online-player-dot" aria-hidden="true"></span><span id="online-player-count">–</span></button>
@@ -385,6 +385,7 @@
         <button id="research-button" class="menu-item">🔬 <span>Forschung</span></button>
         <button id="asteroids-button" class="menu-item">☄️ <span>Asteroidenabbau</span></button>
         <button id="flight-center-button" class="menu-item">🚀 <span>Flugzentrale</span></button>
+        <button id="satellite-management-button" class="menu-item" type="button">🛰️ <span>Satellitenverwaltung</span></button>
         <button id="cyclic-missions-button" class="menu-item">🔁 <span>Zyklische Missionen</span></button>
         <button id="tasks-button" class="menu-item">📋 <span>Aufgaben</span></button>
         <div class="menu-item menu-language">
@@ -435,7 +436,7 @@
       </div>
 
       <div class="dev-status">
-        <div><span>📦 Aktuelle Version</span><strong>v1.4.0</strong></div>
+        <div><span>📦 Aktuelle Version</span><strong>v1.4.1</strong></div>
         <div><span>🚀 Nächstes Update</span><strong>v0.9</strong></div>
         <div><span>📅 Geplant</span><strong>Noch offen</strong></div>
       </div>
@@ -609,7 +610,7 @@
 
     <section id="satellite-center-panel" class="colonists-panel research-hq-panel satellite-center-panel" hidden>
       <div class="colonists-head">
-        <div><h2>🛰️ Satellitenzentrum</h2><div class="hint">Forschungssatelliten · Lager · Orbitverwaltung</div></div>
+        <div><h2>🛰️ Satellitenverwaltung</h2><div class="hint">Produktion · Versand · Orbitverwaltung · Montage</div></div>
         <button id="satellite-center-close" class="icon-button" type="button" aria-label="Schließen">✕</button>
       </div>
       <div id="satellite-center-window"></div>
@@ -812,6 +813,7 @@
 <script src="js/game-company.js?v=split-20261105"></script>
 <script src="js/game-orders.js?v=finance-researchers-1.1.2"></script>
   <script src="js/unique-buildings.js?v=satellite-orbit-capacity-40"></script>
+  <script src="js/game-satellite-management.js?v=1.4.1"></script>
 <script src="js/game-recruitment.js?v=recruitment-20261114"></script>
 <script src="js/game-language-ui.js?v=20261128-audio-unlock-fix01"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});</script>

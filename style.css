@@ -6561,3 +6561,21 @@ body:has(#startup-intro:not([hidden])) .solar-system-size-toggle{
 }
 .planet-metric-tile strong{font-size:13px;font-weight:700;white-space:nowrap}
 .planet-metric-icon{font-size:16px;line-height:1;display:inline-flex;align-items:center}
+
+/* Kompakte Kolonisten-Kachel in der Planeten-Metrikzeile */
+.planet-colonist-tile{
+  appearance:none;-webkit-appearance:none;font-family:inherit;cursor:pointer;
+}
+.planet-colonist-tile:focus-visible{
+  outline:2px solid #65b7ff;outline-offset:2px;
+}
+.planet-colonist-popover{
+  display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;padding:10px 12px;
+  border:1px solid #344967;border-radius:14px;background:#101d30;color:#e8f0fc;
+}
+.planet-colonist-popover[hidden]{display:none}
+.planet-colonist-popover>div{
+  display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 105px;
+}
+.planet-colonist-popover strong{font-size:11px;color:#aebdd2;font-weight:600}
+.planet-colonist-popover span{font-size:14px;font-weight:700;white-space:nowrap}
