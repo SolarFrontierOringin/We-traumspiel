@@ -11,7 +11,7 @@
     if (menu) menu.hidden = true;
     const panel = document.getElementById('satellite-center-panel');
     if (!panel) return;
-    ['#unique-buildings-panel', '#research-hq-panel', '#rocket-silo-panel'].forEach(selector => {
+    ['#unique-buildings-panel', '#research-hq-panel', '#rocket-silo-panel', '#tasks-panel', '#colonists-panel', '#research-panel', '#economy-panel', '#market-panel', '#flight-center-panel'].forEach(selector => {
       const other = document.querySelector(selector);
       if (other) other.hidden = true;
     });
