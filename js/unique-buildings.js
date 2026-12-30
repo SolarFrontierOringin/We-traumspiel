@@ -360,7 +360,7 @@
         <p class="hint">Lager: ${center.storedExploration} / ${SATELLITE_STORAGE_CAPACITY} · Im Orbit: ${explorationOrbitCount}</p>
         ${center.explorationProductionCompletesAt > gameNow() ? `<p class="hint">Entdeckungssatellit in Produktion · noch ${formatGameDuration(center.explorationProductionCompletesAt - gameNow())}</p>` : '<p class="hint">Derzeit kein Entdeckungssatellit in Produktion.</p>'}
         <button type="button" class="primary-button" data-start-exploration-satellite ${center.explorationProductionCompletesAt > gameNow() || center.storedExploration >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Entdeckungssatellit bauen</button>
-        ${window.SolarFrontierSatelliteManagement?.renderModuleProductionSection(center, gameNow(), formatGameDuration) || ''}
+        ${window.SolarFrontierSatelliteManagement?.renderModuleProductionSection(center, gameNow, formatGameDuration) || ''}
         <h3>🪐 Satellitenverwaltung</h3>
         <p class="hint">Jeder Planet besitzt eigene 40 Satellitenplätze – auch wenn mehrere Planeten dieselbe Umlaufbahn teilen.</p>
         <label>Planet auswählen<br><select id="satellite-target-planet">${options}</select></label>
