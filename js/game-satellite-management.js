@@ -16,8 +16,24 @@
       if (other) other.hidden = true;
     });
     panel.hidden = false;
-    if (window.SolarFrontierSatelliteCenter?.open) window.SolarFrontierSatelliteCenter.open();
-    else if (window.SolarFrontierSatelliteCenter?.render) window.SolarFrontierSatelliteCenter.render();
+    const root = document.getElementById('satellite-center-window');
+    try {
+      const satelliteCenter = window.SolarFrontierSatelliteCenter;
+      if (satelliteCenter && typeof satelliteCenter.open === 'function') {
+        satelliteCenter.open();
+        // Zweiter expliziter Render-Aufruf: Das Vollbildfenster darf nicht mit leerem
+        // Inhaltsbereich geöffnet bleiben, falls ein vorheriger Fokus-Guard blockiert.
+        if (typeof satelliteCenter.render === 'function') satelliteCenter.render();
+      } else if (root) {
+        root.innerHTML = '<section class="unique-building-card"><h3>Satellitenverwaltung konnte nicht geladen werden</h3><p>Die Verwaltungsfunktion wurde beim Start nicht registriert. Bitte Seite neu laden. Deine Spielstände wurden nicht verändert.</p></section>';
+      }
+      if (root && !root.innerHTML.trim()) {
+        root.innerHTML = '<section class="unique-building-card"><h3>Satellitenverwaltung ohne Inhalt</h3><p>Die Anzeige wurde geöffnet, aber es wurden keine Verwaltungsdaten ausgegeben. Bitte Seite neu laden. Deine Spielstände wurden nicht verändert.</p></section>';
+      }
+    } catch (error) {
+      console.error('Satellitenverwaltung konnte nicht gerendert werden:', error);
+      if (root) root.innerHTML = '<section class="unique-building-card"><h3>Fehler beim Laden der Satellitenverwaltung</h3><p>Beim Aufbau der Anzeige ist ein Fehler aufgetreten. Bitte Seite neu laden. Deine Spielstände wurden nicht verändert.</p></section>';
+    }
   }
 
   const MODULE_SATELLITE_COSTS = Object.freeze({ steel: 2000, glass: 300, chips: 200, graphite: 200 });
