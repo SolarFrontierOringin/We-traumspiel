@@ -74,13 +74,13 @@
         </svg>
       </div>
       <section class="update-popup-page" data-update-page-content="1">
-        <div class="update-popup-kicker">VERSION 1.4.1 · 28. DEZEMBER 2026</div>
+        <div class="update-popup-kicker">VERSION 1.4.3 · 30. DEZEMBER 2026</div>
         <div class="update-popup-message">
           <h3>🛰️ Aufgaben &amp; Spieluhr</h3>
           <ul class="update-checklist">
             <li>☑ Neuer Aufgabenreiter „Eine fragwürdige Spezies“ mit Hinweis auf Update 2.0.0.</li>
-            <li>☑ Spieluhr: 5 Spielsekunden pro realer Sekunde bei Geschwindigkeit x1.</li>
-            <li>☑ Spielversion auf 1.4.1 und Speicherformat auf 28 angehoben. Bestehende Satelliten und Spielstände bleiben erhalten.</li>
+            <li>☑ Spieluhr: 10 Spielsekunden pro realer Sekunde bei Geschwindigkeit x1.</li>
+            <li>☑ Spielversion auf 1.4.3 und Speicherformat auf 30 angehoben. Verwaltung bündelt Bevölkerungszentrale, Flugzentrale und Satellitenverwaltung. Bestehende Satelliten und Spielstände bleiben erhalten.</li>
           </ul>
         </div>
         <div class="update-popup-kicker">VORHERIGE VERSION · 23. DEZEMBER 2026</div>
@@ -287,7 +287,7 @@
   <main id="app">
     <header class="sfo-main-header">
       <div class="sfo-brand-area">
-        <h1 class="sfo-brand-title">🚀 Solar Frontier: Origins<span class="sfo-brand-version">Version 1.4.1</span></h1>
+        <h1 class="sfo-brand-title">🚀 Solar Frontier: Origins<span class="sfo-brand-version">Version 1.4.3</span></h1>
       </div>
       <div class="header-actions">
         <button id="online-player-indicator" class="online-player-indicator is-connecting" type="button" aria-label="Online-Spieler: Verbindung wird hergestellt" title="Aktuell online" disabled><span class="online-player-dot" aria-hidden="true"></span><span id="online-player-count">–</span></button>
@@ -379,13 +379,22 @@
         <button id="economy-button" class="menu-item">📊 <span>Wirtschaft</span></button>
         <button id="player-profile-button" class="menu-item" type="button">👤 <span>Spielerprofil</span></button>
         <button id="company-headquarters-button" class="menu-item" hidden>🏢 <span>Unternehmen</span></button>
-        <button id="colonists-button" class="menu-item">👥 <span>Bevölkerungszentrale</span></button>
+        <div class="menu-management-group">
+          <button id="management-menu-toggle" class="menu-item menu-management-toggle" type="button"
+                  aria-expanded="false" aria-controls="management-menu-submenu">
+            <span>⚙️ <span>Verwaltung</span></span>
+            <span class="menu-management-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div id="management-menu-submenu" class="menu-management-submenu" hidden>
+            <button id="colonists-button" class="menu-item menu-subitem" type="button">👥 <span>Bevölkerungszentrale</span></button>
+            <button id="flight-center-button" class="menu-item menu-subitem" type="button">🚀 <span>Flugzentrale</span></button>
+            <button id="satellite-management-button" class="menu-item menu-subitem" type="button">🛰️ <span>Satellitenverwaltung</span></button>
+          </div>
+        </div>
         <button id="unique-buildings-button" class="menu-item">🏛️ <span>Einzigartige Gebäude</span></button>
-        
+
         <button id="research-button" class="menu-item">🔬 <span>Forschung</span></button>
         <button id="asteroids-button" class="menu-item">☄️ <span>Asteroidenabbau</span></button>
-        <button id="flight-center-button" class="menu-item">🚀 <span>Flugzentrale</span></button>
-        <button id="satellite-management-button" class="menu-item" type="button">🛰️ <span>Satellitenverwaltung</span></button>
         <button id="cyclic-missions-button" class="menu-item">🔁 <span>Zyklische Missionen</span></button>
         <button id="tasks-button" class="menu-item">📋 <span>Aufgaben</span></button>
         <div class="menu-item menu-language">
@@ -436,7 +445,7 @@
       </div>
 
       <div class="dev-status">
-        <div><span>📦 Aktuelle Version</span><strong>v1.4.1</strong></div>
+        <div><span>📦 Aktuelle Version</span><strong>v1.4.3</strong></div>
         <div><span>🚀 Nächstes Update</span><strong>v0.9</strong></div>
         <div><span>📅 Geplant</span><strong>Noch offen</strong></div>
       </div>
@@ -802,7 +811,7 @@
   <script src="js/game-buildings.js?v=gaspowerplant-20261121-v9"></script>
   <script src="js/resource-registry.js?v=resource-registry-20261115-v2"></script>
   <script src="js/building-registry.js?v=building-registry-20261115-v2"></script>
-  <script src="js/game-save.js?v=rocket-registry-1000-20261222"></script>
+  <script src="js/game-save.js?v=1.4.3-schema-29"></script>
   <script src="js/game.js?v=rocket-registry-1000-20261222"></script>
   <script src="js/game-tasks.js?v=first-findings-timer-20261210"></script>
   <script src="js/game-research.js?v=research-orders-split-20261122"></script>
@@ -1017,5 +1026,6 @@
 </script>
   <script src="js/christmas-event.js?v=christmas-event-2026-audio-v2"></script>
   <script src="js/system-view-toggle.js?v=1"></script>
+  <script src="js/menu-management.js?v=1.4.3"></script>
 </body>
 </html>
