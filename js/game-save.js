@@ -5,8 +5,8 @@
 
 // Spiel- und Speicherformatversion getrennt halten:
 // appVersion = veröffentlichte Spielversion, schemaVersion = Struktur des JSON-Spielstands.
-const SFO_APP_VERSION = '1.4.0';
-const SFO_SAVE_SCHEMA_VERSION = 27;
+const SFO_APP_VERSION = '1.4.1';
+const SFO_SAVE_SCHEMA_VERSION = 28;
 const SFO_LAST_APP_VERSION_KEY = 'sfo_last_app_version_v1';
 
 function sfoCompareVersions(a, b) {
@@ -54,7 +54,27 @@ function sfoMigrateSaveData(data) {
   // v12 vereinheitlicht die gespeicherten Bahnradii von Sonnensystem 1.
   // v19 übernimmt die neuen planetenbezogenen Versorgungsschalter für Wein und Computer.
 // v22 hebt das Speicherformat für Version 1.3.0 an; v23 entfernt Schokolade und die zugehörigen Altbestände;
-// v25 kennzeichnet Version 1.3.7; v26 kennzeichnet Version 1.3.8; v27 kennzeichnet Version 1.4.0.
+// v25 kennzeichnet Version 1.3.7; v26 kennzeichnet Version 1.3.8; v27 kennzeichnet Version 1.4.0; v28 ergänzt Satellitenverwaltungsdaten.
+  if (currentSchema < 28) {
+    // Satellitenbestand bleibt erhalten. Fehlende Kennungen werden nur ergänzt,
+    // vorhandene Satelliten-IDs und Planetenzuordnungen werden nicht überschrieben.
+    const satelliteBodies = data.bodies && typeof data.bodies === 'object' ? data.bodies : {};
+    for (const [planetId, body] of Object.entries(satelliteBodies)) {
+      if (!body || typeof body !== 'object') continue;
+      if (!Array.isArray(body.orbitSatellites)) body.orbitSatellites = [];
+      body.orbitSatellites.forEach((satellite, index) => {
+        if (!satellite || typeof satellite !== 'object') return;
+        if (!satellite.id && !satellite.satelliteId) satellite.id = `SAT-LEGACY-${String(planetId).toUpperCase()}-${index + 1}`;
+        if (!satellite.orbitId) satellite.orbitId = `ORB-${String(planetId).toUpperCase()}`;
+      });
+    }
+    if (data.state && typeof data.state === 'object') {
+      if (!data.state.uniqueBuildings || typeof data.state.uniqueBuildings !== 'object') data.state.uniqueBuildings = {};
+      const center = data.state.uniqueBuildings.satelliteCenter || (data.state.uniqueBuildings.satelliteCenter = {});
+      if (typeof center.storedModule !== 'number') center.storedModule = Math.max(0, Math.floor(Number(center.storedModule) || 0));
+      if (!Number.isFinite(Number(center.moduleProductionCompletesAt))) center.moduleProductionCompletesAt = 0;
+    }
+  }
   if (currentSchema < SFO_SAVE_SCHEMA_VERSION) {
     data.schemaVersion = SFO_SAVE_SCHEMA_VERSION;
     data.version = SFO_SAVE_SCHEMA_VERSION;

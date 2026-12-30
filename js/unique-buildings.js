@@ -139,6 +139,9 @@
     center.productionCompletesAt = Math.max(0, Number(center.productionCompletesAt) || 0);
     center.stored = Math.min(SATELLITE_STORAGE_CAPACITY, Math.max(0, Math.floor(Number(center.stored) || 0)));
     center.storedExploration = Math.min(SATELLITE_STORAGE_CAPACITY, Math.max(0, Math.floor(Number(center.storedExploration) || 0)));
+    center.storedModule = Math.min(SATELLITE_STORAGE_CAPACITY, Math.max(0, Math.floor(Number(center.storedModule) || 0)));
+    center.moduleProductionStartedAt = Math.max(0, Number(center.moduleProductionStartedAt) || 0);
+    center.moduleProductionCompletesAt = Math.max(0, Number(center.moduleProductionCompletesAt) || 0);
     center.explorationProductionStartedAt = Math.max(0, Number(center.explorationProductionStartedAt) || 0);
     center.explorationProductionCompletesAt = Math.max(0, Number(center.explorationProductionCompletesAt) || 0);
     return center;
@@ -166,8 +169,8 @@
   function demolishSatelliteCenter() {
     const center = ensureSatelliteCenter();
     if (!center.built) return;
-    if (center.stored > 0 || center.storedExploration > 0 || center.productionCompletesAt > 0 || center.explorationProductionCompletesAt > 0) {
-      return notify('Das Satellitenzentrum kann nicht abgerissen werden, solange Satelliten gelagert oder in Produktion sind. Bitte zuerst beide Lager leeren und beide Produktionen abschließen.', false);
+    if (center.stored > 0 || center.storedExploration > 0 || center.storedModule > 0 || center.productionCompletesAt > 0 || center.explorationProductionCompletesAt > 0 || center.moduleProductionCompletesAt > 0) {
+      return notify('Das Satellitenzentrum kann nicht abgerissen werden, solange Satelliten gelagert oder in Produktion sind. Bitte zuerst alle Lager leeren und alle Produktionen abschließen.', false);
     }
     if (!confirm('Satellitenzentrum wirklich abreißen? Du erhältst 75 % der Baukosten zurück. Stationierte Satelliten bleiben in ihren Orbits.')) return;
     const storage = getPlanetStorage('earth');
@@ -222,7 +225,7 @@
   }
 
   function satelliteBodies() {
-    return Object.entries(bodies).filter(([id, body]) => id !== 'sun' && id !== 'earth' && body && typeof body === 'object')
+    return Object.entries(bodies).filter(([id, body]) => id !== 'sun' && body && typeof body === 'object')
       .map(([id, body]) => ({ id, body }));
   }
 
@@ -235,10 +238,10 @@
     const available = center.stored;
     const free = Math.max(0, SATELLITE_ORBIT_CAPACITY - target.orbitSatellites.length);
     const moved = Math.min(amount, available, free);
-    if (!moved) return notify(free <= 0 ? 'Dieser Planetenorbit ist bereits mit 20 Satelliten belegt.' : 'Keine Forschungssatelliten im Lager verfügbar.', false);
+    if (!moved) return notify(free <= 0 ? 'Dieser Planetenorbit ist bereits mit 40 Satelliten belegt.' : 'Keine Forschungssatelliten im Lager verfügbar.', false);
     for (let i = 0; i < moved; i++) target.orbitSatellites.push({
       id: `research-sat-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
-      name: 'Forschungssatellit', type: 'researchSatellite'
+      orbitId: `ORB-${String(planetId).toUpperCase()}`, name: 'Forschungssatellit', type: 'researchSatellite'
     });
     center.stored -= moved;
     center.lastFpTickAt = gameNow();
@@ -256,10 +259,10 @@
     if (!Array.isArray(target.orbitSatellites)) target.orbitSatellites = [];
     const free = Math.max(0, SATELLITE_ORBIT_CAPACITY - target.orbitSatellites.length);
     const moved = Math.min(amount, center.storedExploration, free);
-    if (!moved) return notify(free <= 0 ? 'Dieser Planetenorbit ist bereits mit 20 Satelliten belegt.' : 'Keine Entdeckungssatelliten im Lager verfügbar.', false);
+    if (!moved) return notify(free <= 0 ? 'Dieser Planetenorbit ist bereits mit 40 Satelliten belegt.' : 'Keine Entdeckungssatelliten im Lager verfügbar.', false);
     for (let i = 0; i < moved; i++) target.orbitSatellites.push({
       id: `exploration-sat-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
-      name: 'Entdeckungssatellit', type: 'explorationSatellite'
+      orbitId: `ORB-${String(planetId).toUpperCase()}`, name: 'Entdeckungssatellit', type: 'explorationSatellite'
     });
     center.storedExploration -= moved;
     target.explorationLastTickAt = gameNow();
@@ -306,13 +309,31 @@
     notify(`${moved} Forschungssatellit${moved === 1 ? '' : 'en'} zurück ins Lager gebracht.`);
   }
 
+  function returnExplorationSatellites(planetId, requested) {
+    const center = ensureSatelliteCenter();
+    const amount = Math.max(1, Math.floor(Number(requested) || 1));
+    const target = satelliteBodies().find(item => item.id === planetId)?.body;
+    if (!target || !Array.isArray(target.orbitSatellites)) return;
+    const indexes = [];
+    target.orbitSatellites.forEach((sat, index) => { if (sat?.type === 'explorationSatellite') indexes.push(index); });
+    const moved = Math.min(amount, indexes.length, SATELLITE_STORAGE_CAPACITY - center.storedExploration);
+    if (!moved) return notify(center.storedExploration >= SATELLITE_STORAGE_CAPACITY ? 'Das Lager für Entdeckungssatelliten ist voll.' : 'In diesem Orbit befinden sich keine Entdeckungssatelliten.', false);
+    for (const index of indexes.slice(0, moved).reverse()) target.orbitSatellites.splice(index, 1);
+    center.storedExploration += moved;
+    target.explorationLastTickAt = gameNow();
+    saveGame(false);
+    renderSatelliteCenterWindow();
+    if (typeof renderInfo === 'function') renderInfo();
+    notify(`${moved} Entdeckungssatellit${moved === 1 ? '' : 'en'} zurück ins Lager gebracht.`);
+  }
+
   function renderSatelliteCenterWindow() {
     const root = document.querySelector('#satellite-center-window');
     if (!root) return;
     const center = ensureSatelliteCenter();
     if (root.contains(document.activeElement) && document.activeElement.matches('input, textarea, select')) return;
     if (!center.built) {
-      root.innerHTML = '<p class="hint">Das Satellitenzentrum ist noch nicht fertiggestellt.</p>';
+      root.innerHTML = `<section class="unique-building-card"><h3>🔒 Satellitenverwaltung gesperrt</h3><p>Baue zuerst das einzigartige Gebäude <strong>Satellitenzentrum</strong>. Nach dessen Fertigstellung werden Satellitenproduktion, Versand und Orbit-Verwaltung hier freigeschaltet.</p><p class="hint">Das Satellitenzentrum findest du unter „Einzigartige Gebäude“.</p></section>`;
       return;
     }
     const options = satelliteBodies().map(({ id, body }) => `<option value="${id}">${String(body.name || id)} · ${Array.isArray(body.orbitSatellites) ? body.orbitSatellites.length : 0}/40</option>`).join('');
@@ -328,6 +349,7 @@
           <div><span>Forschungssatelliten im Orbit</span><strong>${orbitCount}</strong></div>
           <div><span>Entdeckungssatelliten im Lager</span><strong>${center.storedExploration} / ${SATELLITE_STORAGE_CAPACITY}</strong></div>
           <div><span>Entdeckungssatelliten im Orbit</span><strong>${explorationOrbitCount}</strong></div>
+          <div><span>Modulsatelliten im Lager</span><strong>${center.storedModule} / ${SATELLITE_STORAGE_CAPACITY}</strong></div>
           <div><span>Forschungsertrag</span><strong>${(orbitCount * RESEARCH_SATELLITE_FP_PER_SECOND).toFixed(2).replace('.', ',')} FP/s</strong></div>
         </div>
         <h3>🛰️ Forschungssatellit produzieren</h3>
@@ -339,6 +361,7 @@
         <p class="hint">Lager: ${center.storedExploration} / ${SATELLITE_STORAGE_CAPACITY} · Im Orbit: ${explorationOrbitCount}</p>
         ${center.explorationProductionCompletesAt > gameNow() ? `<p class="hint">Entdeckungssatellit in Produktion · noch ${formatGameDuration(center.explorationProductionCompletesAt - gameNow())}</p>` : '<p class="hint">Derzeit kein Entdeckungssatellit in Produktion.</p>'}
         <button type="button" class="primary-button" data-start-exploration-satellite ${center.explorationProductionCompletesAt > gameNow() || center.storedExploration >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Entdeckungssatellit bauen</button>
+        ${window.SolarFrontierSatelliteManagement?.renderModuleProductionSection(center, gameNow(), formatGameDuration) || ''}
         <h3>🪐 Satellitenverwaltung</h3>
         <p class="hint">Jeder Planet besitzt eigene 40 Satellitenplätze – auch wenn mehrere Planeten dieselbe Umlaufbahn teilen.</p>
         <label>Planet auswählen<br><select id="satellite-target-planet">${options}</select></label>
@@ -348,7 +371,10 @@
           <button type="button" class="primary-button" data-station-exploration-satellite>Entdeckungssatelliten stationieren</button>
           <button type="button" class="danger-button" data-destroy-exploration-satellites>Entdeckungssatelliten zerstören</button>
           <button type="button" class="secondary-button" data-return-research-satellites>Forschungssatelliten ins Lager zurückholen</button>
+          <button type="button" class="secondary-button" data-return-exploration-satellites>Entdeckungssatelliten ins Lager zurückholen</button>
         </div>
+        <h3>📡 Stationierte Satelliten</h3>
+        <div class="satellite-registry-list">${satelliteBodies().flatMap(({id, body}) => (Array.isArray(body.orbitSatellites) ? body.orbitSatellites : []).map((sat, index) => `<div class="stat"><span>🛰️ ${String(sat.name || 'Satellit')} · ${String(sat.id || sat.satelliteId || `SAT-${id}-${index + 1}`)}<small class="hint">${String(sat.orbitId || `ORB-${String(id).toUpperCase()}`)} · ${String(body.name || id)}</small></span><strong>${sat.type === 'researchSatellite' ? 'Forschung' : sat.type === 'explorationSatellite' ? 'Entdeckung' : 'Satellit'}</strong></div>`)).join('') || '<p class="hint">Noch keine Satelliten in einem Planetenorbit.</p>'}</div>
       </section>`;
   }
 
@@ -617,6 +643,7 @@
       taskMilestoneChanged = true;
       notify('Entdeckungssatellit fertiggestellt und im Satellitenlager eingelagert.');
     }
+    if (window.SolarFrontierSatelliteManagement?.processModuleProduction(center, now, notify)) changed = true;
     for (const { body } of satelliteBodies()) {
       if (!Array.isArray(body.orbitSatellites)) body.orbitSatellites = [];
       const count = body.orbitSatellites.filter(s => s?.type === 'explorationSatellite').length;
@@ -780,7 +807,7 @@
           <div><span>Abriss</span><strong>75 % Rückerstattung</strong></div>
         </div>
         ${ensureSatelliteCenter().constructionCompletesAt > gameNow() ? `<p class="unique-building-note">Fertigstellung in ${formatGameDuration(ensureSatelliteCenter().constructionCompletesAt - gameNow())}.</p>` : ''}
-        ${ensureSatelliteCenter().built ? `<div class="unique-building-summary"><div><span>Forschungssatelliten</span><strong>${ensureSatelliteCenter().stored} / 100</strong></div><div><span>Entdeckungssatelliten</span><strong>${ensureSatelliteCenter().storedExploration} / 100</strong></div><div><span>Produktion</span><strong>${ensureSatelliteCenter().productionCompletesAt > gameNow() || ensureSatelliteCenter().explorationProductionCompletesAt > gameNow() ? 'Läuft' : 'Bereit'}</strong></div></div><button type="button" class="primary-button unique-open-hq" data-open-satellite-center>Satellitenverwaltung öffnen</button>` : '<p class="unique-building-note">Nach Fertigstellung können Forschungs- und Entdeckungssatelliten produziert, gelagert und auf die Planetenorbits verteilt werden.</p>'}
+        <p class="unique-building-note">Die Satellitenverwaltung ist dauerhaft über das Hauptmenü erreichbar. Ihre Funktionen werden nach Fertigstellung dieses Gebäudes freigeschaltet.</p>
       </section>
       <section class="unique-building-card interstellar-werft-card">
         <div class="unique-building-card-head">
@@ -947,7 +974,7 @@
 
   function openSatelliteCenterWindow() {
     const panel = document.querySelector('#satellite-center-panel');
-    if (!panel || !ensureSatelliteCenter().built) return;
+    if (!panel) return;
     ['#unique-buildings-panel','#research-hq-panel','#rocket-silo-panel'].forEach(selector => { const other = document.querySelector(selector); if (other) other.hidden = true; });
     const menu = document.querySelector('#main-menu'); if (menu) menu.hidden = true;
     panel.hidden = false;
@@ -996,10 +1023,12 @@
       if (event.target.closest('[data-open-satellite-center]')) return openSatelliteCenterWindow();
       if (event.target.closest('[data-start-research-satellite]')) return startResearchSatelliteProduction();
       if (event.target.closest('[data-start-exploration-satellite]')) return startExplorationSatelliteProduction();
+      if (event.target.closest('[data-start-module-satellite]')) return window.SolarFrontierSatelliteManagement?.startModuleSatelliteProduction({ center: ensureSatelliteCenter(), gameNow, getPlanetStorage, saveGame, render: renderSatelliteCenterWindow, notify, fmt });
       if (event.target.closest('[data-station-exploration-satellite]')) return stationExplorationSatellite(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-destroy-exploration-satellites]')) return destroyExplorationSatellite(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-station-research-satellites]')) return stationResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-return-research-satellites]')) return returnResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
+      if (event.target.closest('[data-return-exploration-satellites]')) return returnExplorationSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       const siloBuild = event.target.closest('[data-build-rocket-silo]');
       if (siloBuild) return buildRocketSilo();
       if (event.target.closest('[data-build-nuclear-rockets]')) return enqueueNuclearRockets(document.querySelector('#nuclear-rocket-count')?.value);
@@ -1022,7 +1051,7 @@
       if (toggle) return toggleDepartment(toggle.dataset.toggleResearch);
     });
     // Andere Menüeinträge schließen auch das Spezialgebäudemenü.
-    ['economy-button','company-headquarters-button','colonists-button','research-button','asteroids-button','flight-center-button','cyclic-missions-button','tasks-button','save-menu-button','introduction-button'].forEach(id => {
+    ['economy-button','company-headquarters-button','colonists-button','research-button','asteroids-button','flight-center-button','satellite-management-button','cyclic-missions-button','tasks-button','save-menu-button','introduction-button'].forEach(id => {
       document.getElementById(id)?.addEventListener('click', () => {
         if (panel) panel.hidden = true;
         const hqPanel = document.querySelector('#research-hq-panel');
@@ -1068,6 +1097,13 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup, { once: true });
   else setup();
+
+  // Öffentliche Schnittstelle für die separate Satellitenverwaltung.
+  window.SolarFrontierSatelliteCenter = {
+    open: openSatelliteCenterWindow,
+    render: renderSatelliteCenterWindow,
+    isBuilt: () => ensureSatelliteCenter().built
+  };
 
   // Öffentliche Refresh-Schnittstelle für andere Spielmodule.
   window.SolarFrontierUniqueBuildings = {
