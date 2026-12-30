@@ -327,6 +327,28 @@
     notify(`${moved} Entdeckungssatellit${moved === 1 ? '' : 'en'} zurück ins Lager gebracht.`);
   }
 
+  function stationModuleSatellites(planetId, requested) {
+    const center = ensureSatelliteCenter();
+    const amount = Math.max(1, Math.floor(Number(requested) || 1));
+    const target = satelliteBodies().find(item => item.id === planetId)?.body;
+    if (!center.built || !target) return;
+    if (!Array.isArray(target.orbitSatellites)) target.orbitSatellites = [];
+    const free = Math.max(0, SATELLITE_ORBIT_CAPACITY - target.orbitSatellites.length);
+    const moved = Math.min(amount, Number(center.storedModule || 0), free);
+    if (!moved) return notify(free <= 0 ? 'Dieser Planetenorbit ist bereits mit 40 Satelliten belegt.' : 'Keine Modulsatelliten im Lager verfügbar.', false);
+    for (let i = 0; i < moved; i++) target.orbitSatellites.push({
+      id: `module-sat-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+      orbitId: `ORB-${String(planetId).toUpperCase()}`,
+      name: 'Modulsatellit',
+      type: 'moduleSatellite'
+    });
+    center.storedModule = Math.max(0, Number(center.storedModule || 0) - moved);
+    saveGame(false);
+    renderSatelliteCenterWindow();
+    if (typeof renderInfo === 'function' && state.selected === planetId) renderInfo();
+    notify(`${moved} Modulsatellit${moved === 1 ? '' : 'en'} zu ${target.name} stationiert.`);
+  }
+
   function findOrbitSatellite(planetId, satelliteId) {
     const target = bodies[planetId];
     if (!target || !Array.isArray(target.orbitSatellites)) return null;
@@ -422,9 +444,10 @@
         <p class="hint">Jeder Planet besitzt eigene 40 Satellitenplätze – auch wenn mehrere Planeten dieselbe Umlaufbahn teilen.</p>
         <label>Planet auswählen<br><select id="satellite-target-planet">${options}</select></label>
         <label>Anzahl<br><input id="satellite-transfer-count" type="number" min="1" max="20" value="1"></label>
-        <div class="unique-building-actions">
-          <button type="button" class="primary-button" data-station-research-satellites>Forschungssatelliten stationieren</button>
-          <button type="button" class="primary-button" data-station-exploration-satellite>Entdeckungssatelliten stationieren</button>
+        <div class="satellite-station-strip" aria-label="Satellitentyp zum Stationieren auswählen">
+          <button type="button" class="satellite-station-pill" data-station-research-satellites title="Forschungssatellit stationieren" aria-label="Forschungssatellit stationieren"><span>🛰️</span></button>
+          <button type="button" class="satellite-station-pill" data-station-exploration-satellite title="Entdeckungssatellit stationieren" aria-label="Entdeckungssatellit stationieren"><span>🌐</span></button>
+          <button type="button" class="satellite-station-pill" data-station-module-satellite title="Modulsatellit stationieren" aria-label="Modulsatellit stationieren"><span>🧩</span></button>
         </div>
         <h3>📡 Satelliten im Einsatz</h3>
         <p class="hint">Alle stationierten Satelliten mit ihrer eindeutigen ID und ihrem aktuellen Standort. Du kannst jeden Satelliten einzeln zurückholen oder zerstören.</p>
@@ -1103,6 +1126,7 @@
       if (event.target.closest('[data-station-exploration-satellite]')) return stationExplorationSatellite(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-destroy-exploration-satellites]')) return destroyExplorationSatellite(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-station-research-satellites]')) return stationResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
+      if (event.target.closest('[data-station-module-satellite]')) return stationModuleSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-return-research-satellites]')) return returnResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-return-exploration-satellites]')) return returnExplorationSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       const returnSingle = event.target.closest('[data-return-single-satellite]');
