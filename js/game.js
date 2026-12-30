@@ -235,7 +235,7 @@ function gameNow() {
   // Mobile-Browser pausieren die Spielwelt im Hintergrund, statt beim Zurückkehren
   // einen großen Zeitsprung und einen unkontrollierten Verbrauchsschub auszulösen.
   if (typeof document !== 'undefined' && !document.hidden) {
-    gameClockElapsedMs += realDelta * 7 * gameSpeed;
+    gameClockElapsedMs += realDelta * 10 * gameSpeed;
   }
   gameClockLastReal = realNow;
   return gameClockElapsedMs;
@@ -257,7 +257,7 @@ function updateGameClockDisplay(now = gameNow()) {
     const pad = n => String(n).padStart(2, '0');
     clock.textContent = `${pad(date.getUTCDate())}.${pad(date.getUTCMonth()+1)}.${date.getUTCFullYear()} · ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
   }
-  if (speedLabel) speedLabel.textContent = `x${gameSpeed} · ${7 * gameSpeed} Spielsek./Sek.`;
+  if (speedLabel) speedLabel.textContent = `x${gameSpeed} · ${10 * gameSpeed} Spielsek./Sek.`;
   document.querySelectorAll('[data-game-speed]').forEach(button => {
     const active = Number(button.dataset.gameSpeed) === gameSpeed;
     button.classList.toggle('active', active);

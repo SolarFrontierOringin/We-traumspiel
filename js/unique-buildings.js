@@ -327,6 +327,8 @@
     notify(`${moved} Entdeckungssatellit${moved === 1 ? '' : 'en'} zurück ins Lager gebracht.`);
   }
 
+  let selectedSatelliteTargetPlanetId = null;
+
   function renderSatelliteCenterWindow() {
     const root = document.querySelector('#satellite-center-window');
     if (!root) return;
@@ -335,7 +337,15 @@
       root.innerHTML = `<section class="unique-building-card"><h3>🔒 Satellitenverwaltung gesperrt</h3><p>Baue zuerst das einzigartige Gebäude <strong>Satellitenzentrum</strong>. Nach dessen Fertigstellung werden Satellitenproduktion, Versand und Orbit-Verwaltung hier freigeschaltet.</p><p class="hint">Das Satellitenzentrum findest du unter „Einzigartige Gebäude“.</p></section>`;
       return;
     }
-    const options = satelliteBodies().map(({ id, body }) => `<option value="${id}">${String(body.name || id)} · ${Array.isArray(body.orbitSatellites) ? body.orbitSatellites.length : 0}/40</option>`).join('');
+    const planetChoices = satelliteBodies();
+    const currentSelect = root.querySelector('#satellite-target-planet');
+    const previouslySelected = currentSelect?.value || selectedSatelliteTargetPlanetId;
+    if (previouslySelected && planetChoices.some(item => item.id === previouslySelected)) {
+      selectedSatelliteTargetPlanetId = previouslySelected;
+    } else if (!selectedSatelliteTargetPlanetId || !planetChoices.some(item => item.id === selectedSatelliteTargetPlanetId)) {
+      selectedSatelliteTargetPlanetId = planetChoices[0]?.id || null;
+    }
+    const options = planetChoices.map(({ id, body }) => `<option value="${id}">${String(body.name || id)} · ${Array.isArray(body.orbitSatellites) ? body.orbitSatellites.length : 0}/40</option>`).join('');
     const orbitCount = satelliteBodies().reduce((sum, item) => sum + (Array.isArray(item.body.orbitSatellites) ? item.body.orbitSatellites.filter(s => s?.type === 'researchSatellite').length : 0), 0);
     const explorationOrbitCount = satelliteBodies().reduce((sum, item) => sum + (Array.isArray(item.body.orbitSatellites) ? item.body.orbitSatellites.filter(s => s?.type === 'explorationSatellite').length : 0), 0);
     const production = center.productionCompletesAt > gameNow()
@@ -375,6 +385,13 @@
         <h3>📡 Stationierte Satelliten</h3>
         <div class="satellite-registry-list">${satelliteBodies().flatMap(({id, body}) => (Array.isArray(body.orbitSatellites) ? body.orbitSatellites : []).map((sat, index) => `<div class="stat"><span>🛰️ ${String(sat.name || 'Satellit')} · ${String(sat.id || sat.satelliteId || `SAT-${id}-${index + 1}`)}<small class="hint">${String(sat.orbitId || `ORB-${String(id).toUpperCase()}`)} · ${String(body.name || id)}</small></span><strong>${sat.type === 'researchSatellite' ? 'Forschung' : sat.type === 'explorationSatellite' ? 'Entdeckung' : 'Satellit'}</strong></div>`)).join('') || '<p class="hint">Noch keine Satelliten in einem Planetenorbit.</p>'}</div>
       </section>`;
+    const planetSelect = root.querySelector('#satellite-target-planet');
+    if (planetSelect) {
+      planetSelect.value = selectedSatelliteTargetPlanetId || '';
+      planetSelect.addEventListener('change', () => {
+        selectedSatelliteTargetPlanetId = planetSelect.value;
+      });
+    }
   }
 
   function formatGameDuration(ms) {
