@@ -6677,3 +6677,156 @@ body > #satellite-center-panel:not([hidden]),
 .satellite-station-pill:active{background:#1b3150;border-color:#6a9bcf;transform:scale(.97)}
 .satellite-station-pill:focus-visible{outline:2px solid #65b7ff;outline-offset:2px}
 .satellite-station-pill:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* Gemeinsame Satelliten-Bauwarteschlange */
+.satellite-build-queue{
+  margin:16px 0;padding:13px;border:1px solid #294666;border-radius:14px;
+  background:linear-gradient(145deg,#102238,#0b1728);display:grid;gap:8px;
+}
+.satellite-build-queue h3{margin:0;color:#e5f0ff}
+.satellite-build-queue ol{margin:0;padding-left:22px;display:grid;gap:7px}
+.satellite-build-queue li{padding:7px 9px;border:1px solid #263f5b;border-radius:10px;background:#101d30;color:#e8f0fc}
+.satellite-build-queue li span{display:block;font-weight:650}
+.satellite-build-queue li small{display:block;margin-top:3px;color:#9aabc2}
+
+
+/* Atmosphere as a planet metric tile with its own detail window */
+.planet-atmosphere-tile{cursor:pointer}
+.planet-atmosphere-tile[aria-expanded="true"]{border-color:#6aa9df;background:#172b43}
+.planet-atmosphere-window{
+  margin:12px 0 18px;padding:14px;border:1px solid #344967;border-radius:20px;
+  background:linear-gradient(145deg,#101d30,#0b1728);
+  box-shadow:0 12px 32px rgba(0,0,0,.24);scroll-margin-top:16px;
+}
+.planet-atmosphere-window[hidden]{display:none}
+.planet-atmosphere-window-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #2b405b;
+}
+.planet-atmosphere-window-header strong{display:block;font-size:1.15rem;color:#e8f1ff}
+.planet-atmosphere-window-header small{display:block;margin-top:3px;color:#aab8ca}
+.planet-atmosphere-window-close{
+  flex:0 0 42px;width:42px;height:42px;border:1px solid #42658b;border-radius:14px;
+  background:#2677d0;color:#fff;font-size:22px;font-weight:700;cursor:pointer;
+}
+.planet-atmosphere-window .planet-atmosphere-details{display:block;border:0;background:transparent;padding:0}
+.planet-atmosphere-window .planet-atmosphere-details>summary{display:none}
+.planet-atmosphere-window .planet-atmosphere-content{display:block;padding:0}
+
+
+/* Final override: atmosphere is a real screen overlay mounted under body */
+body > #planet-atmosphere-window.planet-atmosphere-window{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  display:block;width:100vw;height:100vh;height:100dvh;
+  box-sizing:border-box;overflow-x:hidden;overflow-y:auto;
+  margin:0;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);
+  border:0;border-radius:0;background:#07111f;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+body > #planet-atmosphere-window[hidden]{display:none!important}
+body > #planet-atmosphere-window .planet-atmosphere-window-header{
+  position:sticky;top:0;z-index:3;max-width:760px;margin:0 auto 16px;
+  padding:12px 0 14px;background:#07111f;
+}
+body > #planet-atmosphere-window .planet-atmosphere-content{
+  display:block!important;max-width:760px;margin:0 auto;padding:0 0 32px;
+}
+body > #planet-atmosphere-window .planet-atmosphere-content .stat{
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 0;border-bottom:1px solid #26384e;
+}
+body > #planet-atmosphere-window .planet-atmosphere-content .stat strong{
+  text-align:right;overflow-wrap:anywhere;
+}
+.planet-detail-content .planet-metric-strip{
+  display:flex!important;flex-wrap:nowrap!important;align-items:center;
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y;scrollbar-width:thin;
+  scrollbar-color:#6784a8 #101d30;
+  padding:3px 2px 10px;gap:8px;
+}
+.planet-detail-content .planet-metric-strip>.planet-metric-tile{
+  flex:0 0 auto!important;min-width:max-content;white-space:nowrap;
+}
+.planet-detail-content .planet-metric-strip::-webkit-scrollbar{display:block;height:5px}
+.planet-detail-content .planet-metric-strip::-webkit-scrollbar-thumb{background:#6784a8;border-radius:8px}
+
+
+/* Mobile containment: only the metric row scrolls, never the page */
+#info-panel,
+#info-panel .planet-detail-content,
+#info-panel .planet-metric-strip{
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+#info-panel{
+  width:100%!important;
+  overflow-x:hidden!important;
+}
+#info-panel .planet-detail-content{
+  width:100%!important;
+  overflow-x:clip!important;
+}
+#info-panel .planet-metric-strip{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  justify-content:flex-start!important;
+  align-items:center!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  white-space:nowrap!important;
+  touch-action:pan-x!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-x:contain!important;
+  scrollbar-width:thin!important;
+}
+#info-panel .planet-metric-strip>*{
+  flex:0 0 auto!important;
+}
+html,body{
+  max-width:100%;
+  overflow-x:hidden;
+}
+
+
+/* Rohstoffe auf dem Planeten: eigene Vollbildansicht über dem Sonnensystem */
+.planet-resources-tile{cursor:pointer}
+.planet-resources-tile[aria-expanded="true"]{border-color:#6aa9df;background:#172b43}
+body > #planet-resources-window.planet-resources-window{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  display:block;width:100vw;height:100vh;height:100dvh;
+  box-sizing:border-box;overflow-x:hidden;overflow-y:auto;
+  margin:0;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);
+  border:0;border-radius:0;background:#07111f;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+body > #planet-resources-window[hidden]{display:none!important}
+.planet-resources-window-header{
+  position:sticky;top:0;z-index:3;max-width:760px;margin:0 auto 16px;
+  padding:12px 0 14px;background:#07111f;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-bottom:1px solid #2b405b;
+}
+.planet-resources-window-header strong{display:block;font-size:1.15rem;color:#e8f1ff}
+.planet-resources-window-header small{display:block;margin-top:3px;color:#aab8ca}
+.planet-resources-window-close{
+  flex:0 0 42px;width:42px;height:42px;border:1px solid #42658b;border-radius:14px;
+  background:#2677d0;color:#fff;font-size:22px;font-weight:700;cursor:pointer;
+}
+.planet-resources-window-content{
+  display:block;max-width:760px;margin:0 auto;padding:0 0 32px;
+}
+.planet-resources-window-content .planet-resources-content{display:grid;gap:8px}
+.planet-resources-window-content .stat{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:12px 0;border-bottom:1px solid #26384e;
+}
+.planet-resources-window-content .stat strong{text-align:right;overflow-wrap:anywhere}
