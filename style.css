@@ -6639,3 +6639,19 @@ body > #satellite-center-panel:not([hidden]),
 .menu-management-submenu[hidden]{display:none!important}
 .menu-management-submenu .menu-subitem{min-height:44px;background:#101d31;border-color:#263e60;font-size:14px}
 .menu-management-submenu .menu-subitem:hover{background:#192d49}
+
+/* Satellitenverwaltung: einzelne Satelliten als mobile Verwaltungskacheln */
+.satellite-registry-list{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+.satellite-registry-card{min-width:0;padding:14px;border:1px solid #294666;border-radius:14px;background:linear-gradient(145deg,#102238,#0b1728);display:grid;gap:11px}
+.satellite-registry-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.satellite-registry-card-head strong{font-size:16px;color:#e5f0ff}
+.satellite-registry-card-head>span{font-size:12px;font-weight:750;color:#8fdcff;background:#12344b;border:1px solid #245675;border-radius:999px;padding:4px 8px}
+.satellite-registry-id,.satellite-registry-location{display:grid;gap:4px;min-width:0}
+.satellite-registry-id>span,.satellite-registry-location>span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fa4bf;font-weight:750}
+.satellite-registry-id code{display:block;max-width:100%;overflow-wrap:anywhere;white-space:normal;color:#d8e6fa;font-size:13px}
+.satellite-registry-location strong{color:#e7f1ff}
+.satellite-registry-location small{color:#9aabc2;overflow-wrap:anywhere}
+.satellite-registry-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.satellite-registry-actions button{min-width:0;min-height:44px;padding:9px 10px;font-size:13px;line-height:1.25;white-space:normal}
+.satellite-registry-actions button:disabled{opacity:.45}
+@media(max-width:420px){.satellite-registry-actions{grid-template-columns:1fr}.satellite-registry-card{padding:12px}}
