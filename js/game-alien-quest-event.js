@@ -1,5 +1,5 @@
 /* Solar Frontier: Origins – dauerhaftes Alien-Event
- * Freischaltung: Der verrückte Forscher → Die Suche (crazy_researcher_search)
+ * Freischaltung: Der verrückte Forscher → Ein grauer Tag (crazy_researcher_gray_day)
  * Echtzeit-Timer werden als Zeitstempel im normalen Spielstand gespeichert.
  */
 (function () {
@@ -36,7 +36,7 @@
   }
 
   function isUnlocked() {
-    return !!state.tasks?.completed?.crazy_researcher_search;
+    return !!state.tasks?.completed?.crazy_researcher_gray_day;
   }
 
   function isSystemOneVisible() {
@@ -116,7 +116,16 @@
       save();
     }
 
-    if (!event.unlocked) {
+    if (!isUnlocked()) {
+      // Der frühere Start über „Die Suche“ gilt nicht mehr.
+      // Bereits gespeicherte Freischaltungen werden bis „Ein grauer Tag“ zurückgesetzt.
+      if (event.unlocked || event.nextEventAt || event.flightStartAt || event.flightEndAt) {
+        event.unlocked = false;
+        event.nextEventAt = 0;
+        event.flightStartAt = 0;
+        event.flightEndAt = 0;
+        save();
+      }
       clearUfos();
       return;
     }
