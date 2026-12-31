@@ -6666,6 +6666,12 @@ function updateRockets(now) {
     const passed = Math.min(elapsed, total);
     const remaining = Math.max(0, total - elapsed);
     label.textContent = `Flugzeit: ${total.toFixed(1)} s · vergangen: ${passed.toFixed(1)} s · Rest: ${remaining.toFixed(1)} s`;
+    // Auch den sichtbaren Balken bei jedem Flugzeit-Tick aktualisieren.
+    const progressFill = label.closest('.rocket-flight')?.querySelector('.rocket-progress i');
+    if (progressFill) {
+      const percent = total > 0 ? Math.min(100, Math.max(0, elapsed / total * 100)) : 100;
+      progressFill.style.width = `${percent}%`;
+    }
   });
   if (rocketUiChanged) {
     renderInfo();

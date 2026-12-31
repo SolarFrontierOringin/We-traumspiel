@@ -440,6 +440,44 @@ const taskTypes = {
         : 'Kosten bei Annahme: 10.000 FP · 100.000 GD · 3 freie Forscher.',
     isComplete: () => !!state.tasks?.completed?.crazy_researcher_first_info
   },
+  crazy_researcher_call: {
+    group: 'crazyResearch',
+    name: 'Der Anruf',
+    description: '<strong><em>Grrr... grrrr...</em></strong><br><br>HALLO! Ich bin Dr. Humpel, mir wurde berichtet, dass ihr mich sucht... ccchhhh...<br><br>Ich bitte euch, die Suche nach mir einzustellen.<br><br>Und könnt ihr mir bitte meine Papiere, die ihr gefunden habt, zuschicken?<br><br>Die Adre...<br>Ho...f...s...<br>...',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    requiresCompletedTask: 'crazy_researcher_first_info',
+    getProgress: () => state.tasks?.completed?.crazy_researcher_call ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.crazy_researcher_call
+      ? '✓ Der Anruf wurde angenommen.'
+      : '○ Warte darauf, dass der Anruf angenommen wird.',
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_call
+  },
+  crazy_researcher_address: {
+    group: 'crazyResearch',
+    name: 'Die Adresse',
+    description: 'Meister... ich habe erfahren, Sie haben einen Anruf von Dr. Humpel bekommen... Unsere Forscher werden sich gleich an die Arbeit machen... und sein Handy orten.<br><br>Die Adresse, die er uns geben wollte, konnten wir per KI entschlüsseln...<br><br>Die Adresse wäre... Nivaris...<br><br>Wir haben alle Orte der Welt durchsucht... Es gibt keinen Ort, der so heißt...',
+    target: 172800000,
+    unit: 'Ingame-Zeit',
+    manualAccept: true,
+    timedAcceptDurationMs: 172800000,
+    timerStartedFlagKey: 'crazyResearcherAddressStarted',
+    timerStartedAtKey: 'crazyResearcherAddressStartedAt',
+    requiresCompletedTask: 'crazy_researcher_call',
+    getProgress: () => {
+      if (state.tasks?.crazyResearcherAddressStarted !== true) return 0;
+      const startedAt = Number(state.tasks?.crazyResearcherAddressStartedAt);
+      if (!Number.isFinite(startedAt) || startedAt < 0) return 0;
+      return Math.min(172800000, Math.max(0, gameNow() - startedAt));
+    },
+    getDetails: () => state.tasks?.completed?.crazy_researcher_address
+      ? '✓ Die Ortung ist abgeschlossen. Die Adresse Nivaris wurde ermittelt.'
+      : state.tasks?.crazyResearcherAddressStarted
+        ? '○ Die Forscher orten Dr. Humpels Handy.'
+        : '○ Warte auf die Annahme, damit die Handyortung beginnen kann.',
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_address
+  },
   questionable_species_update: {
     group: 'questionableSpecies',
     name: 'Kommt in Update 2.0.0',
@@ -554,7 +592,8 @@ function updateTasks() {
   }
   [
     ['crazy_researcher_first_findings', 'crazyResearcherFirstFindingsStarted', 'crazyResearcherFirstFindingsStartedAt', 86400000],
-    ['crazy_researcher_file', 'crazyResearcherFileStarted', 'crazyResearcherFileStartedAt', 172800000]
+    ['crazy_researcher_file', 'crazyResearcherFileStarted', 'crazyResearcherFileStartedAt', 172800000],
+    ['crazy_researcher_address', 'crazyResearcherAddressStarted', 'crazyResearcherAddressStartedAt', 172800000]
   ].forEach(([taskKey, startedFlagKey, startedAtKey, duration]) => {
     const startedAt = Number(state.tasks[startedAtKey]);
     if (!state.tasks.completed[taskKey] && state.tasks[startedFlagKey] === true &&
