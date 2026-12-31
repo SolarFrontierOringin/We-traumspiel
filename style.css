@@ -6880,3 +6880,20 @@ body > #planet-buildings-window .stat{
 }
 body > #planet-storage-window .stat strong,
 body > #planet-buildings-window .stat strong{text-align:right;overflow-wrap:anywhere}
+
+
+/* Alien-Quest-Event: rein dekorative UFO-Ebene, keine Kollision oder Eingabe */
+#solar-system .sfo-alien-ufo {
+  position: absolute;
+  z-index: 900;
+  display: block;
+  width: 70px;
+  height: 70px;
+  max-width: none;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 0 10px rgba(80, 255, 90, .28));
+  will-change: left, top;
+}
