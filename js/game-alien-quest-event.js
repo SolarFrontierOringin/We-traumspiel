@@ -1,6 +1,7 @@
 /* Solar Frontier: Origins – dauerhaftes Alien-Event
  * Freischaltung: Der verrückte Forscher → Ein grauer Tag (crazy_researcher_gray_day)
- * Echtzeit-Timer werden als Zeitstempel im normalen Spielstand gespeichert.
+ * Zwei UFOs fliegen 5 Minuten quer durch System 1; Pause 3–5 Minuten,
+ * Geschwindigkeit dynamisch 30–110 px/s. Echtzeit-Timer bleiben gespeichert.
  */
 (function () {
   'use strict';
@@ -8,8 +9,8 @@
   const EVENT_KEY = 'alienQuestEvent';
   const IMAGE_SRC = 'assets/00003.png';
   const FLIGHT_MS = 5 * 60 * 1000;
-  const MIN_GAP_MS = 10 * 60 * 1000;
-  const MAX_GAP_MS = 40 * 60 * 1000;
+  const MIN_GAP_MS = 3 * 60 * 1000;
+  const MAX_GAP_MS = 5 * 60 * 1000;
   const SYSTEM_SIZE = 2100;
   const UFO_SIZE = 70;
 
@@ -80,27 +81,58 @@
     ufoNodes.forEach(node => map.appendChild(node));
   }
 
+  // Deterministische Zufallsfolge: Positionen und Geschwindigkeitswechsel lassen
+  // sich aus dem gespeicherten Flugstart auch nach einem Reload rekonstruieren.
+  function seededRandom(seed) {
+    let value = (Number(seed) >>> 0) || 1;
+    return () => {
+      value = (value * 1664525 + 1013904223) >>> 0;
+      return value / 4294967296;
+    };
+  }
+
+  function simulateUfo(index, elapsedMs, flightStartAt) {
+    const random = seededRandom((Number(flightStartAt) + index * 7919) >>> 0);
+    const width = SYSTEM_SIZE;
+    const height = SYSTEM_SIZE;
+    let x = random() * width;
+    let y = random() * height;
+    let angle = random() * Math.PI * 2;
+    let remaining = Math.max(0, elapsedMs) / 1000;
+
+    // Die Flugrichtung wird gelegentlich leicht angepasst, die Geschwindigkeit
+    // wechselt alle 3–8 Sekunden zufällig zwischen 30 und 110 Pixeln/Sekunde.
+    while (remaining > 0) {
+      const segmentSeconds = 3 + random() * 5;
+      const seconds = Math.min(remaining, segmentSeconds);
+      const speed = 30 + random() * 80;
+      angle += (random() - 0.5) * 0.9;
+      x += Math.cos(angle) * speed * seconds;
+      y += Math.sin(angle) * speed * seconds;
+
+      // UFOs fliegen ohne Kollisionen quer durch die Karte und kommen an
+      // der gegenüberliegenden Kante wieder hinein.
+      x = ((x % width) + width) % width;
+      y = ((y % height) + height) % height;
+      remaining -= seconds;
+    }
+    return { x, y, angle };
+  }
+
   function updatePositions(now, event) {
     const map = document.getElementById('solar-system');
     if (!map || !isSystemOneVisible()) {
       clearUfos();
       return;
     }
-    const duration = Math.max(1, Number(event.flightEndAt) - Number(event.flightStartAt));
-    const progress = Math.max(0, Math.min(1, (now - Number(event.flightStartAt)) / duration));
     ensureUfos(map);
+    const elapsed = Math.max(0, now - Number(event.flightStartAt));
 
     ufoNodes.forEach((node, index) => {
-      const reverse = index === 1;
-      const x = reverse
-        ? (SYSTEM_SIZE + UFO_SIZE) - progress * (SYSTEM_SIZE + UFO_SIZE * 2)
-        : -UFO_SIZE + progress * (SYSTEM_SIZE + UFO_SIZE * 2);
-      const baseY = index === 0 ? 760 : 1190;
-      const drift = Math.sin(progress * Math.PI * 2 + index * 1.7) * 115;
-      const y = baseY + drift;
-      node.style.left = `${x}px`;
-      node.style.top = `${y}px`;
-      node.style.transform = reverse ? 'scaleX(-1)' : 'none';
+      const position = simulateUfo(index, elapsed, event.flightStartAt);
+      node.style.left = `${position.x}px`;
+      node.style.top = `${position.y}px`;
+      node.style.transform = `rotate(${position.angle}rad)`;
     });
   }
 
