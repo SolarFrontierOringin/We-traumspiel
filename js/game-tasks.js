@@ -478,6 +478,34 @@ const taskTypes = {
         : '○ Warte auf die Annahme, damit die Handyortung beginnen kann.',
     isComplete: () => !!state.tasks?.completed?.crazy_researcher_address
   },
+  crazy_researcher_new_place: {
+    group: 'crazyResearch',
+    name: 'Ein neuer Ort.....',
+    description: 'Captain: Wir müssen Dr. Humpels finden. Er wirkt wie ein verrückter Forscher. Angeblich lebt er noch. Die Spur führt nach Nivaris.<br><br>Meister: Nivaris kenne ich nicht. Wir kennen noch keinen Ort mit diesem Namen. Trotzdem sollten wir sofort einen Forschungstrupp hinschicken. Pack die Ausrüstung ein.<br><br>Captain: Vermutlich ist Nivaris ein Planet. Wir müssen sofort in der Weltraumkuppel anrufen.',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    requiresCompletedTask: 'crazy_researcher_address',
+    getProgress: () => state.tasks?.completed?.crazy_researcher_new_place ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.crazy_researcher_new_place
+      ? '✓ Der Auftrag wurde angenommen. <small>(Schaltet Nivaris frei.)</small>'
+      : '○ Warte darauf, dass der Auftrag angenommen wird.',
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_new_place
+  },
+  crazy_researcher_suspicion: {
+    group: 'crazyResearch',
+    name: 'Der Verdacht',
+    description: 'Captain: Dr. Humpels lebt, aber ich glaube, er wurde entführt. Die Aliens, die ständig durch das All fliegen, stecken sicher hinter den komischen Vorfällen.<br><br>Meister: Meinst du wirklich, es gibt da einen Zusammenhang? Warum sollten ausgerechnet sie es auf ihn abgesehen haben?<br><br>Captain: Ganz einfach: Er hatte zu viel Ahnung von Atomforschung. Das war für sie zu gefährlich.',
+    target: 1,
+    unit: 'Akzeptiert',
+    manualAccept: true,
+    requiresCompletedTask: 'crazy_researcher_new_place',
+    getProgress: () => state.tasks?.completed?.crazy_researcher_suspicion ? 1 : 0,
+    getDetails: () => state.tasks?.completed?.crazy_researcher_suspicion
+      ? '✓ Der Auftrag wurde angenommen.'
+      : '○ Warte darauf, dass der Auftrag angenommen wird.',
+    isComplete: () => !!state.tasks?.completed?.crazy_researcher_suspicion
+  },
   questionable_species_update: {
     group: 'questionableSpecies',
     name: 'Kommt in Update 2.0.0',

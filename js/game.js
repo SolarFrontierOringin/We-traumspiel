@@ -235,7 +235,7 @@ function gameNow() {
   // Mobile-Browser pausieren die Spielwelt im Hintergrund, statt beim Zurückkehren
   // einen großen Zeitsprung und einen unkontrollierten Verbrauchsschub auszulösen.
   if (typeof document !== 'undefined' && !document.hidden) {
-    gameClockElapsedMs += realDelta * 10 * gameSpeed;
+    gameClockElapsedMs += realDelta * 12 * gameSpeed;
   }
   gameClockLastReal = realNow;
   return gameClockElapsedMs;
@@ -2857,7 +2857,7 @@ function renderSystem() {
     if (system2BodyIds.has(id) || id === 'nox' || id === 'luna') return;
     const element = document.createElement('button');
     const discovered = isPlanetDiscovered(id);
-    element.className = `body ${body.className}${state.selected === id ? ' selected' : ''}${discovered ? '' : ' planet-undiscovered'}`;
+    element.className = `body ${body.className}${state.selected === id ? ' selected' : ''}${discovered ? '' : ' planet-undiscovered'}${id === 'nivaris' && !state.research?.completed?.nivarisDiscovery ? ' nivaris-black-hole' : ''}`;
     element.dataset.bodyId = id;
     element.type = 'button';
     element.setAttribute('aria-label', body.name);
@@ -2875,6 +2875,7 @@ function renderSystem() {
     label.className = 'body-label';
     label.textContent = body.name;
     element.appendChild(label);
+    if (id === 'nivaris') element.style.setProperty('--nivaris-reveal', String(nivarisDiscoveryProgress()));
     if (id !== 'sun' && hasSurfaceBuildings(id)) {
       const badge = document.createElement('span');
       badge.className = 'colonized-indicator';
@@ -2885,6 +2886,7 @@ function renderSystem() {
     }
 
     element.addEventListener('click', () => {
+      if (id === 'nivaris' && !state.research?.completed?.nivarisDiscovery) return;
       state.selected = id;
       state.buildMenuOpen = false;
       renderSystem();
@@ -4655,10 +4657,35 @@ function renderSystem2PlanetInfo(body) {
   applyLanguage();
 }
 
+function nivarisDiscoveryProgress() {
+  if (state.research?.completed?.nivarisDiscovery) return 1;
+  const active = state.research?.active;
+  if (active?.key !== 'nivarisDiscovery') return 0;
+  return Math.max(0, Math.min(1, (gameNow() - Number(active.started || gameNow())) / (3 * 24 * 60 * 60 * 1000)));
+}
+function applyNivarisRevealProgress(progress = nivarisDiscoveryProgress()) {
+  const node = document.querySelector('[data-body-id="nivaris"]');
+  if (!node) return;
+  const value = Math.max(0, Math.min(1, Number(progress) || 0));
+  node.classList.toggle('nivaris-black-hole', value < 1);
+  node.style.setProperty('--nivaris-reveal', String(value));
+  node.title = value >= 1 ? 'Nivaris' : `Unbekanntes Objekt · Analyse ${Math.round(value * 100)} %` ;
+}
+function completeNivarisReveal() {
+  if (bodies.nivaris) {
+    bodies.nivaris.explorationProgress = 0;
+    bodies.nivaris.explorationUnlocked = false;
+    if (!Array.isArray(bodies.nivaris.orbitSatellites)) bodies.nivaris.orbitSatellites = [];
+  }
+  renderSystem();
+  if (state.selected === 'nivaris') renderInfo();
+}
+
 function isPlanetDiscovered(planetId) {
   if (!planetId || planetId === 'earth' || planetId === 'sun') return true;
   const body = bodies[planetId];
   if (!body) return true;
+  if (planetId === 'nivaris' && !state.research?.completed?.nivarisDiscovery) return false;
   const progress = Math.max(0, Math.min(100, Number(body.explorationProgress) || 0));
   return Boolean(body.explorationUnlocked || progress >= 100);
 }

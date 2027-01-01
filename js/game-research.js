@@ -50,6 +50,10 @@ const researchTypes = {
     name: 'CO₂-Orbit-Extraktor', icon: '🛰️', category: 'Weltraumforschung', cost: 5000, time: 600,
     text: 'Schaltet den CO₂-Orbit-Extraktor frei. Er fördert 0,2 t CO₂/s ohne Stromverbrauch und lagert es im jeweiligen Orbit-Lager ein.'
   },
+  nivarisDiscovery: {
+    name: 'Die unbekannte Welt', icon: '🌌', category: 'Weltraumforschung', cost: 50000, time: 3 * 24 * 60 * 60,
+    text: 'Untersucht das unbekannte Objekt bei Nivaris. Während der drei Ingame-Tage wird das schwarze Loch schrittweise aufgeklärt. Nach Abschluss erscheint Nivaris als Planet und kann anschließend mit Erkundungssatelliten vollständig entdeckt werden.'
+  },
 };
 
 function researchLabCount() { return Number(getBuildingsOnPlanet('earth').researchLab || 0); }
@@ -269,6 +273,10 @@ function renderResearch() {
       <div><strong>🛰️ Forschung: CO₂-Orbit-Extraktor</strong><small>Fördert 0,2 t CO₂/s in jedem Planetenorbit ohne Stromverbrauch. Das CO₂ landet im jeweiligen Orbit-Lager und kann dort verarbeitet werden.</small><small>🧪 5.000 Forschungspunkte · ⏱️ 10:00 Minuten</small></div>
       <button class="research-button" data-research="orbitalCo2Extractor" ${researchAvailable() && !running && !completed.orbitalCo2Extractor && Number(state.research.points || 0) >= researchTypes.orbitalCo2Extractor.cost ? '' : 'disabled'}>${completed.orbitalCo2Extractor ? 'Abgeschlossen' : active?.key === 'orbitalCo2Extractor' ? 'Läuft …' : 'Forschen'}</button>
     </div>
+    <div class="research-card ${!!completed.nivarisDiscovery ? 'research-done' : ''}">
+      <div><strong>🌌 Forschung: Die unbekannte Welt</strong><small>Untersucht das schwarze Loch bei Nivaris. Der Planet wird während der Forschung über drei Ingame-Tage langsam sichtbar. Danach kann Nivaris mit Erkundungssatelliten vollständig entdeckt werden.</small><small>🧪 50.000 Forschungspunkte · ⏱️ 3 Ingame-Tage</small></div>
+      <button class="research-button" data-research="nivarisDiscovery" ${researchAvailable() && !running && !completed.nivarisDiscovery && Number(state.research.points || 0) >= researchTypes.nivarisDiscovery.cost && state.tasks?.completed?.crazy_researcher_new_place ? '' : 'disabled'}>${completed.nivarisDiscovery ? 'Abgeschlossen' : active?.key === 'nivarisDiscovery' ? 'Läuft …' : 'Forschen'}</button>
+    </div>
   </div>`;
 
   // Forschungsansicht strukturieren, ohne Forschungswerte oder Freischaltungen zu verändern.
@@ -356,6 +364,7 @@ function startResearch(key) {
   if (!researchAvailable()) return;
 
   // Spezielle Freischaltbedingungen der jeweiligen Forschung.
+  if (key === 'nivarisDiscovery' && !state.tasks?.completed?.crazy_researcher_new_place) return;
   if (key === 'forester' && !orders.completed.regenerativeChange) return;
   if (key === 'mobileMiner' && !orders.completed.mobileMinerAsteroids) return;
   if (['luxuryFurnitureFactory'].includes(key) && !orders.completed.kolonistenversorgung) return;
@@ -416,8 +425,10 @@ function updateResearch(now) {
     active.started += Math.max(0, now - active.pausedAt);
     delete active.pausedAt;
   }
+  if (active.key === 'nivarisDiscovery' && typeof applyNivarisRevealProgress === 'function') applyNivarisRevealProgress(Math.min(1, Math.max(0, (now - Number(active.started || now)) / (r.time * 1000))));
   if (now - active.started >= r.time * 1000) {
     state.research.completed[active.key] = true;
+    if (active.key === 'nivarisDiscovery' && typeof completeNivarisReveal === 'function') completeNivarisReveal();
     if (state.research.progress) delete state.research.progress[active.key];
     playUiSound('research');
     state.research.active = null;
