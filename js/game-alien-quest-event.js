@@ -12,7 +12,7 @@
   const MIN_GAP_MS = 3 * 60 * 1000;
   const MAX_GAP_MS = 5 * 60 * 1000;
   const SYSTEM_SIZE = 2100;
-  const UFO_SIZE = 70;
+  const UFO_SIZE = 80;
 
   let lastSaveAt = 0;
   let lastRenderAt = 0;

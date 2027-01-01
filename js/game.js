@@ -1254,7 +1254,8 @@ function refreshPlanetStorageDisplay() {
 }
 
 function formatStorage(id) {
-  const mode = state.viewMode === 'orbit' ? 'orbit' : 'surface';
+  if (state.viewMode === 'orbit') return '';
+  const mode = 'surface';
   const st = mode === 'orbit' ? getOrbitStorage(id) : getPlanetStorage(id);
   const keys = ['stone','ice','coal','crudeOil','polymers','rubber','plastics','wood','biomass','iron','goldOre','gold','microchip','nanochips','silicon','lithium','copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','steel','helium3','chips','germanium','bauxite','aluminiumOxide','aluminium','titanOre','processedTitan','titanium','nickelOre','graphite','water','grain','grapes','wine','vegetables','bread','vehicles','luxuryFurniture'];
   const resourceCategory = k => ['stone','ice','coal','crudeOil','iron','goldOre','silicon','lithium','copperOre','uranium','helium3','bauxite','titanOre','nickelOre','graphite','water','grain','vegetables'].includes(k) ? 'ore' : ['vehicles','luxuryFurniture'].includes(k) ? 'luxury' : ['rubber','plastics','polymers','wood','biomass','processedTitan','processedUranium','aluminiumOxide'].includes(k) ? 'intermediate' : 'finished';
@@ -1803,6 +1804,14 @@ document.addEventListener('change', event => {
   saveGame(false);
   renderInfo();
 });
+function renderElectricityTile(id = state.selected) {
+  const balance = electricityProduction(id) - electricityConsumption(id);
+  const status = balance < 0 ? 'bad' : 'good';
+  return `<button type="button" class="orbit-power-pill" id="orbit-power-tile" aria-expanded="false" aria-controls="orbit-power-window" title="Stromversorgung öffnen">
+    <span>⚡ Strom</span><strong class="${status}">${formatElectricPower(balance)}</strong>
+  </button>`;
+}
+
 function renderElectricityPanel(id = state.selected) {
   const production = electricityProduction(id);
   const consumption = electricityConsumption(id);
@@ -1817,9 +1826,12 @@ function renderElectricityPanel(id = state.selected) {
     : '<p class="hint">Aktuell kein erfasster Stromverbrauch.</p>';
   const status = balance < 0 ? 'bad' : 'good';
   const statusText = balance < 0 ? 'Strommangel' : balance === 0 ? 'Ausgeglichen' : 'Überschuss';
-  return `<details class="planet-electricity-panel">
-    <summary>⚡ Stromversorgung <span class="${status}">${formatElectricPower(balance)}</span></summary>
-    <div class="planet-electricity-content">
+  return `<div class="orbit-power-window" id="orbit-power-window" hidden>
+    <div class="orbit-power-window-header">
+      <div><strong>⚡ Stromversorgung</strong><small>${bodies[id]?.name || id} · Energieübersicht</small></div>
+      <button type="button" class="planet-resources-window-close" id="orbit-power-window-close" aria-label="Stromversorgungsfenster schließen">✕</button>
+    </div>
+    <div class="orbit-power-window-content">
       <div class="electricity-summary-grid">
         <div class="electricity-summary-card"><span>Erzeugung</span><strong class="good">${formatElectricPower(production)}</strong></div>
         <div class="electricity-summary-card"><span>Verbrauch</span><strong>${formatElectricPower(consumption)}</strong></div>
@@ -1827,11 +1839,43 @@ function renderElectricityPanel(id = state.selected) {
         <div class="electricity-summary-card"><span>Status</span><strong class="${status}">${statusText}</strong></div>
       </div>
       <h4>⚡ Stromerzeugung nach Quelle</h4>${sourceRows}
-      <h4>🔌 Stromverbrauch & Prioritäten</h4>${electricityPrioritySettingsHtml(id)}${consumerRows}\n      ${batteryStorageControlsHtml(id)}
+      <h4>🔌 Stromverbrauch & Prioritäten</h4>${electricityPrioritySettingsHtml(id)}${consumerRows}
+      ${batteryStorageControlsHtml(id)}
       <p class="hint electricity-note">Eigenes Stromnetz für ${bodies[id]?.name || id}. Strom anderer Planeten wird nicht eingerechnet.</p>
     </div>
-  </details>`;
+  </div>`;
 }
+
+function bindOrbitElectricityWindow() {
+  const tile = infoPanel.querySelector('#orbit-power-tile');
+  document.querySelectorAll('#orbit-power-window').forEach(node => {
+    if (!infoPanel.contains(node)) node.remove();
+  });
+  const panel = infoPanel.querySelector('#orbit-power-window');
+  if (panel) document.body.appendChild(panel);
+  const close = panel?.querySelector('#orbit-power-window-close');
+  const closePanel = () => {
+    if (!panel) return;
+    panel.classList.remove('orbit-power-window-open');
+    tile?.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+    window.setTimeout(() => { panel.hidden = true; }, 250);
+  };
+  tile?.addEventListener('click', () => {
+    if (!panel) return;
+    panel.hidden = false;
+    panel.classList.remove('orbit-power-window-open');
+    tile.setAttribute('aria-expanded', 'true');
+    panel.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => panel.classList.add('orbit-power-window-open'));
+  });
+  panel?.addEventListener('click', event => {
+    if (event.target === panel) closePanel();
+  });
+  close?.addEventListener('click', closePanel);
+}
+
 function coalPowerUse(id = state.selected) { return getOperationalBuildingsOnPlanet(id).coalPowerPlant * 0.0002; }
 function crudeOilProduction(id = state.selected) { return Number(getOperationalBuildingsOnPlanet(id).crudeOilPump || 0) * 0.01; }
 function crudeOilElectricityUse(id = state.selected) { return Number(getOperationalBuildingsOnPlanet(id).crudeOilPump || 0) * 2; }
@@ -2975,7 +3019,7 @@ function renderSystem() {
       ${buildButton('mediumResidentialHouse')}
       ${buildButton('residentialComplex')}
       ${buildButton('habitat')}
-      ${buildButton('gasCarbonStorage')}
+      ${state.viewMode === 'surface' ? buildButton('gasCarbonStorage') : ''}
       ${buildButton('stoneQuarry')}
       ${buildButton('buildingMaterialsFactory')}
       ${buildButton('coalMine')}
@@ -3035,7 +3079,7 @@ function renderSystem() {
       ${buildButton('nuclearFuelPlant')}
       ${buildButton('nuclearReactor')}
       ${buildButton('nuclearReactorII')}
-      ${buildButton(state.viewMode === 'orbit' ? 'radioactiveStorageOrbit' : 'radioactiveStorageSurface')}
+      ${state.viewMode === 'surface' ? buildButton('radioactiveStorageSurface') : ''}
       ${buildButton('megaChipFactory')}
       ${buildButton('megaNanoChipFactory')}
       ${buildButton('chipFactory')}
@@ -3077,7 +3121,7 @@ function renderSystem() {
       { title: '🛋️ Kolonistenversorgung', keys: ['luxuryFurnitureFactory'] },
       { title: '🏭 Verarbeitung & Industrie', keys: ['lithiumBatteryFactory','syntheticGraphitePlant','titanProcessing','titanRefinery','goldRefinery','megaChipFactory','megaNanoChipFactory','steelworks','buildingMaterialsFactory','co2ProcessingPlant','aluminiumOxideRefinery','aluminiumSmelter','copperSmelter','lithiumRefinery','machineFactory','glassFactory','electronicsFactory','chipFactory','polymerFactory','rubberFactory','plasticFactory','vehicleFactory','foodFactory','iceProcessingPlant','algaeFarm','algaeFoodProcessor','uraniumProcessingPlant','nuclearFuelPlant','radioactiveStorageSurface','radioactiveStorageOrbit'] },
       { title: '⚡ Energie & Forschung', keys: ['batteryStorage','coalPowerPlant','gasPowerPlant','solarPlant','fusionReactor','nuclearReactor','nuclearReactorII','researchLab','observatory'] },
-      { title: '📦 Lager', keys: ['gasCarbonStorage','liquidStorage'] },
+      { title: '📦 Lager', keys: state.viewMode === 'surface' ? ['gasCarbonStorage','liquidStorage'] : [] },
       { title: '🚀 Raumfahrt & Infrastruktur', keys: ['co2Extraction','moonBase','solarSail','warmingSail','outpost','rocketFactory','landingPad'] },
       { title: '🛰️ Orbit-Gebäude', keys: ['orbitLandingPad','orbitalCo2Extractor'] }
     ];
@@ -3096,6 +3140,12 @@ function renderSystem() {
     const unknown = [];
     for (const card of cards) {
       const key = keyForCard(card);
+      // Orbitale Lager werden nicht mehr angeboten; bestehende Speicherwerte
+      // bleiben zur Save-Kompatibilität unangetastet.
+      if (state.viewMode === 'orbit' && ['gasCarbonStorage','liquidStorage','radioactiveStorageOrbit'].includes(key)) {
+        card.remove();
+        continue;
+      }
       const foresterResearchLocked = key === 'forester' && (
         !ensureResearchOrders().completed.regenerativeChange || !state.research?.completed?.forester
       );
@@ -3690,7 +3740,7 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'gasPowerPlant') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
   if (key === 'lithiumBatteryFactory') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId];
   if (key === 'batteryStorage') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId];
-  if (key === 'gasCarbonStorage') return planetId !== 'sun' && !!bodies[planetId] && ['surface','orbit'].includes(state.viewMode);
+  if (key === 'gasCarbonStorage') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId];
   // Orbit-Bauten werden unabhängig von Temperatur und Atmosphärendruck geprüft.
   // Die 50-°C- und 1-bar-Grenzen gelten ausschließlich für die Oberfläche.
   // Der orbitale CO₂-Extraktor braucht nur Orbit-Ansicht, einen Planeten (nicht die Sonne)
@@ -3710,7 +3760,7 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'syntheticGraphitePlant' && (state.viewMode !== 'surface' || planetId === 'sun' || !hasPlanetSurface(planetId))) return false;
   if (key === 'companyHeadquarters') return planetId === 'earth' && state.viewMode === 'surface' && Number(getBuildingsOnPlanet('earth').companyHeadquarters || 0) < 1;
   if (key === 'atmosphereRegulator' || key === 'waterElectrolysis' || key === 'gasRemoval') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
-  if (key === 'liquidStorage') return planetId !== 'sun';
+  if (key === 'liquidStorage') return state.viewMode === 'surface' && planetId !== 'sun';
   if (key === 'refinery') return state.viewMode === 'surface' && planetId !== 'sun' && hasPlanetSurface(planetId) && planetTemperatureCelsius(planetId) < 50;
   if (key === 'orbitLandingPad') return state.viewMode === 'orbit' && planetId !== 'sun';
   if (key === 'woodcutter' && (state.viewMode === 'orbit' || planetId === 'sun' || !hasPlanetSurface(planetId) || planetTemperatureCelsius(planetId) >= 50)) return false;
@@ -3721,6 +3771,7 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'electronicsWorks') return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
   if (['grainFarmI','grainFarmII','domeFarmII','domeFarm','industrialBakery'].includes(key)) return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
   if (key === 'radioactiveStorageSurface' && (state.viewMode !== 'surface' || planetId === 'sun')) return false;
+  if (key === 'radioactiveStorageOrbit') return false;
   if (key === 'radioactiveStorageOrbit' && (state.viewMode !== 'orbit' || planetId === 'sun')) return false;
   if (key === 'chipFactory' && state.viewMode === 'orbit') return false;
   if (key === 'forester' && (state.viewMode === 'orbit' || planetId === 'sun' || planetTemperatureCelsius(planetId) >= 50)) return false;
@@ -4315,17 +4366,19 @@ function renderOrbitInfo(body) {
       }).join('')
     : '<p class="hint">Keine Raketen in diesem Orbit.</p>';
   return `<header class="planet-header"><div class="planet-info"><span class="planet-icon">${state.selected === 'earth' ? '🌍' : state.selected === 'nivaris' ? '🌌' : '🪐'}</span><div class="planet-heading-text"><div class="planet-title">${body.name}</div><div class="planet-sub">${body.type} · Orbit</div></div></div>${renderPlanetViewSwitch()}<button id="planet-build-menu-button" class="build-btn" type="button" ${state.selected === 'sun' ? 'disabled' : ''}>🏗️ Baumenü</button></header>
-    <div class="planet-detail-content"><p class="hint">Orbitalansicht · Raumverkehr und zukünftige Orbitalstationen</p>
+    <div class="planet-detail-content">
     ${body.atmosphere?.pressure ? `<div class="stat"><span>Atmosphärendruck</span><strong>${body.atmosphere.pressure} bar</strong></div>` : ''}
     ${renderPlanetExplorationPanel(state.selected, body)}
+    <div class="orbit-pill-container" aria-label="Orbit-Kacheln">
+      ${renderSystem2OrbitSatellitePanel(body)}
+      ${renderElectricityTile(state.selected)}
+    </div>
     ${renderElectricityPanel(state.selected)}
-    <details class="planet-storage-details"><summary>📦 Lager im Orbit · ${body.name}</summary><div class="planet-storage-content">${formatStorage(state.selected)}</div></details>
-    ${renderSystem2OrbitSatellitePanel(body)}
     <h3>🛰️ Orbitalstatus</h3>
     <div class="stat"><span>Raketen im Orbit</span><strong>${orbitalLanded.length}</strong></div>
     <div class="stat"><span>Raketen auf Oberfläche</span><strong>${landed.length}</strong></div>
     <div class="stat"><span>Gesamt im Raumverkehr</span><strong>${orbitalRockets.length}</strong></div>
-    <hr>${renderAtmospherePanel(state.selected)}<h3>🚀 Raumverkehr</h3>${rocketList}
+    <hr><h3>🚀 Raumverkehr</h3>${rocketList}
     <hr></div>`;
 }
 
@@ -4344,7 +4397,6 @@ function restoreDetailsOpenState(container, snapshot) {
   snapshot.forEach(saved => {
     let target = detailsList.find((details, index) => !used.has(index) &&
       `${details.className || ''}|${(details.querySelector('summary')?.textContent || '').trim().replace(/\s+/g, ' ')}` === saved.signature);
-    if (!target && detailsList[saved.index] && !used.has(saved.index)) target = detailsList[saved.index];
     if (target) {
       const index = detailsList.indexOf(target);
       used.add(index);
@@ -4569,21 +4621,30 @@ function renderSystem2OrbitSatellitePanel(body) {
       <span>🛰️ ${String(satellite.name || `Satellit ${index + 1}`)}</span>
       <strong>${satellite.type === 'researchSatellite' ? 'Forschung' : 'Stationiert'}</strong>
     </div>`).join('') || '<p class="hint">In diesem Orbit sind derzeit keine Satelliten stationiert.</p>';
-  return `<details class="system2-orbit-satellites solar-orbit-satellites">
-    <summary>🛰️ Stationierte Satelliten <strong>${satellites.length}/40</strong></summary>
-    <div class="planet-storage-content">
-      <p class="hint">Eigene Satellitenplätze für ${String(body.name || 'diesen Planeten')} · maximal 40 Plätze</p>
-      <div class="stat"><span>Forschungssatelliten</span><strong>${researchCount}</strong></div>
-      <div class="stat"><span>Forschungsertrag</span><strong>${(researchCount * 0.05).toFixed(2).replace('.', ',')} FP/s</strong></div>
-      ${rows}
-      <p class="hint">Satelliten werden zentral über das Satellitenzentrum verwaltet.</p>
+  return `<div class="orbit-pill-container" aria-label="Orbit-Übersicht">
+    <div class="orbit-satellite-pill">
+      <button type="button" class="orbit-satellite-toggle" aria-expanded="false" aria-controls="orbit-satellite-list">
+        <span>🛰️ Satellit</span><strong>${satellites.length}/40</strong>
+      </button>
+      <div class="orbit-satellite-list" id="orbit-satellite-list" hidden>
+        <div class="stat"><span>Forschungssatelliten</span><strong>${researchCount}</strong></div>
+        <div class="stat"><span>Forschungsertrag</span><strong>${(researchCount * 0.05).toFixed(2).replace('.', ',')} FP/s</strong></div>
+        ${rows}
+        <p class="hint">Satelliten werden zentral über das Satellitenzentrum verwaltet.</p>
+      </div>
     </div>
-  </details>`;
+  </div>`;
 }
 
 function bindSystem2OrbitSatelliteControls(body) {
-  // Keine direkten Löschaktionen im Orbitfenster: Zuordnung erfolgt zentral.
-  return;
+  const toggle = infoPanel.querySelector('.orbit-satellite-toggle');
+  const list = infoPanel.querySelector('.orbit-satellite-list');
+  if (!toggle || !list) return;
+  toggle.addEventListener('click', () => {
+    const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+    list.hidden = isOpen;
+  });
 }
 
 function renderSystem2PlanetInfo(body) {
@@ -4758,6 +4819,7 @@ function renderInfoInternal() {
     bindPlanetViewControls();
     bindPlanetResourceDetails();
     bindSystem2OrbitSatelliteControls(body);
+    bindOrbitElectricityWindow();
     const atmosphereReleaseButton = document.querySelector('#planet-atmosphere-release');
     if (atmosphereReleaseButton) atmosphereReleaseButton.addEventListener('click', releasePlanetAtmosphereGas);
     applyLanguage();
