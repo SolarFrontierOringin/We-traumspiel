@@ -4863,6 +4863,23 @@ body.prolog-fullscreen-open {
   background:linear-gradient(135deg,rgba(24,49,78,.78),rgba(9,22,41,.88));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
 }
+.startup-intro-actions #startup-download{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  min-height:50px;padding:12px 18px;border:1px solid rgba(80,220,170,.48);
+  border-radius:12px;color:#eafff6;text-decoration:none;
+  background:linear-gradient(135deg,rgba(13,75,66,.9),rgba(8,39,47,.94));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 24px rgba(0,170,130,.12);
+  transition:transform .15s ease,border-color .15s ease,filter .15s ease;
+}
+.startup-intro-actions #startup-download:hover{transform:translateY(-1px);border-color:#7af0c1;filter:brightness(1.1)}
+.startup-intro-actions #startup-download:focus-visible{outline:3px solid #9ce8ff;outline-offset:3px}
+.startup-download-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:rgba(78,225,171,.14);color:#7af0c1;font-size:25px;font-weight:800}
+.startup-download-copy{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.startup-download-copy strong{font-size:.96rem}
+.startup-download-copy small{color:#a9cdbf;font-size:.72rem;font-weight:500}
+.startup-download-arrow{margin-left:auto;color:#7af0c1;font-size:1.15rem}
+@media(min-width:700px){.startup-intro-actions #startup-download{min-height:66px}}
+
 @keyframes sfo-star-drift{from{background-position:12px 17px,42px 51px,9px 28px}to{background-position:92px 117px,-58px 151px,69px 88px}}
 @media(min-width:700px){
  .startup-intro{gap:22px}
@@ -6887,10 +6904,11 @@ body > #planet-buildings-window .stat strong{text-align:right;overflow-wrap:anyw
   position: absolute;
   z-index: 900;
   display: block;
-  width: 70px;
-  height: 70px;
+  width: 80px;
+  height: 80px;
   max-width: none;
   object-fit: contain;
+  mix-blend-mode: screen;
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
@@ -6968,3 +6986,192 @@ body > #planet-temperature-window.temperature-window-open > .planet-resources-wi
   pointer-events: none;
 }
 .body.nivaris-black-hole .body-label { opacity: 0; pointer-events: none; }
+
+
+/* Orbitansicht: kompakte, horizontal scrollbar angeordnete Pillen-Kacheln */
+.orbit-pill-container {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 4px 1px 9px;
+  margin: 8px 0 12px;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.orbit-pill-container .orbit-satellite-pill {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.orbit-pill-container .orbit-satellite-pill > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid #38506d;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #14243a, #0d192b);
+  color: #e7f0ff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
+}
+.orbit-pill-container .orbit-satellite-pill > summary::-webkit-details-marker {
+  display: none;
+}
+.orbit-pill-container .orbit-satellite-pill > summary strong {
+  color: #8fc7ff;
+  font-size: 12px;
+}
+.orbit-pill-container .orbit-satellite-pill[open] {
+  flex: 0 0 100%;
+  min-width: 100%;
+}
+.orbit-pill-container .orbit-satellite-pill[open] > summary {
+  width: max-content;
+  max-width: 100%;
+}
+.orbit-pill-container .orbit-satellite-pill .planet-storage-content {
+  margin-top: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+
+/* Satelliten-Pille: eigener Button statt <details>, damit andere Lagerdetails
+   beim Öffnen nicht versehentlich ihren Zustand übernehmen. */
+.orbit-pill-container .orbit-satellite-pill {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.orbit-pill-container .orbit-satellite-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid #38506d;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #14243a, #0d192b);
+  color: #e7f0ff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.orbit-pill-container .orbit-satellite-toggle::before {
+  content: "▸";
+  color: #aab8ce;
+}
+.orbit-pill-container .orbit-satellite-toggle[aria-expanded="true"]::before {
+  content: "▾";
+}
+.orbit-pill-container .orbit-satellite-toggle strong {
+  color: #8fc7ff;
+  font-size: 12px;
+}
+.orbit-pill-container .orbit-satellite-list {
+  margin-top: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.orbit-pill-container .orbit-satellite-list[hidden] {
+  display: none !important;
+}
+.orbit-pill-container .orbit-satellite-pill:has(.orbit-satellite-toggle[aria-expanded="true"]) {
+  flex: 1 0 100%;
+  min-width: 100%;
+}
+
+
+/* Orbit-Stromversorgung: kompakte 36px-Pille */
+.orbit-pill-container .orbit-pill-container { display: contents; }
+.orbit-pill-container .orbit-power-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #38506d;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #14243a, #0d192b);
+  color: #e7f0ff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.orbit-pill-container .orbit-power-pill strong { font-size: 12px; }
+.orbit-power-window {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483647 !important;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  border: 0;
+  border-radius: 0;
+  background: rgba(2, 7, 16, .94);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .22s ease, visibility .22s ease;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+body > .orbit-power-window[hidden] { display: none !important; }
+.orbit-power-window.orbit-power-window-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.orbit-power-window-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 auto 16px;
+  padding: 12px 0 14px;
+  background: #07111f;
+  border-bottom: 1px solid #2b405b;
+}
+.orbit-power-window-header strong { display: block; font-size: 1.15rem; color: #e8f1ff; }
+.orbit-power-window-header small { display: block; margin-top: 3px; color: #aab8ca; }
+.orbit-power-window-content { max-width: 760px; margin: 0 auto; padding-bottom: 32px; }
+.orbit-power-window-content h4 { margin: 20px 0 8px; color: #dceaff; }
+.orbit-power-window-content .electricity-summary-grid { margin: 12px 0 18px; }
+.orbit-power-window[hidden] { display: none !important; }
