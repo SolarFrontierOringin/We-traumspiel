@@ -6563,6 +6563,12 @@ body:has(#startup-intro:not([hidden])) .solar-system-size-toggle{
   box-shadow: 0 0 12px rgba(65,150,255,.9), 0 0 22px rgba(255,210,70,.5), inset -8px -6px 12px rgba(0,0,40,.7);
   border: 1px solid #8bcaff;
 }
+.system3-hd-mic-kar-78-orbit { border-color: rgba(67, 117, 190, .58); box-shadow: 0 0 12px rgba(20, 70, 145, .18); }
+.body.hd-mic-kar-78 {
+  border-radius: 50%; background: radial-gradient(circle at 28% 25%, #344d72 0%, #172b4b 28%, #080f20 58%, #02050d 100%);
+  box-shadow: 0 0 13px rgba(35, 91, 174, .9), 0 0 30px rgba(20, 58, 126, .55), inset -9px -7px 13px rgba(0,0,0,.9);
+  border: 1px solid #426b9d;
+}
 
 /* Kompakte, horizontal scrollbar angeordnete Planetendaten-Kacheln */
 .planet-metric-strip{
