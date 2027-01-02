@@ -571,7 +571,7 @@
           const satelliteId = String(sat.id || sat.satelliteId || `SAT-${id}-${index + 1}`);
           const satelliteName = String(sat.name || 'Satellit');
           const typeLabel = sat.type === 'researchSatellite' ? 'Forschungssatellit' : sat.type === 'explorationSatellite' ? 'Entdeckungssatellit' : (sat.type === 'moduleSatellite' || sat.type === 'modulSatellite') ? 'Modulsatellit' : sat.type === 'solarMirrorSatellite' ? 'Sonnenspiegel' : String(sat.type || 'Satellit');
-          const returnable = ['researchSatellite', 'explorationSatellite', 'moduleSatellite', 'modulSatellite'].includes(sat.type);
+          const returnable = ['researchSatellite', 'explorationSatellite', 'moduleSatellite', 'modulSatellite', 'solarMirrorSatellite'].includes(sat.type);
           return `<article class="satellite-registry-card">
             <div class="satellite-registry-card-head"><strong>🛰️ ${satelliteName}</strong><span>${typeLabel}</span></div>
             <div class="satellite-registry-id"><span>ID</span><code>${satelliteId}</code></div>
