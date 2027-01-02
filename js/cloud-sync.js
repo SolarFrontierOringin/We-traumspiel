@@ -277,13 +277,30 @@
         global.localStorage.setItem(keys.backup, currentRaw);
       }
 
-      // Cloud-Daten werden erst nach vollständiger Validierung in den aktiven lokalen Slot geschrieben.
-      global.localStorage.setItem(keys.save, JSON.stringify(remote));
+      // Cloud-Daten erst nach vollständiger Validierung in den aktiven Slot schreiben.
+      // Slot-Auswahl und Restore-Marker werden dauerhaft gespeichert, damit der
+      // anschließende Spielstart nicht versehentlich einen anderen Slot lädt.
+      const remoteRaw = JSON.stringify(remote);
+      global.localStorage.setItem('solarFrontierOriginsActiveSlot_v1', String(slot));
+      global.localStorage.setItem(keys.save, remoteRaw);
+      const storedRaw = global.localStorage.getItem(keys.save);
+      if (!storedRaw) throw new Error('Der Cloud-Spielstand konnte lokal nicht abgelegt werden.');
+      const storedSave = JSON.parse(storedRaw);
+      if (!storedSave || !storedSave.state || !storedSave.bodies ||
+          String(storedSave.savedAt || '') !== String(remote.savedAt || '')) {
+        throw new Error('Die lokale Prüfung des heruntergeladenen Cloud-Spielstands ist fehlgeschlagen.');
+      }
+      const restoreInfo = {
+        slot, revision: cloudSave.revision || null,
+        savedAt: String(remote.savedAt || ''),
+        cloudSavedAt: cloudSave.saved_at || new Date().toISOString(),
+        restoredAt: new Date().toISOString()
+      };
+      global.localStorage.setItem('sfo_cloud_pending_restore_v1', JSON.stringify(restoreInfo));
       global.localStorage.setItem('sfo_cloud_last_restore_slot' + slot, JSON.stringify({
-        at: cloudSave.saved_at || new Date().toISOString(),
-        revision: cloudSave.revision || null
+        at: restoreInfo.cloudSavedAt, revision: restoreInfo.revision
       }));
-      setStatus('Cloud-Spielstand ' + slot + ' (Version ' + (cloudSave.revision || '?') + ') wurde geladen. Das Spiel wird neu gestartet.', false);
+      setStatus('Cloud-Spielstand ' + slot + ' (Revision ' + (cloudSave.revision || '?') + ') lokal geprüft. Spiel wird neu gestartet …', false);
       // Verhindert, dass pagehide/beforeunload den alten In-Memory-Spielstand
       // beim Neuladen über die soeben wiederhergestellten Cloud-Daten schreibt.
       global.SFOCloudRestoreInProgress = true;

@@ -378,6 +378,30 @@ function loadGame(showMessage = true) {
     // bisherigen Einzelspielstand aus älteren Versionen.
     let raw = localStorage.getItem(keys.save);
     let migratedLegacy = false;
+    // Nach einer Cloud-Wiederherstellung ausschließlich den geprüften aktiven
+    // Slot laden. Niemals still auf einen alten Backup-/Legacy-Spielstand fallen.
+    let pendingCloudRestore = null;
+    try {
+      const markerRaw = localStorage.getItem('sfo_cloud_pending_restore_v1');
+      if (markerRaw) {
+        const marker = JSON.parse(markerRaw);
+        if (marker && Number(marker.slot) === Number(activeSaveSlot)) {
+          pendingCloudRestore = marker;
+          const restored = raw ? JSON.parse(raw) : null;
+          if (!restored || !restored.state || !restored.bodies ||
+              String(restored.savedAt || '') !== String(marker.savedAt || '')) {
+            throw new Error('Cloud-Wiederherstellung: Der lokal gespeicherte Cloud-Spielstand stimmt nicht mit der geprüften Version überein. Backup wurde nicht geladen.');
+          }
+        }
+      }
+    } catch (restoreCheckError) {
+      console.error(restoreCheckError);
+      showSaveStatus(restoreCheckError.message || 'Cloud-Spielstand konnte nicht verifiziert werden.', false);
+      return false;
+    }
+    if (!raw && pendingCloudRestore) {
+      throw new Error('Cloud-Wiederherstellung: Der heruntergeladene Spielstand fehlt im aktiven Speicherplatz. Der ältere Backup-Spielstand wurde bewusst nicht geladen.');
+    }
     if (!raw && activeSaveSlot === 1) {
       raw = localStorage.getItem(LEGACY_SAVE_KEY_V2);
       if (!raw) raw = localStorage.getItem(LEGACY_SAVE_KEY);
@@ -823,6 +847,10 @@ function loadGame(showMessage = true) {
     renderTopResources();
     if (migratedLegacy || migrationResult.migrated) saveGame(false);
     sfoRecordCurrentGameVersion();
+    if (pendingCloudRestore) {
+      localStorage.removeItem('sfo_cloud_pending_restore_v1');
+      showSaveStatus(`Cloud-Spielstand ${pendingCloudRestore.slot} (Revision ${pendingCloudRestore.revision || '?'}) erfolgreich übernommen.`);
+    }
     if (showMessage) {
       const baseMessage = migratedLegacy
         ? 'Bisheriger Spielstand wurde in Speicherplatz 1 übernommen.'
