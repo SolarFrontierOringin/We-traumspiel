@@ -23,7 +23,6 @@ const buildingTypes = {
   gasPlant: { name: 'Gasförderanlage', icon: '🔥', resource: 'gas', rate: 0.05, cost: 25, text: 'Fördert 0,05 t Gas/s · Gas wird im Gaslager gespeichert' },
   co2Extraction: { name: 'CO₂-Extraktionsanlage', icon: '🌫️', resource: 'co2', rate: 0.25, cost: 25, text: 'extrahiert 0,25 t CO₂/s aus der Atmosphäre · nur auf Venus' },
   co2ProcessingPlant: { name: 'CO₂-Verarbeitung', icon: '⚗️', resource: null, rate: 0, cost: 50, text: 'verarbeitet 0,2 t CO₂/s → 0,1 t Kohlenstoff + 0,1 t Sauerstoff · auf allen Planeten außer der Sonne' },
-  orbitalCo2Extractor: { name: 'CO₂-Orbit-Extraktor', icon: '🛰️', resource: null, rate: 0, cost: 0, text: 'Fördert 0,2 t CO₂/s · kein Stromverbrauch · lagert CO₂ im jeweiligen Orbit-Lager ein · nur im Orbit' },
   ironMine: { name: 'Eisenmine', icon: '🧲', resource: 'iron', rate: 0.1, cost: 20, text: '0,1 t Eisen/s' },
   goldMine: { key: 'goldMine', name: 'Goldmine', icon: '🪙', resource: 'goldOre', rate: 0.05, cost: 300, text: 'Fördert 0,05 t Golderz/s aus dem lokalen Planetenvorkommen · Baukosten: 300 t Stahl, 400 t Baustoffe und 40 t Chips · auf allen Planetenoberflächen baubar' },
   goldRefinery: { key: 'goldRefinery', name: 'Scheideanstalt', icon: '🏭', resource: null, rate: 0, cost: 0, text: 'Verbraucht 0,1 t Golderz/s · produziert 0,09 t Gold/s und 0,1 t Stein/s · auf allen Planetenoberflächen baubar, auch ohne lokales Gold- oder Golderzvorkommen' },

@@ -46,10 +46,6 @@ const researchTypes = {
     name: 'CO₂-Verarbeitung', icon: '⚗️', category: 'Industrielle Grundlagen', cost: 6000, time: 600, chipCost: 2000,
     text: 'Schaltet die CO₂-Verarbeitung frei. Sie kann auf allen Planeten außer der Sonne gebaut werden.'
   },
-  orbitalCo2Extractor: {
-    name: 'CO₂-Orbit-Extraktor', icon: '🛰️', category: 'Weltraumforschung', cost: 5000, time: 600,
-    text: 'Schaltet den CO₂-Orbit-Extraktor frei. Er fördert 0,2 t CO₂/s ohne Stromverbrauch und lagert es im jeweiligen Orbit-Lager ein.'
-  },
   nivarisDiscovery: {
     name: 'Die unbekannte Welt', icon: '🌌', category: 'Weltraumforschung', cost: 50000, time: 3 * 24 * 60 * 60,
     text: 'Untersucht das unbekannte Objekt bei Nivaris. Während der drei Ingame-Tage wird das schwarze Loch schrittweise aufgeklärt. Nach Abschluss erscheint Nivaris als Planet und kann anschließend mit Erkundungssatelliten vollständig entdeckt werden.'
@@ -269,10 +265,6 @@ function renderResearch() {
 
   <h3>4️⃣ Weltraumforschung</h3>
   <div class="research-tree">
-    <div class="research-card ${!!completed.orbitalCo2Extractor ? 'research-done' : ''}">
-      <div><strong>🛰️ Forschung: CO₂-Orbit-Extraktor</strong><small>Fördert 0,2 t CO₂/s in jedem Planetenorbit ohne Stromverbrauch. Das CO₂ landet im jeweiligen Orbit-Lager und kann dort verarbeitet werden.</small><small>🧪 5.000 Forschungspunkte · ⏱️ 10:00 Minuten</small></div>
-      <button class="research-button" data-research="orbitalCo2Extractor" ${researchAvailable() && !running && !completed.orbitalCo2Extractor && Number(state.research.points || 0) >= researchTypes.orbitalCo2Extractor.cost ? '' : 'disabled'}>${completed.orbitalCo2Extractor ? 'Abgeschlossen' : active?.key === 'orbitalCo2Extractor' ? 'Läuft …' : 'Forschen'}</button>
-    </div>
     <div class="research-card ${!!completed.nivarisDiscovery ? 'research-done' : ''}">
       <div><strong>🌌 Forschung: Die unbekannte Welt</strong><small>Untersucht das schwarze Loch bei Nivaris. Der Planet wird während der Forschung über drei Ingame-Tage langsam sichtbar. Danach kann Nivaris mit Erkundungssatelliten vollständig entdeckt werden.</small><small>🧪 50.000 Forschungspunkte · ⏱️ 3 Ingame-Tage</small></div>
       <button class="research-button" data-research="nivarisDiscovery" ${researchAvailable() && !running && !completed.nivarisDiscovery && Number(state.research.points || 0) >= researchTypes.nivarisDiscovery.cost && state.tasks?.completed?.crazy_researcher_new_place ? '' : 'disabled'}>${completed.nivarisDiscovery ? 'Abgeschlossen' : active?.key === 'nivarisDiscovery' ? 'Läuft …' : 'Forschen'}</button>

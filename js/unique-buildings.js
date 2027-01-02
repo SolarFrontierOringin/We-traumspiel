@@ -140,8 +140,11 @@
     center.stored = Math.min(SATELLITE_STORAGE_CAPACITY, Math.max(0, Math.floor(Number(center.stored) || 0)));
     center.storedExploration = Math.min(SATELLITE_STORAGE_CAPACITY, Math.max(0, Math.floor(Number(center.storedExploration) || 0)));
     center.storedModule = Math.min(SATELLITE_STORAGE_CAPACITY, Math.max(0, Math.floor(Number(center.storedModule) || 0)));
+    center.storedMirror = Math.min(SATELLITE_STORAGE_CAPACITY, Math.max(0, Math.floor(Number(center.storedMirror) || 0)));
     center.moduleProductionStartedAt = Math.max(0, Number(center.moduleProductionStartedAt) || 0);
     center.moduleProductionCompletesAt = Math.max(0, Number(center.moduleProductionCompletesAt) || 0);
+    center.mirrorProductionStartedAt = Math.max(0, Number(center.mirrorProductionStartedAt) || 0);
+    center.mirrorProductionCompletesAt = Math.max(0, Number(center.mirrorProductionCompletesAt) || 0);
     center.explorationProductionStartedAt = Math.max(0, Number(center.explorationProductionStartedAt) || 0);
     center.explorationProductionCompletesAt = Math.max(0, Number(center.explorationProductionCompletesAt) || 0);
     if (!Array.isArray(center.satelliteBuildQueue)) center.satelliteBuildQueue = [];
@@ -151,7 +154,8 @@
       const legacy = [
         { type: 'research', startedAt: center.productionStartedAt, completesAt: center.productionCompletesAt },
         { type: 'exploration', startedAt: center.explorationProductionStartedAt, completesAt: center.explorationProductionCompletesAt },
-        { type: 'module', startedAt: center.moduleProductionStartedAt, completesAt: center.moduleProductionCompletesAt }
+        { type: 'module', startedAt: center.moduleProductionStartedAt, completesAt: center.moduleProductionCompletesAt },
+        { type: 'mirror', startedAt: center.mirrorProductionStartedAt, completesAt: center.mirrorProductionCompletesAt }
       ].filter(item => item.completesAt > 0).sort((a, b) => a.completesAt - b.completesAt);
       if (legacy.length) {
         const first = legacy.shift();
@@ -161,8 +165,9 @@
       center.productionStartedAt = center.productionCompletesAt = 0;
       center.explorationProductionStartedAt = center.explorationProductionCompletesAt = 0;
       center.moduleProductionStartedAt = center.moduleProductionCompletesAt = 0;
+      center.mirrorProductionStartedAt = center.mirrorProductionCompletesAt = 0;
     }
-    center.satelliteBuildQueue = center.satelliteBuildQueue.filter(item => item && ['research', 'exploration', 'module'].includes(item.type)).slice(0, 10);
+    center.satelliteBuildQueue = center.satelliteBuildQueue.filter(item => item && ['research', 'exploration', 'module', 'mirror'].includes(item.type)).slice(0, 10);
     return center;
   }
 
@@ -206,7 +211,8 @@
   const SATELLITE_BUILD_TYPES = Object.freeze({
     research: { label: 'Forschungssatellit', storageKey: 'stored', duration: RESEARCH_SATELLITE_BUILD_MS, costs: RESEARCH_SATELLITE_COSTS },
     exploration: { label: 'Entdeckungssatellit', storageKey: 'storedExploration', duration: RESEARCH_SATELLITE_BUILD_MS, costs: EXPLORATION_SATELLITE_COSTS },
-    module: { label: 'Modulsatellit', storageKey: 'storedModule', duration: 4 * 60 * 60 * 1000, costs: { steel: 2000, glass: 300, chips: 200, graphite: 200 } }
+    module: { label: 'Modulsatellit', storageKey: 'storedModule', duration: 4 * 60 * 60 * 1000, costs: { steel: 2000, glass: 300, chips: 200, graphite: 200 } },
+    mirror: { label: 'Sonnenspiegel', storageKey: 'storedMirror', duration: 2 * 60 * 60 * 1000, costs: { steel: 2000, chips: 500, microchips: 100 } }
   });
   const SATELLITE_BUILD_QUEUE_LIMIT = 10;
 
@@ -214,7 +220,8 @@
     const map = {
       research: ['productionStartedAt', 'productionCompletesAt'],
       exploration: ['explorationProductionStartedAt', 'explorationProductionCompletesAt'],
-      module: ['moduleProductionStartedAt', 'moduleProductionCompletesAt']
+      module: ['moduleProductionStartedAt', 'moduleProductionCompletesAt'],
+      mirror: ['mirrorProductionStartedAt', 'mirrorProductionCompletesAt']
     };
     for (const [key, pair] of Object.entries(map)) {
       center[pair[0]] = key === type ? startedAt : 0;
@@ -244,7 +251,7 @@
     const storage = getPlanetStorage('earth');
     const missing = Object.entries(definition.costs).filter(([key, amount]) => Number(storage[key] || 0) < amount);
     if (missing.length) {
-      const names = { steel: 'Stahl', glass: 'Glas', chips: 'Chips', batteries: 'Batterien', graphite: 'Graphit' };
+      const names = { steel: 'Stahl', glass: 'Glas', chips: 'Chips', microchips: 'Microchips', batteries: 'Batterien', graphite: 'Graphit' };
       return notify(`Nicht genügend Rohstoffe für ${definition.label}. Es fehlen: ${missing.map(([key, amount]) => `${fmt(amount - Number(storage[key] || 0))} t ${names[key] || key}`).join(', ')}.`, false);
     }
     for (const [key, amount] of Object.entries(definition.costs)) storage[key] = Number(storage[key] || 0) - amount;
@@ -423,6 +430,28 @@
     notify(`${moved} Modulsatellit${moved === 1 ? '' : 'en'} zu ${target.name} stationiert.`);
   }
 
+  function stationMirrorSatellites(planetId, requested) {
+    const center = ensureSatelliteCenter();
+    const amount = Math.max(1, Math.floor(Number(requested) || 1));
+    const target = satelliteBodies().find(item => item.id === planetId)?.body;
+    if (!center.built || !target) return;
+    if (!Array.isArray(target.orbitSatellites)) target.orbitSatellites = [];
+    const free = Math.max(0, SATELLITE_ORBIT_CAPACITY - target.orbitSatellites.length);
+    const moved = Math.min(amount, Number(center.storedMirror || 0), free);
+    if (!moved) return notify(free <= 0 ? 'Dieser Planetenorbit ist bereits mit 40 Satelliten belegt.' : 'Keine Sonnenspiegel im Lager verfügbar.', false);
+    for (let i = 0; i < moved; i++) target.orbitSatellites.push({
+      id: `mirror-sat-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+      orbitId: `ORB-${String(planetId).toUpperCase()}`,
+      name: 'Sonnenspiegel',
+      type: 'solarMirrorSatellite'
+    });
+    center.storedMirror = Math.max(0, Number(center.storedMirror || 0) - moved);
+    saveGame(false);
+    renderSatelliteCenterWindow();
+    if (typeof renderInfo === 'function' && state.selected === planetId) renderInfo();
+    notify(`${moved} Sonnenspiegel${moved === 1 ? '' : 'e'} zu ${target.name} stationiert. Temperaturwirkung: +${moved * 10} °C.`);
+  }
+
   function findOrbitSatellite(planetId, satelliteId) {
     const target = bodies[planetId];
     if (!target || !Array.isArray(target.orbitSatellites)) return null;
@@ -442,6 +471,7 @@
     if (satellite.type === 'researchSatellite') { storageKey = 'stored'; label = 'Forschungssatellit'; }
     else if (satellite.type === 'explorationSatellite') { storageKey = 'storedExploration'; label = 'Entdeckungssatellit'; }
     else if (satellite.type === 'moduleSatellite' || satellite.type === 'modulSatellite') { storageKey = 'storedModule'; label = 'Modulsatellit'; }
+    else if (satellite.type === 'solarMirrorSatellite') { storageKey = 'storedMirror'; label = 'Sonnenspiegel'; }
     else return notify('Dieser Satellitentyp kann derzeit nicht ins Lager zurückgeholt werden.', false);
     if (Number(center[storageKey] || 0) >= SATELLITE_STORAGE_CAPACITY) return notify(`Das Lager für ${label} ist voll.`, false);
     target.orbitSatellites.splice(index, 1);
@@ -502,6 +532,7 @@
           <div><span>Entdeckungssatelliten im Lager</span><strong>${center.storedExploration} / ${SATELLITE_STORAGE_CAPACITY}</strong></div>
           <div><span>Entdeckungssatelliten im Orbit</span><strong>${explorationOrbitCount}</strong></div>
           <div><span>Modulsatelliten im Lager</span><strong>${center.storedModule} / ${SATELLITE_STORAGE_CAPACITY}</strong></div>
+          <div><span>Sonnenspiegel im Lager</span><strong>${center.storedMirror} / ${SATELLITE_STORAGE_CAPACITY}</strong></div>
           <div><span>Forschungsertrag</span><strong>${(orbitCount * RESEARCH_SATELLITE_FP_PER_SECOND).toFixed(2).replace('.', ',')} FP/s</strong></div>
         </div>
         <h3>🛰️ Forschungssatellit produzieren</h3>
@@ -514,6 +545,11 @@
         ${center.explorationProductionCompletesAt > gameNow() ? `<p class="hint">Entdeckungssatellit in Produktion · noch ${formatGameDuration(center.explorationProductionCompletesAt - gameNow())}</p>` : '<p class="hint">Derzeit kein Entdeckungssatellit in Produktion.</p>'}
         <button type="button" class="primary-button" data-start-exploration-satellite ${center.storedExploration >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Entdeckungssatellit in Bauwarteschlange einreihen</button>
         ${window.SolarFrontierSatelliteManagement?.renderModuleProductionSection(center, gameNow, formatGameDuration) || ''}
+        <h3>☀️ Sonnenspiegel produzieren</h3>
+        <p>2.000 t Stahl · 500 t Chips · 100 t Microchips · Bauzeit 2 Ingame-Stunden</p>
+        <p class="hint">Lager: ${center.storedMirror} / ${SATELLITE_STORAGE_CAPACITY}</p>
+        ${center.mirrorProductionCompletesAt > gameNow() ? `<p class="hint">Sonnenspiegel in Produktion · noch ${formatGameDuration(center.mirrorProductionCompletesAt - gameNow())}</p>` : '<p class="hint">Derzeit kein Sonnenspiegel in Produktion.</p>'}
+        <button type="button" class="primary-button" data-start-mirror-satellite ${center.storedMirror >= SATELLITE_STORAGE_CAPACITY ? 'disabled' : ''}>Sonnenspiegel in Bauwarteschlange einreihen</button>
         <section class="satellite-build-queue">
           <h3>🏗️ Bauwarteschlange · ${center.satelliteBuildQueue.length}/10</h3>
           ${center.satelliteActiveBuild ? `<p class="hint">Aktuell im Bau: <strong>${SATELLITE_BUILD_TYPES[center.satelliteActiveBuild.type]?.label || 'Satellit'}</strong> · noch ${formatGameDuration(Math.max(0, center.satelliteActiveBuild.completesAt - gameNow()))}</p>` : '<p class="hint">Derzeit wird kein Satellit gebaut.</p>'}
@@ -527,13 +563,14 @@
           <button type="button" class="satellite-station-pill" data-station-research-satellites title="Forschungssatellit stationieren" aria-label="Forschungssatellit stationieren"><span>🛰️</span></button>
           <button type="button" class="satellite-station-pill" data-station-exploration-satellite title="Entdeckungssatellit stationieren" aria-label="Entdeckungssatellit stationieren"><span>🌐</span></button>
           <button type="button" class="satellite-station-pill" data-station-module-satellite title="Modulsatellit stationieren" aria-label="Modulsatellit stationieren"><span>🧩</span></button>
+          <button type="button" class="satellite-station-pill" data-station-mirror-satellite title="Sonnenspiegel stationieren · +10 °C" aria-label="Sonnenspiegel stationieren"><span>☀️</span></button>
         </div>
         <h3>📡 Satelliten im Einsatz</h3>
         <p class="hint">Alle stationierten Satelliten mit ihrer eindeutigen ID und ihrem aktuellen Standort. Du kannst jeden Satelliten einzeln zurückholen oder zerstören.</p>
         <div class="satellite-registry-list">${satelliteBodies().flatMap(({id, body}) => (Array.isArray(body.orbitSatellites) ? body.orbitSatellites : []).map((sat, index) => {
           const satelliteId = String(sat.id || sat.satelliteId || `SAT-${id}-${index + 1}`);
           const satelliteName = String(sat.name || 'Satellit');
-          const typeLabel = sat.type === 'researchSatellite' ? 'Forschungssatellit' : sat.type === 'explorationSatellite' ? 'Entdeckungssatellit' : (sat.type === 'moduleSatellite' || sat.type === 'modulSatellite') ? 'Modulsatellit' : String(sat.type || 'Satellit');
+          const typeLabel = sat.type === 'researchSatellite' ? 'Forschungssatellit' : sat.type === 'explorationSatellite' ? 'Entdeckungssatellit' : (sat.type === 'moduleSatellite' || sat.type === 'modulSatellite') ? 'Modulsatellit' : sat.type === 'solarMirrorSatellite' ? 'Sonnenspiegel' : String(sat.type || 'Satellit');
           const returnable = ['researchSatellite', 'explorationSatellite', 'moduleSatellite', 'modulSatellite'].includes(sat.type);
           return `<article class="satellite-registry-card">
             <div class="satellite-registry-card-head"><strong>🛰️ ${satelliteName}</strong><span>${typeLabel}</span></div>
@@ -1190,10 +1227,12 @@
       if (event.target.closest('[data-start-research-satellite]')) return startResearchSatelliteProduction();
       if (event.target.closest('[data-start-exploration-satellite]')) return startExplorationSatelliteProduction();
       if (event.target.closest('[data-start-module-satellite]')) return enqueueSatelliteBuild('module');
+      if (event.target.closest('[data-start-mirror-satellite]')) return enqueueSatelliteBuild('mirror');
       if (event.target.closest('[data-station-exploration-satellite]')) return stationExplorationSatellite(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-destroy-exploration-satellites]')) return destroyExplorationSatellite(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-station-research-satellites]')) return stationResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-station-module-satellite]')) return stationModuleSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
+      if (event.target.closest('[data-station-mirror-satellite]')) return stationMirrorSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-return-research-satellites]')) return returnResearchSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       if (event.target.closest('[data-return-exploration-satellites]')) return returnExplorationSatellites(document.querySelector('#satellite-target-planet')?.value, document.querySelector('#satellite-transfer-count')?.value);
       const returnSingle = event.target.closest('[data-return-single-satellite]');

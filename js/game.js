@@ -840,7 +840,6 @@ function getOrbitBuildings(id) {
   if (!bodies[id].orbitBuildings || typeof bodies[id].orbitBuildings !== 'object') bodies[id].orbitBuildings = {};
   return bodies[id].orbitBuildings;
 }
-function getOrbitLandingPadCount(id) { return Math.max(0, Number(getOrbitBuildings(id).orbitLandingPad) || 0); }
 function getOrbitRocketSlotsUsed(id) {
   const stored = ['hercules1','hercules2','atlas1','titan1','adler1'].reduce((sum,type) => sum + getRocketStockCount(type,id,'orbit'), 0);
   const assigned = orbitMissions.filter(m => m.source === id && m.sourceMode === 'orbit').length;
@@ -935,7 +934,7 @@ function getRocketStockMap(type) { return ({hercules1:rocketStock,hercules2:rock
 function getRocketStockCount(type,id,mode='surface') { const map=getRocketStockMap(type); return Math.max(0,Number(map?.[rocketStockKey(id,mode)]||0)); }
 function changeRocketStock(type,id,mode,delta) { const map=getRocketStockMap(type); if(!map)return; const key=rocketStockKey(id,mode); map[key]=Math.max(0,Number(map[key]||0)+Number(delta||0)); }
 function ensureLiquidTankData(id) { if(!bodies[id])return null; if(!bodies[id].liquidTanks||typeof bodies[id].liquidTanks!=='object') bodies[id].liquidTanks={surface:0,orbit:0}; bodies[id].liquidTanks.surface=Math.max(0,Number(bodies[id].liquidTanks.surface)||0); bodies[id].liquidTanks.orbit=Math.max(0,Number(bodies[id].liquidTanks.orbit)||0); if(!bodies[id].liquidFuel||typeof bodies[id].liquidFuel!=='object') bodies[id].liquidFuel={surface:0,orbit:0}; bodies[id].liquidFuel.surface=Math.max(0,Number(bodies[id].liquidFuel.surface)||0); bodies[id].liquidFuel.orbit=Math.max(0,Number(bodies[id].liquidFuel.orbit)||0); return bodies[id]; }
-function liquidTankCapacity(id,mode='surface') { const body=ensureLiquidTankData(id); return body ? body.liquidTanks[mode]*50000 : 0; }
+function liquidTankCapacity(id,mode='surface') { const body=ensureLiquidTankData(id); return body ? body.liquidTanks[mode]*25000 : 0; }
 function liquidFuelAmount(id,mode='surface') { const body=ensureLiquidTankData(id); return body ? body.liquidFuel[mode] : 0; }
 function liquidTankLocationKey(id,mode='surface') { return `${id}:${mode}`; }
 function startLiquidTankBuild(id,mode='surface') { if(!bodies[id]||id==='sun')return; const key=liquidTankLocationKey(id,mode); if(liquidTankBuildQueue[key]) return; const storage=getLocationStorage(id,mode); const costs={buildingMaterials:500,steel:500}; if(!Object.entries(costs).every(([r,n])=>Number(storage[r]||0)>=n)) { rocketLaunchError('Für einen Flüssigtank werden 500 t Baustoffe und 500 t Stahl benötigt.'); return; } Object.entries(costs).forEach(([r,n])=>storage[r]=Number(storage[r]||0)-n); liquidTankBuildQueue[key]=1; liquidTankBuildStarted[key]=gameNow(); playUiSound('build'); renderSystem(); renderInfo(); renderTopResources(); saveGame(false); }
@@ -1121,7 +1120,7 @@ function getBuildingsOnPlanet(id) {
 
 // Individuelle Produktionsleistung je Gebäudetyp und Planet.
 const PERFORMANCE_CONTROLLED_BUILDINGS = new Set([
-  'stoneQuarry','buildingMaterialsFactory','coalMine','gasPlant','co2Extraction','co2ProcessingPlant','orbitalCo2Extractor',
+  'stoneQuarry','buildingMaterialsFactory','coalMine','gasPlant','co2Extraction','co2ProcessingPlant',
   'ironMine','goldMine','goldRefinery','megaChipFactory','megaNanoChipFactory','steelworks','nickelMine','graphiteMine','bauxiteMine','aluminiumOxideRefinery','aluminiumSmelter','siliconMine',
   'lithiumMine','copperMine','copperSmelter','lithiumRefinery','machineFactory','glassFactory','heliumExtractor',
   'fusionReactor','coalPowerPlant','solarPlant','hydroelectricPlant','greenhouse','woodcutter','forester','treeNursery',
@@ -1923,6 +1922,11 @@ function orbitalSolarSailCount(planetId) {
   if (!body.orbitBuildings || typeof body.orbitBuildings !== 'object') body.orbitBuildings = {};
   body.orbitBuildings.solarSail = Math.max(0, Number(body.orbitBuildings.solarSail) || 0);
   return body.orbitBuildings.solarSail;
+}
+function orbitalSolarMirrorSatelliteCount(planetId) {
+  const body = bodies[planetId];
+  if (!body || !Array.isArray(body.orbitSatellites)) return 0;
+  return body.orbitSatellites.filter(satellite => satellite?.type === 'solarMirrorSatellite').length;
 }
 function orbitalWarmingSailCount(planetId) {
   const body = bodies[planetId];
@@ -3011,14 +3015,6 @@ function renderSystem() {
     document.body.appendChild(menu);
     try {
     menu.innerHTML = `<div class="planet-build-header"><div class="planet-build-title">🏗️ Gebäude auf ${bodies[state.selected].name}</div><div class="planet-build-header-actions"><button type="button" class="demolition-admin-open">Abrissverwaltung</button><button type="button" class="build-menu-close" id="close-build-menu" aria-label="Gebäudemenü schließen">✕</button></div></div>
-      <div class="build-view-switch" role="group" aria-label="Bauort auswählen">
-        <div class="build-view-switch-label">📍 WO MÖCHTEST DU BAUEN?</div>
-        <div class="build-view-switch-buttons">
-          ${hasPlanetSurface(state.selected) ? `<button type="button" class="build-view-btn ${state.viewMode === 'surface' ? 'active' : ''}" data-build-view="surface">🌍 OBERFLÄCHE</button>` : ''}
-          <button type="button" class="build-view-btn ${state.viewMode === 'orbit' ? 'active' : ''}" data-build-view="orbit">🛰️ ORBIT</button>
-        </div>
-        <div class="build-view-switch-hint">${state.viewMode === 'orbit' ? 'Orbit-Gebäude werden unten angezeigt.' : 'Oberflächengebäude werden unten angezeigt. Für Orbit-Extraktoren auf ORBIT wechseln.'}</div>
-      </div>
       <div class="build-card steelworks-card"><div><strong>🏭 Stahlwerk</strong><small>0,2 t Stahl/s · verbraucht 0,2 t Eisen/s · ${state.selected === 'earth' ? '1. kostenlos · 2. und 3. je 4 t Stahl · ab dem 4. je 20 t Stahl' : 'erstes kostenlos · weitere 20 t Stahl'}</small></div><button class="build-resource" id="build-steelworks-floating" ${(Number(getPlanetStorage(state.selected).steel || 0) >= (state.selected === 'earth' ? (getBuildingsOnPlanet(state.selected).steelworks === 0 ? 0 : getBuildingsOnPlanet(state.selected).steelworks < 3 ? 4 : 20) : (getBuildingsOnPlanet(state.selected).steelworks === 0 ? 0 : 20))) ? '' : 'disabled'}>Bauen (${getBuildingsOnPlanet(state.selected).steelworks})</button></div>
       ${state.selected === 'earth' && state.viewMode === 'surface' && buildButton('companyHeadquarters')}
       ${buildButton('residentialHouse')}
@@ -3032,7 +3028,6 @@ function renderSystem() {
       ${buildButton('gasPlant')}
       ${buildButton('co2Extraction')}
       ${buildButton('co2ProcessingPlant')}
-      ${buildButton('orbitalCo2Extractor')}
       ${buildButton('ironMine')}
       ${buildButton('goldMine')}
       ${buildButton('goldRefinery')}
@@ -3100,9 +3095,8 @@ function renderSystem() {
       ${state.selected === 'earth' ? `<div class="build-card research-lab-card"><div><strong>🔬 Forschungslabor</strong><small>Nur auf der Erde · benötigt Baustoffe, Glas und Elektronik · Kostenmengen werden noch festgelegt</small></div><button class="build-resource" id="build-research-lab" ${getBuildingsOnPlanet('earth').researchLab ? 'disabled' : ''}>${getBuildingsOnPlanet('earth').researchLab ? 'Gebaut' : 'Bauen'}</button></div>` : ''}
       ${state.selected === 'earth' && state.viewMode === 'surface' ? buildButton('observatory') : ''}
       <div class="build-card"><div><strong>⚡ Kohlekraftwerk</strong><small>Verbraucht 0,0002 t Kohle/s · 90 t Stahl</small></div><button class="build-resource" id="build-coal-power" ${Number(getPlanetStorage(state.selected).steel || 0) >= 90 ? '' : 'disabled'}>Bauen (${getBuildingsOnPlanet(state.selected).coalPowerPlant})</button></div>
-      ${(() => { const mode=state.viewMode==='orbit'?'orbit':'surface'; const body=ensureLiquidTankData(state.selected); const key=liquidTankLocationKey(state.selected,mode); const capacity=liquidTankCapacity(state.selected,mode); const fuel=liquidFuelAmount(state.selected,mode); const pct=capacity>0?Math.min(100,fuel/capacity*100):0; const queued=Number(liquidTankBuildQueue[key]||0)>0; const remaining=queued?Math.max(0,30-(gameNow()-Number(liquidTankBuildStarted[key]||gameNow()))/1000):0; const storage=getLocationStorage(state.selected,mode); const affordable=Number(storage.buildingMaterials||0)>=500&&Number(storage.steel||0)>=500; return `<div class="build-card liquid-tank-card"><div><strong>🛢️ Flüssiglager</strong><small>10.000 Liter Kapazität je Tank · 500 t Baustoffe · 500 t Stahl · 30 Sekunden Bauzeit · keine Forschung · unbegrenzt baubar · ${mode==='orbit'?'Orbit':'Oberfläche'}</small><div class="liquid-tank-summary"><span>${fuel.toLocaleString('de-DE',{maximumFractionDigits:2})} / ${capacity.toLocaleString('de-DE')} L</span><strong>${pct.toFixed(1)} %</strong></div><div class="liquid-tank-progress"><i style="width:${pct}%"></i></div>${queued?`<small>Tank im Bau · noch ${remaining.toFixed(1)} Sekunden</small>`:''}</div><button class="build-resource" data-building="liquidStorage" ${queued||!affordable?'disabled':''}>${queued?'Im Bau':'Tank bauen'}</button></div>`; })()}
+      ${(() => { const mode=state.viewMode==='orbit'?'orbit':'surface'; const body=ensureLiquidTankData(state.selected); const key=liquidTankLocationKey(state.selected,mode); const capacity=liquidTankCapacity(state.selected,mode); const fuel=liquidFuelAmount(state.selected,mode); const pct=capacity>0?Math.min(100,fuel/capacity*100):0; const queued=Number(liquidTankBuildQueue[key]||0)>0; const remaining=queued?Math.max(0,30-(gameNow()-Number(liquidTankBuildStarted[key]||gameNow()))/1000):0; const storage=getLocationStorage(state.selected,mode); const affordable=Number(storage.buildingMaterials||0)>=500&&Number(storage.steel||0)>=500; return `<div class="build-card liquid-tank-card"><div><strong>🛢️ Flüssiglager</strong><small>25.000 Liter Kapazität je Tank · 500 t Baustoffe · 500 t Stahl · 30 Sekunden Bauzeit · keine Forschung · unbegrenzt baubar · ${mode==='orbit'?'Orbit':'Oberfläche'}</small><div class="liquid-tank-summary"><span>${fuel.toLocaleString('de-DE',{maximumFractionDigits:2})} / ${capacity.toLocaleString('de-DE')} L</span><strong>${pct.toFixed(1)} %</strong></div><div class="liquid-tank-progress"><i style="width:${pct}%"></i></div>${queued?`<small>Tank im Bau · noch ${remaining.toFixed(1)} Sekunden</small>`:''}</div><button class="build-resource" data-building="liquidStorage" ${queued||!affordable?'disabled':''}>${queued?'Im Bau':'Tank bauen'}</button></div>`; })()}
       <div class="build-card rocket-factory-card"><div><strong>🏭 Raketenfabrik</strong><small>500 t Stahl · 500 t Baustoffe · 60 Sekunden Bauzeit · Voraussetzung für alle Raketen · Produktionswarteschlange</small>${rocketFactoryBuildQueue[state.selected] ? `<div class="rocket-progress"><i style="width:${Math.min(100,(gameNow()-(rocketFactoryBuildStarted[state.selected]||gameNow()))/60000*100)}%"></i></div><small>Fertigstellung: ${Math.max(0,60-(gameNow()-(rocketFactoryBuildStarted[state.selected]||gameNow()))/1000).toFixed(1)} s</small>` : ''}</div><button class="build-resource" id="build-rocket-factory" ${getBuildingsOnPlanet(state.selected).rocketFactory || rocketFactoryBuildQueue[state.selected] || !isBuildingAllowed('rocketFactory', state.selected) || Number(getPlanetStorage(state.selected).steel || 0) < 500 || Number(getPlanetStorage(state.selected).buildingMaterials || 0) < 500 ? 'disabled' : ''}>${getBuildingsOnPlanet(state.selected).rocketFactory ? 'Gebaut' : rocketFactoryBuildQueue[state.selected] ? 'Im Bau' : 'Bauen'}</button></div>
-      ${state.viewMode === 'orbit' ? (() => { const orbitStore=getOrbitStorage(state.selected); const padCount=getOrbitLandingPadCount(state.selected); const used=getOrbitRocketSlotsUsed(state.selected); const costs={steel:2000,buildingMaterials:3000,machines:500,batteries:300}; const affordable=Object.entries(costs).every(([r,n])=>Number(orbitStore[r]||0)>=n); return `<div class="build-card orbit-landing-pad-card"><div><strong>🛰️ Orbit-Start- und Landevorrichtung</strong><small>1 Stellplatz für eine Rakete in einer zyklischen Orbitmission · Betankung aus dem Orbit-Flüssiglager · Baukosten: 2.000 t Stahl, 3.000 t Baustoffe, 500 t Maschinen, 300 t Batterien</small><small>Stellplätze belegt: ${used} / ${padCount}</small></div><button class="build-resource" id="build-orbit-landing-pad" ${!isBuildingAllowed('orbitLandingPad', state.selected) || !affordable ? 'disabled' : ''}>Bauen (${padCount})</button></div>`; })() : ''}
        <div class="build-card landing-pad-card"><div><strong>🛬 Start- & Landerampe</strong><small>500 t Stahl · 500 t Baustoffe · eine Rampe pro gleichzeitig möglichem Start/Landung · auf allen Planeten</small></div><button class="build-resource" id="build-landing-pad" ${!isBuildingAllowed('landingPad', state.selected) || Number(getPlanetStorage(state.selected).steel || 0) < 500 || Number(getPlanetStorage(state.selected).buildingMaterials || 0) < 500 ? 'disabled' : ''}>Bauen (${getBuildingsOnPlanet(state.selected).landingPad || 0})</button></div>
       <div class="build-card outpost-card"><div><strong>🛰️ Außenposten</strong><small>100 t Stahl · 60 Sekunden Bauzeit · maximal 1 pro Planet · Voraussetzung für weitere Gebäude auf allen Außenplaneten</small></div><button class="build-resource" id="build-outpost" ${getBuildingsOnPlanet(state.selected).outpost || outpostBuildQueue[state.selected] || Number(getPlanetStorage(state.selected).steel || 0) < 100 ? 'disabled' : ''}>Bauen (${getBuildingsOnPlanet(state.selected).outpost ? 'Gebaut' : 'Bauen'})</button></div>
       `;
@@ -3128,13 +3122,12 @@ function renderSystem() {
       { title: '🏭 Verarbeitung & Industrie', keys: ['lithiumBatteryFactory','syntheticGraphitePlant','titanProcessing','titanRefinery','goldRefinery','megaChipFactory','megaNanoChipFactory','steelworks','buildingMaterialsFactory','co2ProcessingPlant','aluminiumOxideRefinery','aluminiumSmelter','copperSmelter','lithiumRefinery','machineFactory','glassFactory','electronicsFactory','chipFactory','polymerFactory','rubberFactory','plasticFactory','vehicleFactory','foodFactory','iceProcessingPlant','algaeFarm','algaeFoodProcessor','uraniumProcessingPlant','nuclearFuelPlant','radioactiveStorageSurface','radioactiveStorageOrbit'] },
       { title: '⚡ Energie & Forschung', keys: ['batteryStorage','coalPowerPlant','gasPowerPlant','solarPlant','fusionReactor','nuclearReactor','nuclearReactorII','researchLab','observatory'] },
       { title: '📦 Lager', keys: state.viewMode === 'surface' ? ['gasCarbonStorage','liquidStorage'] : [] },
-      { title: '🚀 Raumfahrt & Infrastruktur', keys: ['co2Extraction','moonBase','solarSail','warmingSail','outpost','rocketFactory','landingPad'] },
-      { title: '🛰️ Orbit-Gebäude', keys: ['orbitLandingPad','orbitalCo2Extractor'] }
+      { title: '🚀 Raumfahrt & Infrastruktur', keys: ['co2Extraction','moonBase','solarSail','warmingSail','outpost','rocketFactory','landingPad'] }
     ];
     const specialKeys = {
       'build-steelworks-floating':'steelworks', 'build-coal-power':'coalPowerPlant',
       'build-research-lab':'researchLab', 'build-rocket-factory':'rocketFactory',
-      'build-landing-pad':'landingPad', 'build-orbit-landing-pad':'orbitLandingPad', 'build-outpost':'outpost'
+      'build-landing-pad':'landingPad', 'build-outpost':'outpost'
     };
     const cards = [...menu.querySelectorAll('.build-card')];
     const keyForCard = card => {
@@ -3379,10 +3372,7 @@ function renderSystem() {
     [search, production, consumption, showUnavailable].forEach(el => el.addEventListener('input', updateBuildingFilters));
     [production, consumption, showUnavailable].forEach(el => el.addEventListener('change', updateBuildingFilters));
     updateBuildingFilters();
-    const orbitCategoryTitle = '🛰️ Orbit-Gebäude';
-    const categoryToRestore = state.viewMode === 'orbit'
-      ? (groups.find(g => g.heading.querySelector('span')?.textContent === orbitCategoryTitle) || groups.find(g => g.heading.querySelector('span')?.textContent === activeBuildingCategoryTitle) || groups[0])
-      : (groups.find(g => g.heading.querySelector('span')?.textContent === activeBuildingCategoryTitle) || groups[0]);
+    const categoryToRestore = groups.find(g => g.heading.querySelector('span')?.textContent === activeBuildingCategoryTitle) || groups[0];
     if (categoryToRestore) {
       categoryToRestore.content.hidden = false;
       categoryToRestore.heading.setAttribute('aria-expanded','true');
@@ -3424,16 +3414,6 @@ function renderSystem() {
     // verzögert; nochmals nach Layout und Touch-Scroll-Anpassung fixieren.
     setTimeout(restoreBuildMenuScroll, 80);
     setTimeout(restoreBuildMenuScroll, 220);
-
-    menu.querySelectorAll('[data-build-view]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.viewMode = btn.dataset.buildView === 'orbit' ? 'orbit' : 'surface';
-        activeBuildingCategoryTitle = state.viewMode === 'orbit' ? '🛰️ Orbit-Gebäude' : '⛏️ Rohstoffgewinnung';
-        renderSystem();
-        renderInfo();
-        saveGame(false);
-      });
-    });
     menu.querySelector('.demolition-admin-open').addEventListener('click', () => demolishBuilding(null, state.selected));
     menu.querySelector('#close-build-menu').addEventListener('click', () => {
       state.buildMenuOpen = false;
@@ -3447,8 +3427,6 @@ function renderSystem() {
     menu.querySelector('#build-steelworks-floating').addEventListener('click', () => runBuildAction(buildSteelworks));
     menu.querySelector('#build-rocket-factory').addEventListener('click', () => runBuildAction(buildRocketFactory));
     menu.querySelector('#build-landing-pad').addEventListener('click', () => runBuildAction(buildLandingPad));
-    const orbitPadBtn = menu.querySelector('#build-orbit-landing-pad');
-    if (orbitPadBtn) orbitPadBtn.addEventListener('click', () => runBuildAction(buildOrbitLandingPad));
     const researchLabBtn = menu.querySelector('#build-research-lab');
     if (researchLabBtn) researchLabBtn.addEventListener('click', () => runBuildAction(buildResearchLab));
     menu.querySelector('#build-outpost').addEventListener('click', () => runBuildAction(buildOutpost));
@@ -3479,7 +3457,7 @@ function renderTopResources() {
   // Diese Funktion wird während des Spiels regelmäßig aufgerufen.
   // Deshalb darf der Klick auf "Rohstofflager anzeigen" nicht durch
   // einen kompletten DOM-Neuaufbau verloren gehen.
-  const miningBuildingKeys = ['ironMine','siliconMine','lithiumMine','copperMine','stoneQuarry','coalMine','gasPlant','iceMine','co2Extraction','orbitalCo2Extractor','crudeOilPump','uraniumMine','ioniumMine','bauxiteMine','titanMine','goldMine','germaniumMineI','goldRefinery','megaChipFactory','megaNanoChipFactory','graphiteMine','heliumExtractor','woodcutter'];
+  const miningBuildingKeys = ['ironMine','siliconMine','lithiumMine','copperMine','stoneQuarry','coalMine','gasPlant','iceMine','co2Extraction','crudeOilPump','uraniumMine','ioniumMine','bauxiteMine','titanMine','goldMine','germaniumMineI','goldRefinery','megaChipFactory','megaNanoChipFactory','graphiteMine','heliumExtractor','woodcutter'];
   const summaryResourceKeys = [
     'stone','ice','coal','gas','crudeOil','polymers','rubber','plastics','wood','biomass','co2','carbon','oxygen','iron','goldOre','gold','steel','silicon','lithium',
     'copperOre','copper','batteries','buildingMaterials','machines','glass','electronics','chips','microchip','nanochips',
@@ -3733,6 +3711,7 @@ function planetTemperatureCelsius(planetId) {
     baseTemperature
       - orbitalSolarSailCount(planetId) * 10
       + orbitalWarmingSailCount(planetId) * 10
+      + orbitalSolarMirrorSatelliteCount(planetId) * 10
   );
 }
 
@@ -3754,11 +3733,7 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'goldMine' || key === 'goldRefinery' || key === 'megaChipFactory' || key === 'megaNanoChipFactory') {
     return state.viewMode === 'surface' && planetId !== 'sun' && !!bodies[planetId] && hasPlanetSurface(planetId);
   }
-  if (key === 'orbitalCo2Extractor') {
-    return state.viewMode === 'orbit' &&
-      planetId !== 'sun' &&
-      !!state.research?.completed?.orbitalCo2Extractor;
-  }
+  if (key === 'orbitalCo2Extractor') return false;
 
   // Gebäude mit Produktionsketten werden auf Oberflächen gebaut, niemals direkt im Orbit.
   if (key === 'nickelMine') return state.viewMode === 'surface' && planetId !== 'sun' && !!state.research?.completed?.nickelMining && Number(bodies[planetId]?.resources?.nickelOre || 0) > 0;
@@ -3821,7 +3796,7 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (planetId === 'sun') return false;
   if (key === 'landingPad') return state.viewMode !== 'orbit' && planetId !== 'sun';
   // Baumschule I und II benötigen keinen Außenposten; beide dürfen direkt auf geeigneten Oberflächen gebaut werden.
-  if (key !== 'nuclearReactor' && key !== 'nuclearReactorII' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && key !== 'orbitalCo2Extractor' && key !== 'iceMine' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'treeNursery' && key !== 'treeNurseryII' && key !== 'refinery' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && planetId !== 'earth' && key !== 'outpost' && key !== 'domeFarm' && key !== 'domeFarmII' && key !== 'solarSail' && key !== 'warmingSail' && Number(getBuildingsOnPlanet(planetId).outpost || 0) < 1) return false;
+  if (key !== 'nuclearReactor' && key !== 'nuclearReactorII' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && key !== 'iceMine' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'treeNursery' && key !== 'treeNurseryII' && key !== 'refinery' && key !== 'radioactiveStorageSurface' && key !== 'radioactiveStorageOrbit' && planetId !== 'earth' && key !== 'outpost' && key !== 'domeFarm' && key !== 'domeFarmII' && key !== 'solarSail' && key !== 'warmingSail' && Number(getBuildingsOnPlanet(planetId).outpost || 0) < 1) return false;
   if (key === 'heliumExtractor' && !['luna','venus','jupiter'].includes(planetId)) return false;
    if (key === 'crudeOilPump' && planetId !== 'earth') return false;
   if (key === 'hydroelectricPlant' && planetId !== 'earth') return false;
@@ -3948,7 +3923,7 @@ function buildButtonUnsafe(key) {
   }
   const b = buildingTypes[key];
   const count = key === 'solarSail' && state.viewMode === 'orbit' ? orbitalSolarSailCount(state.selected) : getBuildingsOnPlanet(state.selected)[key];
-  const storage = (['gasCarbonStorage','solarSail','warmingSail','orbitalCo2Extractor','radioactiveStorageOrbit'].includes(key) && state.viewMode === 'orbit') ? getOrbitStorage(state.selected) : getPlanetStorage(state.selected);
+  const storage = (['gasCarbonStorage','solarSail','warmingSail','radioactiveStorageOrbit'].includes(key) && state.viewMode === 'orbit') ? getOrbitStorage(state.selected) : getPlanetStorage(state.selected);
 
   if (key === 'lithiumBatteryFactory') {
     const b = buildingTypes[key];
@@ -4992,7 +4967,6 @@ function demolitionCostMap(key, planetId, currentCount) {
     mediumResidentialHouse: { steel: 180, buildingMaterials: 250, glass: 40 },
     residentialComplex: { steel: 600, buildingMaterials: 800, glass: 150 },
     habitat: { steel: 200, buildingMaterials: 250 },
-    orbitalCo2Extractor: { aluminium: 50, polymers: 40, chips: 20, steel: 190 },
     iceMine: { steel: 100, buildingMaterials: 50 },
     iceProcessingPlant: { steel: 100, buildingMaterials: 50, electronics: 20 },
     polymerFactory: { steel: 500, buildingMaterials: 500, electronics: 200 },
@@ -5316,7 +5290,7 @@ function buildResourceBuilding(key) {
   }
   if (key === 'liquidStorage') { startLiquidTankBuild(planetId, state.viewMode === 'orbit' ? 'orbit' : 'surface'); return; }
   const bld = getBuildingsOnPlanet(planetId);
-  const storage = (state.viewMode === 'orbit' && ['gasCarbonStorage','orbitalCo2Extractor','radioactiveStorageOrbit'].includes(key)) ? getOrbitStorage(planetId) : getPlanetStorage(planetId);
+  const storage = (state.viewMode === 'orbit' && ['gasCarbonStorage','radioactiveStorageOrbit'].includes(key)) ? getOrbitStorage(planetId) : getPlanetStorage(planetId);
   if (!isBuildingAllowed(key, planetId)) return;
 
   if (key === 'companyHeadquarters') {
@@ -5464,12 +5438,6 @@ function buildResourceBuilding(key) {
     if (!Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
     for (const [r, amount] of Object.entries(costs)) storage[r] -= amount;
     bld.iceProcessingPlant = Number(bld.iceProcessingPlant || 0) + 1;
-  } else if (key === 'orbitalCo2Extractor') {
-    if (!state.research?.completed?.orbitalCo2Extractor) return;
-    const costs = { aluminium: 50, polymers: 40, chips: 20, steel: 190 };
-    if (!Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
-    for (const [r, amount] of Object.entries(costs)) storage[r] -= amount;
-    bld.orbitalCo2Extractor = Number(bld.orbitalCo2Extractor || 0) + 1;
   } else if (key === 'rubberFactory') {
     const costs = { steel: 500, chips: 50, glass: 100, buildingMaterials: 800 };
     if (!isBuildingAllowed(key) || !Object.entries(costs).every(([r, amount]) => Number(storage[r] || 0) >= amount)) return;
@@ -5641,18 +5609,6 @@ function buildLandingPad() {
   renderSystem(); renderInfo(); renderTopResources(); saveAfterBuild();
 }
 
-function buildOrbitLandingPad() {
-  const id = state.selected;
-  if (!isBuildingAllowed('orbitLandingPad', id)) return;
-  const storage = getOrbitStorage(id);
-  const costs = { steel: 2000, buildingMaterials: 3000, machines: 500, batteries: 300 };
-  if (!Object.entries(costs).every(([r,n]) => Number(storage[r] || 0) >= n)) return rocketLaunchError('Für die Orbit-Start- und Landevorrichtung werden 2.000 t Stahl, 3.000 t Baustoffe, 500 t Maschinen und 300 t Batterien benötigt.');
-  Object.entries(costs).forEach(([r,n]) => storage[r] = Number(storage[r] || 0) - n);
-  const orbitBuildings = getOrbitBuildings(id);
-  orbitBuildings.orbitLandingPad = Number(orbitBuildings.orbitLandingPad || 0) + 1;
-  playUiSound('build');
-  renderSystem(); renderInfo(); renderTopResources(); saveAfterBuild();
-}
 
 function rocketFactoryHasCapacity(id) { return Number(getBuildingsOnPlanet(id).rocketFactory || 0) > 0; }
 function queueRocket(type, id = state.selected) {
@@ -7226,26 +7182,6 @@ function updateResources() {
     // auf Venus) verliert direktes wiederholtes Subtrahieren kleiner Mengen Genauigkeit.
     // Der Planetenbestand wird deshalb aus dem Startbestand minus kumulierter Förderung
     // berechnet; im Orbitlager landet exakt dieselbe tatsächlich entnommene Menge.
-    if (Number(bld.orbitalCo2Extractor || 0) > 0) {
-      if (!Number.isFinite(Number(planet.co2OrbitExtractionBase))) {
-        planet.co2OrbitExtractionBase = Math.max(0, Number(planet.resources.co2 || 0));
-        planet.co2OrbitExtracted = 0;
-      }
-      const baseCo2 = Math.max(0, Number(planet.co2OrbitExtractionBase) || 0);
-      const alreadyExtracted = Math.max(0, Number(planet.co2OrbitExtracted) || 0);
-      const availableCo2 = Math.max(0, baseCo2 - alreadyExtracted);
-      const requestedCo2 = 0.2 * Number(bld.orbitalCo2Extractor) * delta;
-      const extracted = Math.min(availableCo2, requestedCo2);
-      if (extracted > 0) {
-        planet.co2OrbitExtracted = alreadyExtracted + extracted;
-        planet.resources.co2 = Math.max(0, baseCo2 - planet.co2OrbitExtracted);
-        const accepted = addStoredCO2(id, 'orbit', extracted);
-        // Nur tatsächlich eingelagertes CO₂ gilt als gefördert.
-        planet.co2OrbitExtracted = Math.max(0, alreadyExtracted + accepted);
-        planet.resources.co2 = Math.max(0, baseCo2 - planet.co2OrbitExtracted);
-      }
-    }
-
     // Wasserkraftwerk: fördert Wasser aus dem endlichen Wasservorkommen der Erde ins lokale Lager.
     if (Number(bld.hydroelectricPlant || 0) > 0 && id === 'earth') {
       const powerFactor = getBuildingPowerFactor(id, 'hydroelectricPlant');
