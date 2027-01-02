@@ -1293,7 +1293,7 @@ const COLONIST_OXYGEN_MAX_PERCENT = 25;
 
 function getColonistAtmosphereStatus(id) {
   if (!id || !bodies[id] || !hasPlanetSurface(id)) {
-    return { pressure: 0, oxygenPercent: 0, breathable: false, normalHousingAllowed: false, habitatAllowed: false, label: 'Keine feste Oberfläche – Terraforming und Kolonisten sind hier nicht verfügbar.' };
+    return { pressure: 0, oxygenPercent: 0, breathable: false, pressureOk: false, pressureHousingBuildAllowed: false, normalHousingAllowed: false, habitatAllowed: false, label: 'Keine feste Oberfläche – Terraforming und Kolonisten sind hier nicht verfügbar.' };
   }
   const atmosphere = ensurePlanetAtmosphere(id);
   const pressure = atmosphericPressureFromMass(id, atmosphere?.totalGas || 0);
@@ -1303,12 +1303,15 @@ function getColonistAtmosphereStatus(id) {
   const oxygenPercent = total > 0 ? oxygen / total * 100 : 0;
   const oxygenOk = oxygenPercent >= COLONIST_OXYGEN_MIN_PERCENT && oxygenPercent <= COLONIST_OXYGEN_MAX_PERCENT;
   const pressureOk = pressure >= COLONIST_ATMOSPHERE_MIN_PRESSURE && pressure <= COLONIST_ATMOSPHERE_MAX_PRESSURE;
+  // Bauberechtigung normaler Wohngebäude hängt nur vom Atmosphärendruck ab.
+  // Bewohnbarkeit und Kolonistenvermehrung benötigen zusätzlich 15–25 % Sauerstoff.
+  const pressureHousingBuildAllowed = pressureOk;
   const normalHousingAllowed = pressureOk && oxygenOk;
   const habitatAllowed = true;
   let label = normalHousingAllowed
     ? 'Atmosphärendruck und Sauerstoffanteil geeignet – normale Wohngebäude und Kolonistenvermehrung freigegeben.'
     : 'Atmosphäre außerhalb des Freigabebereichs – keine neuen Kolonisten in normalen Wohngebäuden und keine Vermehrung. Bestehende Kolonisten bleiben und arbeiten weiter; Habitate bleiben nutzbar.';
-  return { pressure, oxygenPercent, breathable: oxygenOk, pressureOk, normalHousingAllowed, habitatAllowed, label };
+  return { pressure, oxygenPercent, breathable: oxygenOk, pressureOk, pressureHousingBuildAllowed, normalHousingAllowed, habitatAllowed, label };
 }
 function canHouseColonistInBuilding(id, buildingKey) {
   return hasPlanetSurface(id) && (buildingKey === 'habitat' || getColonistAtmosphereStatus(id).normalHousingAllowed);
@@ -3783,18 +3786,16 @@ function isBuildingAllowed(key, planetId = state.selected) {
   if (key === 'ioniumMine' && (planetId !== 'io' || state.viewMode !== 'surface' || Number(getBuildingsOnPlanet(planetId).radioactiveStorageSurface || 0) < 1)) return false;
   if (key === 'observatory' && (planetId !== 'earth' || state.viewMode !== 'surface')) return false;
   if (housingBuildingKeys.includes(key)) {
-    // Wohngebäude dürfen auf allen geeigneten Planetenoberflächen gebaut werden.
-    // Die Atmosphärenregel entscheidet separat, ob Kolonisten darin wohnen dürfen.
-    if (planetId === 'sun' || !hasPlanetSurface(planetId)) return false;
-    // Normale Wohngebäude benötigen an der Oberfläche milde Temperaturen.
-    // Habitate sind durch ihre Spezialisolierung davon ausgenommen.
-    if (state.viewMode === 'surface' && key !== 'habitat') {
-      const temperature = planetTemperatureCelsius(planetId);
-      if (temperature < -10 || temperature > 50) return false;
+    // Normale Wohngebäude gibt es ausschließlich auf der Erde.
+    // Habitate sind für alle anderen Planeten und Monde vorgesehen.
+    if (state.viewMode !== 'surface' || planetId === 'sun' || !hasPlanetSurface(planetId)) return false;
+    if (key === 'habitat') {
+      if (planetId === 'earth') return false;
+    } else {
+      if (planetId !== 'earth') return false;
     }
-    // Normale Wohngebäude können nur innerhalb des Atmosphärenbereichs gebaut werden.
-    // Habitate bleiben unabhängig von Außendruck und Sauerstoffmischung verfügbar.
-    if (key !== 'habitat' && !getColonistAtmosphereStatus(planetId).normalHousingAllowed) return false;
+    // Atmosphärenwerte sperren nicht den Bau. Sie bleiben entscheidend
+    // für die Gründung und Vermehrung der freien Bevölkerung/Kolonisten.
   }
   // Temperaturgrenze gilt ausschließlich für die Planetenoberfläche, niemals für den Orbit.
   if (state.viewMode === 'surface' && planetId === 'mercury' && mercuryTemperature() > 50 && key !== 'habitat' && key !== 'solarSail' && key !== 'iceMine' && key !== 'co2ProcessingPlant' && key !== 'iceProcessingPlant' && key !== 'algaeFoodProcessor' && key !== 'radioactiveStorageSurface' && key !== 'woodcutter' && key !== 'treeNursery' && key !== 'domeFarm' && key !== 'domeFarmII' && !['titanMine','titanProcessing','titanRefinery'].includes(key)) return false;
