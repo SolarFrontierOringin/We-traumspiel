@@ -69,11 +69,28 @@ bodies.iretopin = {
   explorationProgress: 0, explorationUnlocked: false
 };
 
+
+// HD-Mic-Kar-78: bis zur vollständigen Satellitenerkundung gesperrt.
+// Die beiden angegebenen Kupfer-Vorkommen werden als gemeinsamer Gesamtbestand geführt.
+const hdMicKar78AtmosphereMass = 4 * Math.PI * (17000 / 2) ** 2 * 4 * 0.5;
+bodies['hd-mic-kar-78'] = {
+  id: 'hd-mic-kar-78', name: 'HD-Mic-Kar-78', type: 'Gesteinsplanet', className: 'hd-mic-kar-78',
+  diameterKm: 17000, temperature: 'Unbekannt', orbit: 310,
+  resources: { stone: 20000000, copperOre: 55000000, iron: 60000000, lithium: 35000000, silicon: 20000000, graphite: 10000000 },
+  storage: {}, orbitStorage: {}, orbitSatellites: [], orbitSlots: 40,
+  hasSurface: true, hasOrbitView: true,
+  atmosphere: {
+    gases: { helium3: 0, oxygen: 0, hydrogen: 0, co2: hdMicKar78AtmosphereMass, nitrogen: 0 },
+    totalGas: hdMicKar78AtmosphereMass, oxygen: 0, ruleVersion: '4t-km2-v1'
+  },
+  explorationProgress: 0, explorationUnlocked: false
+};
+
 // Drittes Sonnensystem: Stammdaten und feste Positionen der Neonsterne.
 // Die eigentliche Darstellung und Interaktion bleibt in game.js.
 const thirdSolarSystem = {
   id: 'system3', name: 'Sonnensystem 3',
-  bodies: [bodies.feurethox, bodies.iretopin, bodies['mel-mir'], bodies.nox],
+  bodies: [bodies.feurethox, bodies.iretopin, bodies['hd-mic-kar-78'], bodies['mel-mir'], bodies.nox],
   neonStarPositions: [
     [180, 190], [470, 120], [790, 260], [1120, 150], [1510, 210],
     [1870, 330], [280, 590], [620, 760], [980, 610], [1390, 720],

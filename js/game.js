@@ -2342,6 +2342,7 @@ let system3HdOlikAngle = -Math.PI / 2;
 let system3MelMirAngle = -Math.PI / 2;
 let system3FeurethoxAngle = 0;
 let system3IretopinAngle = Math.PI / 2;
+let system3HdMicKar78Angle = Math.PI / 4;
 
 function renderSystem() {
   // Scrollpositionen vor dem DOM-Neuaufbau sichern. Auf Mobilgeräten kann
@@ -2410,7 +2411,8 @@ function renderSystem() {
     // wie die übrigen unentdeckten Planeten. Die Größen auf der Karte sind 35 bzw. 40 px.
     const system3NewPlanets = [
       { id: 'feurethox', radius: 15, speed: 10, angleKey: 'feurethox', size: 35 },
-      { id: 'iretopin', radius: 90, speed: 15, angleKey: 'iretopin', size: 40 }
+      { id: 'iretopin', radius: 90, speed: 15, angleKey: 'iretopin', size: 40 },
+      { id: 'hd-mic-kar-78', radius: 310, speed: 95, angleKey: 'hd-mic-kar-78', size: 46 }
     ];
     const system3PlanetAnimations = [];
     system3NewPlanets.forEach(config => {
@@ -2447,11 +2449,12 @@ function renderSystem() {
       system3PlanetAnimations.forEach(item => {
         if (item.previous !== null) {
           const dt = Math.min(0.1, (timestamp - item.previous) / 1000);
-          const angleName = item.config.angleKey === 'feurethox' ? 'system3FeurethoxAngle' : 'system3IretopinAngle';
-          if (angleName === 'system3FeurethoxAngle') system3FeurethoxAngle += (item.config.speed / item.config.radius) * dt;
-          else system3IretopinAngle += (item.config.speed / item.config.radius) * dt;
+          const angleKey = item.config.angleKey;
+          if (angleKey === 'feurethox') system3FeurethoxAngle += (item.config.speed / item.config.radius) * dt;
+          else if (angleKey === 'iretopin') system3IretopinAngle += (item.config.speed / item.config.radius) * dt;
+          else system3HdMicKar78Angle += (item.config.speed / item.config.radius) * dt;
         }
-        const angle = item.config.angleKey === 'feurethox' ? system3FeurethoxAngle : system3IretopinAngle;
+        const angle = item.config.angleKey === 'feurethox' ? system3FeurethoxAngle : item.config.angleKey === 'iretopin' ? system3IretopinAngle : system3HdMicKar78Angle;
         item.planet.style.left = `calc(50% + ${Math.cos(angle) * item.config.radius}px)`;
         item.planet.style.top = `calc(50% + ${Math.sin(angle) * item.config.radius}px)`;
         item.previous = timestamp;
@@ -4599,7 +4602,7 @@ function stationSystem2Satellite(bodyId, satellite) {
   const body = getActiveSatelliteSystemBodies().find(item => item.id === bodyId);
   if (!body || !satellite || typeof satellite !== 'object') return false;
   if (!Array.isArray(body.orbitSatellites)) body.orbitSatellites = [];
-  if (body.orbitSatellites.length >= 40) return false;
+  if (body.orbitSatellites.length >= Math.max(0, Number(body.orbitSlots) || 40)) return false;
   body.orbitSatellites.push({
     id: String(satellite.id || `sat-${Date.now()}-${body.orbitSatellites.length}`),
     orbitId: String(satellite.orbitId || `ORB-${String(bodyId).toUpperCase()}`),
@@ -4936,6 +4939,17 @@ function renderInfoInternal() {
     atmosphereTile.setAttribute('aria-expanded', 'true');
     atmosphereWindow.scrollTop = 0;
     document.body.style.overflow = 'hidden';
+
+    // Aufgabe „Die Einführung“ wird beim Öffnen der neuen Atmosphären-Kachel
+    // auf der Erde abgeschlossen – nicht erst durch ein altes Details-Element.
+    if (state.selected === 'earth' && !state.tasks?.completed?.lesson1_atmosphere_intro) {
+      state.tasks = state.tasks || {};
+      state.tasks.completed = state.tasks.completed || {};
+      state.tasks.completed.lesson1_atmosphere_intro = true;
+      saveGame(false);
+      if (typeof taskProgressUpdate === 'function') taskProgressUpdate();
+      if (typeof renderTasks === 'function') renderTasks();
+    }
   });
   atmosphereClose?.addEventListener('click', closeAtmosphereWindow);
   const atmosphereDetails = atmosphereWindow?.querySelector('.planet-atmosphere-details');
